@@ -2267,3 +2267,10 @@ html[data-tabdir="back"] #view.view-in { animation-name: view-in-l; }
 .bf-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
 .bf-tools + .bf-tools { margin-top: 14px; }
 .bf-tools-l { flex: 0 0 100%; margin-bottom: -2px; font: 600 var(--t-xs) var(--sans); letter-spacing: .04em; color: var(--muted); }
+
+/* 7.6: shot ideas in the briefing */
+.ideas { list-style: none; margin: 6px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ideas li { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.ideas b { font-weight: 700; }
+.ideas span { line-height: 1.45; }
+.ideas small { color: var(--muted); font-size: var(--t-xs, 13px); line-height: 1.4; }

@@ -1,24 +1,29 @@
 // Tidelight: First run and testers: What's new, the five-card tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=7.5.2';
-import { APP_VERSION } from './version.js?v=7.5.2';
-import { esc, toast, getPosition, uid } from './util.js?v=7.5.2';
-import { openSkyAR } from './skyar.js?v=7.5.2';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.5.2';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.5.2';
-import { searchPlaces, placeName } from './api.js?v=7.5.2';
-import { update } from './storage.js?v=7.5.2';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.5.2';
-import { render, setTab } from './app.js?v=7.5.2';
-import { openAligner, openTideWindows } from './planners.js?v=7.5.2';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.5.2';
-import { PIN_ICON } from './here.js?v=7.5.2';
-import { loadCrew } from './crews.js?v=7.5.2';
+import { openAccuracy } from './accuracy.js?v=7.6';
+import { APP_VERSION } from './version.js?v=7.6';
+import { esc, toast, getPosition, uid } from './util.js?v=7.6';
+import { openSkyAR } from './skyar.js?v=7.6';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.6';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.6';
+import { searchPlaces, placeName } from './api.js?v=7.6';
+import { update } from './storage.js?v=7.6';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.6';
+import { render, setTab } from './app.js?v=7.6';
+import { openAligner, openTideWindows } from './planners.js?v=7.6';
+import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.6';
+import { PIN_ICON } from './here.js?v=7.6';
+import { loadCrew } from './crews.js?v=7.6';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '7.6', date: '1 Dec', title: 'Ideas for this light', items: [
+    'Each session\'s briefing now suggests two or three shots to try in those conditions, to get you past the shot you\'d normally plan.',
+    'They come from the weather, tide and moon: mirror reflections on a still evening, the wash of the swell over rocks, the Belt of Venus behind you on a clear night, a moonrise in the blue hour, frost or river mist on a cold, still dawn, and more.',
+    'Each one comes with a quick tip on settings or timing.',
+  ] },
   { v: '7.5.2', date: '28 Nov', title: 'A calmer look, and a new icon', items: [
     'A new app icon: a caramel half sun on a blue-hour horizon, its light breaking up on the water. If you\'ve added Tidelight to your home screen, the new icon may only show after you remove it and add it again.',
     'The app\'s own buttons and labels are quieter now, so the light and your photos stay the brightest things on screen: sentence-case labels, no glow under buttons, and the band\'s markers no longer pulse.',
