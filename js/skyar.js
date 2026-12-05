@@ -1,7 +1,7 @@
 // Sky view: the live camera with the sun's path, the moon's path and phase, and the Milky Way drawn
 // over it, at any time you scrub to. Uses the camera, the motion sensors and the compass; without
 // them (a computer, or sensors refused) you drag to look around a drawn sky instead.
-import { esc, fmtTime, toast, getPosition, compass, tzOffset, deviceOffset } from './util.js?v=7.6';
+import { esc, fmtTime, toast, getPosition, compass, tzOffset, deviceOffset } from './util.js?v=7.7';
 
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const LENS_FOV = 67;                       // phone main camera, degrees across the long side of the frame
@@ -37,7 +37,9 @@ const CORE = galToEq(0, 0);
 // longitude increasing to the left), mapped onto the real sky pixel by pixel. Photo: ESO/S. Brunier
 // (CC BY 4.0). Loaded the first time Sky view needs it, then kept by the service worker for offline use.
 const MW_PHOTO = './img/milkyway.jpg?v=1';
-const MW_TEX_W = 3000;   // texture width kept in memory (3000 × 1500: sharp enough, light enough for a phone)
+const MW_TEX_W = 3000;
+// The panorama sits a touch off true galactic coordinates (measured on the Magellanic Clouds): nudge it back.
+const MW_DL = -1.75 * D2R, MW_DB = 1.2 * D2R;   // texture width kept in memory (3000 × 1500: sharp enough, light enough for a phone)
 let mwTex = null, mwTexLoading = null;
 function loadMwPhoto() {
   if (mwTex || mwTexLoading) return mwTexLoading;
@@ -422,7 +424,7 @@ function drawMwPhoto(g, P, f, fpx, W, H, dark) {
       const up = (u0 + i * di[2]) / len;          // sine of the altitude
       if (up < -0.035) { out[p + 3] = 0; continue; }
       const fade = up < 0.035 ? (up + 0.035) / 0.07 : 1;
-      const l = Math.atan2(y, x), b = Math.asin(z / len);
+      const l = Math.atan2(y, x) + MW_DL, b = Math.asin(z / len) + MW_DB;
       // panorama: l = 0 in the middle, increasing to the left; b = +90 at the top
       let tx = ((0.5 - l * inv2pi) * tw) | 0; tx = ((tx % tw) + tw) % tw;
       const ty = Math.min(th - 1, Math.max(0, ((0.5 - b * invpi) * th) | 0));

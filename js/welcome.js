@@ -1,24 +1,30 @@
 // Tidelight: First run and testers: What's new, the five-card tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=7.6';
-import { APP_VERSION } from './version.js?v=7.6';
-import { esc, toast, getPosition, uid } from './util.js?v=7.6';
-import { openSkyAR } from './skyar.js?v=7.6';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.6';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.6';
-import { searchPlaces, placeName } from './api.js?v=7.6';
-import { update } from './storage.js?v=7.6';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.6';
-import { render, setTab } from './app.js?v=7.6';
-import { openAligner, openTideWindows } from './planners.js?v=7.6';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.6';
-import { PIN_ICON } from './here.js?v=7.6';
-import { loadCrew } from './crews.js?v=7.6';
+import { openAccuracy } from './accuracy.js?v=7.7';
+import { APP_VERSION } from './version.js?v=7.7';
+import { esc, toast, getPosition, uid } from './util.js?v=7.7';
+import { openSkyAR } from './skyar.js?v=7.7';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.7';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.7';
+import { searchPlaces, placeName } from './api.js?v=7.7';
+import { update } from './storage.js?v=7.7';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.7';
+import { render, setTab } from './app.js?v=7.7';
+import { openAligner, openTideWindows } from './planners.js?v=7.7';
+import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.7';
+import { PIN_ICON } from './here.js?v=7.7';
+import { loadCrew } from './crews.js?v=7.7';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '7.7', date: '5 Dec', title: 'The real Milky Way in Sky view', items: [
+    'Sky view now shows an actual photo of the Milky Way over the camera, lined up with the real sky at whatever time you pick. You can see the dust lanes, star clouds and the Magellanic Clouds where they\'ll be.',
+    'It\'s see-through, so you can line it up with your foreground. Change how strong it is under Layers, or switch back to the drawn version.',
+    'Open Sky view once while you have reception. The photo is then saved on your phone for dark sites with no signal.',
+    'Milky Way photo: ESO/S. Brunier.',
+  ] },
   { v: '7.6', date: '1 Dec', title: 'Ideas for this light', items: [
     'Each session\'s briefing now suggests two or three shots to try in those conditions, to get you past the shot you\'d normally plan.',
     'They come from the weather, tide and moon: mirror reflections on a still evening, the wash of the swell over rocks, the Belt of Venus behind you on a clear night, a moonrise in the blue hour, frost or river mist on a cold, still dawn, and more.',
