@@ -3,7 +3,7 @@
 // private copy in Supabase record by record (newest change wins, deletions are remembered), then
 // uploads the result. Spot photos sync through a private storage bucket. The Claude key never syncs.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=7.9.2';
-import { getState, applyMerged, onLocalChange, COLLECTIONS, syncedSettings } from './storage.js?v=7.9.2';
+import { getState, update, applyMerged, onLocalChange, COLLECTIONS, syncedSettings } from './storage.js?v=7.9.2';
 import { getPhotoBlob, putPhotoBlob, hasPhoto } from './photos.js?v=7.9.2';
 
 const TABLE = 'user_state';
@@ -134,9 +134,11 @@ function merge(local, remote) {
   return out;
 }
 
+// Example spots stay on this device: they never go to the account, and nor does removing them.
 const toRemote = st => ({
-  spots: st.spots, plans: st.plans, keepers: st.keepers,
-  settings: syncedSettings(st.settings), meta: st.meta,
+  spots: st.spots.filter(s => !s.example), plans: st.plans, keepers: st.keepers,
+  settings: syncedSettings(st.settings),
+  meta: { ...st.meta, deleted: { ...st.meta.deleted, spots: Object.fromEntries(Object.entries(st.meta.deleted?.spots || {}).filter(([id]) => !id.startsWith('ex-'))) } },
 });
 
 /* ---------- syncing ---------- */
@@ -156,6 +158,11 @@ export async function syncNow() {
     const { data: row, error } = await client.from(TABLE).select('data').eq('user_id', uid).maybeSingle();
     if (error) throw error;
     const remote = row?.data || emptyRemote();
+    // Signing in to an account that already has spots, on a device that only has the examples: drop them.
+    if (!localStorage.getItem('tidelight:firstSync') && (remote.spots || []).length && getState().spots.some(s => s.example)) {
+      update(s => { s.spots = s.spots.filter(x => !x.example); });
+    }
+    localStorage.setItem('tidelight:firstSync', '1');
     const local = getState();
     const before = JSON.stringify(toRemote(local));
     const merged = merge(local, remote);

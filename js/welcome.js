@@ -19,8 +19,10 @@ import { loadCrew } from './crews.js?v=7.9.2';
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
-  { v: '7.9.2', date: '6 Dec', title: 'Cloud map stays in place', items: [
+  { v: '7.9.2', date: '6 Dec', title: 'Example spots, and a steadier cloud map', items: [
     'Cloud on the map now stays pinned to the right place while you drag. Before, it could sit in the wrong spot until the new area finished loading.',
+    'New users now start with four example spots, so there\'s something to see straight away: Cape Woolamai, Rainforest Gallery, Albert Park and The Pinnacle in the Grampians. Each shows off different features. Keep the ones you like or remove them in Spots.',
+    'Want to see them yourself? Spots has a link at the bottom to add the four examples. They stay on your phone and don\'t sync to your account unless you keep them.',
   ] },
   { v: '7.9.1', date: '6 Dec', title: 'Smoother cloud map', items: [
     'The cloud map no longer breaks into square blocks. It now reads cloud on each weather model\'s own grid and draws smooth curves between the points.',
@@ -258,7 +260,7 @@ export const WELCOMED = 'tidelight:welcomed';
 export let welcome = null;   // { steps, i, picked, signedIn, returning }
 export const isIosBrowser = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
 export function maybeWelcome() {
-  if (localStorage.getItem(WELCOMED) || S().spots.length) return;
+  if (localStorage.getItem(WELCOMED) || S().spots.some(s => !s.example)) return;
   openWelcome();
 }
 export function openWelcome(opts = {}) {
@@ -344,7 +346,7 @@ export function drawWelcome() {
     const pk = welcome.picked;
     el.innerHTML = `${top}
       <h1 class="page-title">Add your first spot</h1>
-      <p class="page-lede">A beach, lookout, waterfall or forest you already shoot. You can add the rest later.</p>
+      <p class="page-lede">A beach, lookout, waterfall or forest you already shoot. You can add the rest later.${S().spots.some(s => s.example) ? ' The four example spots stay until you remove them in Spots.' : ''}</p>
       ${pk ? `<form class="form" id="wlSpotForm">
           <label>Name<input name="name" required value="${esc(pk.name || '')}" placeholder="e.g. North jetty"></label>
           <fieldset><legend>What do you shoot here?</legend>

@@ -2405,3 +2405,9 @@ html[data-tabdir="back"] #view.view-in { animation-name: view-in-l; }
 .cm .leaflet-control-attribution { background: rgba(15,17,17,.7); color: var(--muted); font-size: 10px; }
 .cm .leaflet-control-attribution a { color: var(--muted); }
 .cm .leaflet-top.leaflet-right { top: calc(112px + env(safe-area-inset-top)); }
+
+/* ---------- Example spots (7.9.2) ---------- */
+.ex-tag { display: inline-block; vertical-align: 2px; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #2B2117; color: #F3C38E; font: 600 10.5px/1.5 var(--sans); letter-spacing: .02em; }
+.ex-note { margin: 12px 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--caramel) 45%, var(--line)); border-radius: 16px; background: color-mix(in srgb, var(--caramel) 7%, var(--surface)); }
+.ex-note p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
+.ex-note .row { margin: 0; }

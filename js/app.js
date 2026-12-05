@@ -17,6 +17,7 @@ import { afterPlanned, crewState, loadCrew, openSharedSpot } from './crews.js?v=
 import { closeField, openCompass, openField, openNow } from './field.js?v=7.9.2';
 import { openEvent } from './event.js?v=7.9.2';
 import { closeWelcome, hasNews, maybeWelcome, openWhatsNew, welcome } from './welcome.js?v=7.9.2';
+import { seedExamplesIfNew } from './examples.js?v=7.9.2';
 
 /* ================= router ================= */
 
@@ -203,6 +204,7 @@ export function backfillRatings() {
 applyTextSize();
 applyMotion();
 applyTheme();
+seedExamplesIfNew();   // brand-new users start with four example spots
 Promise.allSettled([loadAllPhotos(), restoreForecasts()]).finally(() => {
   backfillRatings();
   render();

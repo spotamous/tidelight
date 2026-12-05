@@ -14,6 +14,7 @@ import { alignmentText, openNow } from './field.js?v=7.9.2';
 import { openTideWindows, seasonView, wireSeason } from './planners.js?v=7.9.2';
 import { compass16, SEAS_TOPS, SEAS_DEFAULT_TOP } from './seas.js?v=7.9.2';
 import { afterSpotSave, seasSpotSection, wireSeasSpot } from './seasui.js?v=7.9.2';
+import { EXAMPLE_NOTE, addExamples, hasExamples, isExample, keepExample, removeExample, removeExamples } from './examples.js?v=7.9.2';
 const COMPASS_POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'].map((n, i) => [`${n} (${i * 22.5}°)`, i * 22.5]);
 
 /* ================= spots ================= */
@@ -32,7 +33,7 @@ export function spotGrid(evs, st, offset) {
   return `<div class="sg-wrap"><table class="sg">
     <caption class="sr-only">Best session score for each spot over the next 7 days</caption>
     <thead><tr>${days.map(d => `<th scope="col"><span>${d.label}</span><small class="num">${esc(d.date)}</small></th>`).join('')}</tr></thead>
-    <tbody>${spots.map(sp => `<tr class="sg-name-row"><th colspan="7" scope="colgroup"><button class="sg-spot" data-spot="${sp.id}">${esc(sp.name)}</button></th></tr>
+    <tbody>${spots.map(sp => `<tr class="sg-name-row"><th colspan="7" scope="colgroup"><button class="sg-spot" data-spot="${sp.id}">${esc(sp.name)}${isExample(sp) ? ' <span class="ex-tag">Example</span>' : ''}</button></th></tr>
       <tr>${days.map(d => {
         const e = bestOf(sp.id, d.i);
         if (!e) return '<td><span class="sg-none" aria-label="No session">–</span></td>';
@@ -47,7 +48,7 @@ export function spotRow(sp) {
   const hk = hikeSummary(sp);
   return `<button class="lib-row" data-spot="${sp.id}">
     ${coverUrl(sp) ? `<img class="lib-img" src="${coverUrl(sp)}" alt="">` : spotTile(sp)}
-    <span class="lib-text"><span class="lib-name">${esc(sp.name)}</span><span class="lib-sub">${esc([huntsOf(sp).map((k, i) => (i ? huntWord(k) : HUNT_LABEL[k])).filter(Boolean).join(', '), sp.coastal ? 'Coastal' : '', hk ? hk.replace(/^Hike: ([\d.]+ km)(, )?/, (m, km, c) => `${km} hike${c || ''}`).replace(/^Hike: /, 'Hike ') : ''].filter(Boolean).join(' · '))}</span></span>
+    <span class="lib-text"><span class="lib-name">${esc(sp.name)}${isExample(sp) ? ' <span class="ex-tag">Example</span>' : ''}</span><span class="lib-sub">${esc([huntsOf(sp).map((k, i) => (i ? huntWord(k) : HUNT_LABEL[k])).filter(Boolean).join(', '), sp.coastal ? 'Coastal' : '', hk ? hk.replace(/^Hike: ([\d.]+ km)(, )?/, (m, km, c) => `${km} hike${c || ''}`).replace(/^Hike: /, 'Hike ') : ''].filter(Boolean).join(' · '))}</span></span>
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
   </button>`;
 }
@@ -70,8 +71,14 @@ export async function renderSpots(v) {
     </div>
     ${spotsShowMap ? `<div id="map" role="application" aria-label="Map of your spots. Tap to add a spot."></div>
       <p class="small muted map-hint">Tap anywhere on the map to add a spot there.</p>` : ''}
+    ${hasExamples() ? `<div class="ex-note" role="note"><p><b>The example spots</b> show what Tidelight can do. Keep the ones you like from each spot's page, or remove them all.</p><button class="btn" id="exRemoveAll">Remove the examples</button></div>` : ''}
     <div class="lib">${st.spots.map(spotRow).join('')}</div>
-    <button class="link-btn" id="addSpot">Enter coordinates instead</button>`;
+    <button class="link-btn" id="addSpot">Enter coordinates instead</button>
+    ${hasExamples() ? '' : '<button class="link-btn" id="exAdd">Add the four example spots</button>'}`;
+  const rmAll = $('#exRemoveAll');
+  if (rmAll) rmAll.onclick = () => { removeExamples(); toast('Example spots removed'); renderSpots(v); };
+  const exAdd = $('#exAdd');
+  if (exAdd) exAdd.onclick = () => { addExamples(); toast('Example spots added'); renderSpots(v); };
 
   $('#addSpot').onclick = () => openSpotForm();
   ui.found = null;
@@ -376,6 +383,10 @@ export function openSpotForm(prefill = {}, existing = null) {
     };
   }
 }
+function refreshAfterExample() {
+  for (const k of Object.keys(forecasts)) if (!S().spots.some(x => x.id === k)) delete forecasts[k];
+  render();
+}
 export async function openSpotDetail(id) {
   const s = S().spots.find(x => x.id === id);
   if (!s) return;
@@ -416,6 +427,7 @@ export async function openSpotDetail(id) {
   $('#sheetBody').innerHTML = `
     ${pics.length ? `<img class="banner" id="spotBanner" src="${photoUrl(pics[0])}" alt="${esc(s.name)}">` : ''}
     ${pics.length > 1 ? `<div class="gallery-strip">${pics.map((id, i) => `<button class="${i === 0 ? 'on' : ''}" data-show="${id}" aria-label="Show photo ${i + 1}"><img src="${photoUrl(id)}" alt=""></button>`).join('')}</div>` : ''}
+    ${isExample(s) ? `<div class="ex-note" role="note"><p><b>Example spot.</b> ${esc(EXAMPLE_NOTE[s.id] || '')}</p><div class="row"><button class="btn primary" id="exKeep">Keep it</button><button class="btn" id="exRemove">Remove</button></div></div>` : ''}
     <header class="bf-head">
       <div>
         <h2 class="bf-name">${esc(s.name)}</h2>
@@ -454,6 +466,10 @@ export async function openSpotDetail(id) {
   if ($('#spotTide')) $('#spotTide').onclick = () => openTideWindows(s.id);
   wireSeason(s);
   wireSeasSpot(s, () => openSpotDetail(s.id));
+  const keep = $('#exKeep');
+  if (keep) keep.onclick = () => { const id = keepExample(s.id); toast(`${s.name} is now one of your spots`); refreshAfterExample(); if (id) openSpotDetail(id); };
+  const rm = $('#exRemove');
+  if (rm) rm.onclick = () => { removeExample(s.id); closeSheet(); toast(`${s.name} removed`); refreshAfterExample(); };
   $$('[data-show]').forEach(b => b.onclick = () => {
     $('#spotBanner').src = photoUrl(b.dataset.show);
     $$('[data-show]').forEach(x => x.classList.toggle('on', x === b));
