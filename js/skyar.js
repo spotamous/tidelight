@@ -1,7 +1,7 @@
 // Sky view: the live camera with the sun's path, the moon's path and phase, and the Milky Way drawn
 // over it, at any time you scrub to. Uses the camera, the motion sensors and the compass; without
 // them (a computer, or sensors refused) you drag to look around a drawn sky instead.
-import { esc, fmtTime, toast, getPosition, compass, tzOffset, deviceOffset } from './util.js?v=7.7';
+import { esc, fmtTime, toast, getPosition, compass, tzOffset, deviceOffset } from './util.js?v=7.7.1';
 
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const LENS_FOV = 67;                       // phone main camera, degrees across the long side of the frame
@@ -37,9 +37,9 @@ const CORE = galToEq(0, 0);
 // longitude increasing to the left), mapped onto the real sky pixel by pixel. Photo: ESO/S. Brunier
 // (CC BY 4.0). Loaded the first time Sky view needs it, then kept by the service worker for offline use.
 const MW_PHOTO = './img/milkyway.jpg?v=1';
-const MW_TEX_W = 3000;
+const MW_TEX_W = 8192;   // the most detail kept (WebGL caps it at the phone's own limit)
 // The panorama sits a touch off true galactic coordinates (measured on the Magellanic Clouds): nudge it back.
-const MW_DL = -1.75 * D2R, MW_DB = 1.2 * D2R;   // texture width kept in memory (3000 × 1500: sharp enough, light enough for a phone)
+const MW_DL = -1.75 * D2R, MW_DB = 1.2 * D2R;
 let mwTex = null, mwTexLoading = null;
 function loadMwPhoto() {
   if (mwTex || mwTexLoading) return mwTexLoading;
@@ -52,13 +52,14 @@ function loadMwPhoto() {
         const c = document.createElement('canvas'); c.width = w; c.height = h;
         const x = c.getContext('2d', { willReadFrequently: true });
         x.drawImage(img, 0, 0, w, h);
-        const d = x.getImageData(0, 0, w, h).data;
+        const id = x.getImageData(0, 0, w, h), d = id.data;
         // Keep the glow, drop the black: alpha from brightness, so the camera shows through the dark sky.
         for (let i = 0; i < d.length; i += 4) {
           const lum = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-          d[i + 3] = Math.max(0, Math.min(255, (lum - 14) * 2.2));
+          const a = Math.max(0, Math.min(1, (lum - 9) / 110));
+          d[i + 3] = Math.round(255 * Math.pow(a, 0.8));
         }
-        mwTex = { w, h, d };
+        mwTex = { w, h, d, img: id };
       } catch { mwTex = null; }
       resolve(mwTex);
     };
@@ -204,7 +205,7 @@ export async function openSkyAR(opts = {}) {
     root, q, video: q('.sa-video'), canvas: q('.sa-canvas'), ctx: q('.sa-canvas').getContext('2d'),
     lat: opts.lat ?? null, lon: opts.lon ?? null, place: opts.name || null,
     mwStyle: (() => { try { return localStorage.getItem('tidelight:arMwStyle') || 'photo'; } catch { return 'photo'; } })(),
-    mwOpacity: (() => { try { const v = Number(localStorage.getItem('tidelight:arMwOpacity')); return v > 0 && v <= 1 ? v : 0.6; } catch { return 0.6; } })(),
+    mwOpacity: (() => { try { const v = Number(localStorage.getItem('tidelight:arMwOpacity')); return v > 0 && v <= 1 ? v : 0.7; } catch { return 0.7; } })(),
     layers: { sun: true, moon: true, mw: true, mwnames: localStorage.getItem('tidelight:arMwNames') !== '0', grid: true, ...(opts.layers || {}) },
     focus: opts.focus || null,          // 'moon' | 'sun' | 'core': open looking for it
     fov: Number(localStorage.getItem('tidelight:arFov')) || LENS_FOV,
@@ -399,7 +400,105 @@ const pointing = f => ({ az: (Math.atan2(f.fwd[0], f.fwd[1]) * R2D + 360) % 360,
 // The Milky Way photo, mapped onto the sky: each pixel of a small hidden canvas looks up its own patch
 // of the panorama (view direction → galactic l, b), then the canvas is scaled up over the camera.
 // The directions change linearly across the screen, so each pixel costs a few multiplications.
+// Sharp version: the phone's graphics chip does the lookup for every screen pixel, with smooth filtering.
+// Falls back to the small-canvas version below if WebGL 2 isn't there.
+const MW_VS = `#version 300 es
+in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+const MW_FS = `#version 300 es
+precision highp float;
+uniform sampler2D tex; uniform vec3 gBase, gDi, gDj; uniform vec3 upBDJ; uniform float hpx, opacity, dl, db;
+out vec4 o;
+const float PI = 3.14159265358979;
+void main() {
+  vec2 q = vec2(gl_FragCoord.x, hpx - gl_FragCoord.y);
+  vec3 g = gBase + q.x * gDi + q.y * gDj;
+  float len = length(g);
+  float up = (upBDJ.x + q.x * upBDJ.y + q.y * upBDJ.z) / len;
+  if (up < -0.035) { o = vec4(0.0); return; }
+  float fade = clamp((up + 0.035) / 0.07, 0.0, 1.0);
+  float l = atan(g.y, g.x) + dl, b = asin(clamp(g.z / len, -1.0, 1.0)) + db;
+  vec2 uv = vec2(fract(0.5 - l / (2.0 * PI)), clamp(0.5 - b / PI, 0.0, 1.0));
+  // the seam at the back of the panorama: take the smaller of the two possible steps for the filtering
+  vec2 uv2 = vec2(fract(uv.x + 0.5), uv.y);
+  vec2 dx = dFdx(uv), dy = dFdy(uv), dx2 = dFdx(uv2), dy2 = dFdy(uv2);
+  if (abs(dx2.x) < abs(dx.x)) dx.x = dx2.x;
+  if (abs(dy2.x) < abs(dy.x)) dy.x = dy2.x;
+  o = textureGrad(tex, uv, dx, dy) * opacity * fade;
+}`;
+let mwGL = null;   // { c, gl, loc, ok, texFor, max }
+function mwGLInit() {
+  if (mwGL) return mwGL.ok ? mwGL : null;
+  mwGL = { ok: false };
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false });
+    if (!gl) return null;
+    const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, MW_VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, MW_FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const ap = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+    const loc = {}; ['tex', 'gBase', 'gDi', 'gDj', 'upBDJ', 'hpx', 'opacity', 'dl', 'db'].forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); mwGL = { ok: false }; });
+    Object.assign(mwGL, { c, gl, loc, ok: true, texFor: null, max: gl.getParameter(gl.MAX_TEXTURE_SIZE) });
+    return mwGL;
+  } catch { mwGL = { ok: false }; return null; }
+}
+function mwGLTexture(G, T) {
+  if (G.texFor === T) return true;
+  if (!T.img) return false;
+  const gl = G.gl;
+  let src = T.img;
+  if (T.w > G.max) {   // bigger than this phone allows: scale it down once
+    const w = G.max, h = Math.round(w * T.h / T.w), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const t = document.createElement('canvas'); t.width = T.w; t.height = T.h; t.getContext('2d').putImageData(T.img, 0, 0);
+    c.getContext('2d').drawImage(t, 0, 0, w, h); src = c;
+  }
+  const tex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const ext = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  G.texFor = T;
+  return true;
+}
+function drawMwPhotoGL(g, P, f, fpx, W, H, dark) {
+  const G = mwGLInit();
+  if (!G || !mwGLTexture(G, mwTex)) return false;
+  const gl = G.gl, dpr = Math.min(2, devicePixelRatio || 1), wd = Math.round(W * dpr), hd = Math.round(H * dpr);
+  if (G.c.width !== wd || G.c.height !== hd) { G.c.width = wd; G.c.height = hd; }
+  gl.viewport(0, 0, wd, hd);
+  const [gx, gy, gz] = P.galAxes, cx = W / 2, cy = H / 2;
+  // direction to device pixel (x, y from the top) = base + x·di + y·dj, in east/north/up
+  const base = [0, 1, 2].map(k => f.fwd[k] - (cx / fpx) * f.right[k] + (cy / fpx) * f.up[k]);
+  const di = [0, 1, 2].map(k => f.right[k] / (fpx * dpr)), dj = [0, 1, 2].map(k => -f.up[k] / (fpx * dpr));
+  const Gv = v => [dot(v, gx), dot(v, gy), dot(v, gz)];
+  const L = G.loc;
+  gl.uniform3fv(L.gBase, Gv(base)); gl.uniform3fv(L.gDi, Gv(di)); gl.uniform3fv(L.gDj, Gv(dj));
+  gl.uniform3f(L.upBDJ, base[2], di[2], dj[2]);
+  gl.uniform1f(L.hpx, hd);
+  gl.uniform1f(L.opacity, S.mwOpacity * (0.55 + 0.45 * dark));
+  gl.uniform1f(L.dl, MW_DL); gl.uniform1f(L.db, MW_DB);
+  gl.uniform1i(L.tex, 0);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  g.drawImage(G.c, 0, 0, W, H);
+  return true;
+}
 function drawMwPhoto(g, P, f, fpx, W, H, dark) {
+  if (drawMwPhotoGL(g, P, f, fpx, W, H, dark)) return;
+  if (!mwTex.d) return;
   const T = mwTex, K = 3, ow = Math.ceil(W / K), oh = Math.ceil(H / K);
   const off = S.mwPhotoCanvas || (S.mwPhotoCanvas = document.createElement('canvas'));
   if (off.width !== ow || off.height !== oh) { off.width = ow; off.height = oh; S.mwPhotoImg = null; }
