@@ -21,6 +21,7 @@ export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
   { v: '7.7.1', date: '5 Dec', title: 'A sharper Milky Way', items: [
     'The Milky Way photo in Sky view is now drawn by your phone\'s graphics chip at full screen resolution, so stars and dust lanes are much crisper. It\'s also smoother as you move the phone.',
+    'It now uses the full-size photo, with more than twice the detail. Zoom in and you\'ll see single stars. It downloads once (about 4 MB) and then works offline.',
     'More of the faint outer glow now shows, and it starts at 70% strength. You can still change it under Layers.',
   ] },
   { v: '7.7', date: '5 Dec', title: 'The real Milky Way in Sky view', items: [

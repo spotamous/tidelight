@@ -36,7 +36,7 @@ const CORE = galToEq(0, 0);
 // An all-sky panorama in galactic coordinates (the core in the middle, the plane across the centre,
 // longitude increasing to the left), mapped onto the real sky pixel by pixel. Photo: ESO/S. Brunier
 // (CC BY 4.0). Loaded the first time Sky view needs it, then kept by the service worker for offline use.
-const MW_PHOTO = './img/milkyway.jpg?v=1';
+const MW_PHOTO = './img/milkyway.jpg?v=2';
 const MW_TEX_W = 8192;   // the most detail kept (WebGL caps it at the phone's own limit)
 // The panorama sits a touch off true galactic coordinates (measured on the Magellanic Clouds): nudge it back.
 const MW_DL = -1.75 * D2R, MW_DB = 1.2 * D2R;
