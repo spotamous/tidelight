@@ -1844,25 +1844,33 @@ const cloudPts = new Map();   // `${model}|${lat}|${lon}` -> { at, v: { time, lo
 const CLOUD_MODELS = [['best_match', 'Best match'], ['ecmwf_ifs025', 'ECMWF'], ['gfs_seamless', 'GFS'], ['icon_seamless', 'ICON'], ['bom_access_global', 'ACCESS (Bureau)']];
 function cloudPoint(model, lat, lon) { const h = cloudPts.get(`${model}|${lat.toFixed(2)}|${lon.toFixed(2)}`); return h && Date.now() - h.at < 1800e3 ? h.v : null; }
 async function fetchCloudPoints(points, model = 'best_match') {
+  // Small batches, two at a time, with retries: the weather service limits how many places a minute it
+  // will answer for, and a refused batch would otherwise leave holes in the map.
   const need = points.filter(p => !cloudPoint(model, p.lat, p.lon));
-  const batches = chunks(need, 120);
-  let i = 0, failed = 0;
-  const run = async () => {
-    while (i < batches.length) {
-      const b = batches[i++];
-      const q = { ...coords(b.map(p => ({ lat: p.lat.toFixed(2), lon: p.lon.toFixed(2) }))), hourly: 'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high', timeformat: 'unixtime', forecast_days: 4 };
-      if (model !== 'best_match') q.models = model;
+  const batches = chunks(need, 80);
+  let i = 0, failed = 0, lastErr = null;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const one = async b => {
+    const q = { ...coords(b.map(p => ({ lat: p.lat.toFixed(2), lon: p.lon.toFixed(2) }))), hourly: 'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high', timeformat: 'unixtime', forecast_days: 4 };
+    if (model !== 'best_match') q.models = model;
+    for (let attempt = 0; ; attempt++) {
       try {
         const a = asList(await getJSON(`${FORECAST}?${qs(q)}`, 20000), b.length);
         a.forEach((x, k) => {
           const H = x.hourly || {}, f = n => H[n] || H[`${n}_${model}`] || [];
           cloudPts.set(`${model}|${b[k].lat.toFixed(2)}|${b[k].lon.toFixed(2)}`, { at: Date.now(), v: { time: H.time || [], low: f('cloud_cover_low'), mid: f('cloud_cover_mid'), high: f('cloud_cover_high'), total: f('cloud_cover') } });
         });
-      } catch (e) { failed++; if (/connection/i.test(e.message)) throw e; }
+        return;
+      } catch (e) {
+        lastErr = e;
+        if (/connection/i.test(e.message) || attempt >= 2) throw e;
+        await wait(attempt ? 5000 : 1500);
+      }
     }
   };
-  await Promise.all([run(), run(), run()]);
-  if (failed && failed === batches.length) throw new Error("The weather service didn't answer for this area. Try again in a minute.");
+  const run = async () => { while (i < batches.length) { const b = batches[i++]; try { await one(b); } catch (e) { failed++; if (/connection/i.test(e.message)) throw e; } } };
+  await Promise.all([run(), run()]);
+  if (failed && failed === batches.length) throw new Error(/429|limit/i.test(lastErr?.message || '') ? 'The weather service is busy. Trying again shortly.' : "The weather service didn't answer for this area. Trying again shortly.");
   return failed;
 }
 

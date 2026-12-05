@@ -1,18 +1,21 @@
 // Tidelight: cloud map (7.9). Low, mid and high cloud painted over a zoomable map, hour by hour for
 // four days. Cloud is read for a grid of points across whatever's on screen, blended smoothly between
 // neighbouring points, with a hard cut-off under 15% so cloud banks keep clear edges (no blur).
-import { esc, fmtTime, fmtDay, clamp } from './util.js?v=7.9';
-import { S } from './core.js?v=7.9';
-import { fetchCloudPoints, cloudPoint, CLOUD_MODELS, placeName } from './api.js?v=7.9';
-import { openHereAt } from './here.js?v=7.9';
-import { openSpotDetail } from './spots.js?v=7.9';
+import { esc, fmtTime, fmtDay, clamp } from './util.js?v=7.9.1';
+import { S } from './core.js?v=7.9.1';
+import { fetchCloudPoints, cloudPoint, CLOUD_MODELS, placeName } from './api.js?v=7.9.1';
+import { openHereAt } from './here.js?v=7.9.1';
+import { openSpotDetail } from './spots.js?v=7.9.1';
 
 const LAYERS = { low: [94, 143, 168], mid: [217, 160, 102], high: [237, 227, 255], total: [214, 220, 226] };
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total' };
 const CUT = 15;   // under this much cover, draw nothing: keeps edges sharp and the clear sky clear
 const alphaOf = v => (v == null || v < CUT ? 0 : 0.26 + 0.5 * ((v - CUT) / (100 - CUT)));
-const STEPS = [0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.75, 1, 1.5, 2];
-const MAX_PTS = 460;
+// Sample on the weather model's own grid. Asking for points closer together than the model's grid
+// just returns the same value several times, which paints as square blocks.
+const RES = { best_match: 0.25, ecmwf_ifs025: 0.25, gfs_seamless: 0.25, icon_seamless: 0.125, bom_access_global: 0.15 };
+const MULT = [1, 2, 3, 4, 6, 8, 12];
+const MAX_PTS = 200;
 
 let cm = null;   // the open map's state
 
@@ -23,7 +26,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=7.9').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=7.9.1').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };
@@ -60,7 +63,8 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
   document.body.appendChild(el);
   document.body.classList.add('noscroll');
 
-  const map = window.L.map(el.querySelector('#cmMap'), { zoomControl: false, attributionControl: true, minZoom: 4, maxZoom: 11 }).setView([c.lat, c.lon], zoom || 7);
+  const map = window.L.map(el.querySelector('#cmMap'), { zoomControl: false, attributionControl: false, minZoom: 4, maxZoom: 11 }).setView([c.lat, c.lon], zoom || 7);
+  window.L.control.attribution({ position: 'topright', prefix: false }).addTo(map);
   window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 11, className: 'base-tiles', attribution: '&copy; OpenStreetMap · Cloud: Open-Meteo' }).addTo(map);
   const canvas = document.createElement('canvas');
   canvas.className = 'cm-canvas';
@@ -101,6 +105,7 @@ function onResize() { if (cm) { cm.map.invalidateSize(); paint(); } }
 export function closeCloudMap() {
   if (!cm) return;
   clearInterval(cm.play);
+  clearTimeout(cm.retry);
   window.removeEventListener('resize', onResize);
   try { cm.map.remove(); } catch {}
   cm.el.remove();
@@ -118,14 +123,13 @@ function gridFor() {
   const s = b.getSouth(), n = b.getNorth(), w = b.getWest(), e = b.getEast();
   const padLat = (n - s) * 0.15, padLon = (e - w) * 0.15;
   const area = (n - s + 2 * padLat) * (e - w + 2 * padLon);
-  const z = cm.map.getZoom();
-  const zStep = z >= 9 ? 0.1 : z >= 8 ? 0.15 : z >= 7 ? 0.25 : z >= 6 ? 0.5 : 1;
-  const step = STEPS.find(x => x >= zStep && area / (x * x) <= MAX_PTS) || 2;
+  const res = RES[cm.model] || 0.25;
+  const step = +(res * (MULT.find(m => area / ((res * m) ** 2) <= MAX_PTS) || 16)).toFixed(3);
   const lat0 = Math.floor((s - padLat) / step) * step, lat1 = Math.ceil((n + padLat) / step) * step;
   const lon0 = Math.floor((w - padLon) / step) * step, lon1 = Math.ceil((e + padLon) / step) * step;
   const lats = [], lons = [];
-  for (let la = lat1; la >= lat0 - 1e-9; la -= step) lats.push(+la.toFixed(2));   // north to south
-  for (let lo = lon0; lo <= lon1 + 1e-9; lo += step) lons.push(+lo.toFixed(2));
+  for (let k = 0, la = lat1; la >= lat0 - 1e-9; k++, la = lat1 - k * step) lats.push(+la.toFixed(3));   // north to south
+  for (let k = 0, lo = lon0; lo <= lon1 + 1e-9; k++, lo = lon0 + k * step) lons.push(+lo.toFixed(3));
   return { step, lats, lons };
 }
 async function load() {
@@ -135,8 +139,11 @@ async function load() {
   const pts = g.lats.flatMap(la => g.lons.map(lo => ({ lat: la, lon: lo })));
   const missing = pts.filter(p => !cloudPoint(cm.model, p.lat, p.lon)).length;
   if (missing) status(missing === pts.length ? 'Reading the cloud…' : 'Filling in the edges…');
-  try { await fetchCloudPoints(pts, cm.model); status(''); }
-  catch (e) { if (seq === cm?.seq) status(e.message || "Couldn't read the cloud here."); }
+  let failed = 0;
+  try { failed = await fetchCloudPoints(pts, cm.model); status(failed ? 'Part of the map is still loading…' : ''); }
+  catch (e) { failed = 1; if (seq === cm?.seq) status(e.message || "Couldn't read the cloud here."); }
+  clearTimeout(cm.retry);
+  if (failed) cm.retry = setTimeout(() => { if (cm && seq === cm.seq) load(); }, 20000);
   if (!cm || seq !== cm.seq) return;
   cm.grid = g;
   setupTimes();
@@ -200,7 +207,7 @@ function drawTrack() {
     if (SC) { const T = SC.getTimes(new Date(at * 1000), c.lat, c.lng); for (const k of ['sunrise', 'sunset']) { const x = T[k]?.getTime() / 1000; if (x >= ts[0] && x <= ts[ts.length - 1]) ticks.push(`<span class="${k}" style="left:${pos(x)}%"></span>`); } }
   }
   const mid = t => { const d = new Date((t + cm.offset) * 1000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / 1000 - cm.offset; };
-  for (let m = mid(ts[0]) + 86400; m < ts[ts.length - 1]; m += 86400) days.push(`<span style="left:${pos(m + 43200)}%">${esc(new Date((m + cm.offset) * 1000).toUTCString().slice(0, 3).toUpperCase())} ${new Date((m + cm.offset) * 1000).getUTCDate()}</span>`);
+  for (let m = mid(ts[0]) + 86400; m < ts[ts.length - 1]; m += 86400) if (+pos(m + 43200) <= 93) days.push(`<span style="left:${pos(m + 43200)}%">${esc(new Date((m + cm.offset) * 1000).toUTCString().slice(0, 3).toUpperCase())} ${new Date((m + cm.offset) * 1000).getUTCDate()}</span>`);
   cm.el.querySelector('#cmSun').innerHTML = ticks.join('');
   cm.el.querySelector('#cmDays').innerHTML = days.join('');
 }
@@ -228,6 +235,21 @@ function valuesAt(t) {
   }
   return out;
 }
+// Catmull-Rom weights: smooth curves through the grid points, so cloud edges come out as clean
+// curves rather than the diamonds and steps that straight-line blending leaves on a coarse grid.
+function cubicW(t) {
+  const t2 = t * t, t3 = t2 * t;
+  return [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2];
+}
+function axis(f, n) {
+  // For each pixel along one axis: the four grid indices around it and their weights (or null off-grid).
+  return Array.from(f, v => {
+    const i = Math.floor(v);
+    if (i < 0 || i >= n - 1) return null;
+    const w = cubicW(v - i), idx = [i - 1, i, i + 1, i + 2].map(k => Math.min(n - 1, Math.max(0, k)));
+    return { idx, w, i, t: v - i };
+  });
+}
 function paint() {
   if (!cm || !cm.grid || !cm.times.length) return;
   const map = cm.map, size = map.getSize(), canvas = cm.canvas;
@@ -243,22 +265,32 @@ function paint() {
   const colF = new Float32Array(W), rowF = new Float32Array(H);
   for (let x = 0; x < W; x++) colF[x] = ((w + (e - w) * (x + 0.5) / W) - lon0) / step;
   for (let y = 0; y < H; y++) rowF[y] = (lat0 - latOfY(yN + (yS - yN) * (y + 0.5) / H)) / step;
+  const CX = axis(colF, nc), RY = axis(rowF, nr);
   const order = cm.layers.total ? ['total'] : ['low', 'mid', 'high'].filter(k => cm.layers[k]);
-  const lerp = (A, r, c) => {
-    const r0 = Math.floor(r), c0 = Math.floor(c);
-    if (r0 < 0 || c0 < 0 || r0 >= nr - 1 || c0 >= nc - 1) return null;
-    const fr = r - r0, fc = c - c0;
-    const a = A[r0][c0], b2 = A[r0][c0 + 1], c2 = A[r0 + 1][c0], d = A[r0 + 1][c0 + 1];
-    if (a == null || b2 == null || c2 == null || d == null) { const v = [a, b2, c2, d].filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; }
-    return (a * (1 - fc) + b2 * fc) * (1 - fr) + (c2 * (1 - fc) + d * fc) * fr;
+  const sample = (A, ry, cx) => {
+    let s = 0;
+    for (let a = 0; a < 4; a++) {
+      const row = A[ry.idx[a]];
+      let rs = 0;
+      for (let q = 0; q < 4; q++) { const v = row[cx.idx[q]]; if (v == null) return bilin(A, ry, cx); rs += v * cx.w[q]; }
+      s += rs * ry.w[a];
+    }
+    return s < 0 ? 0 : s > 100 ? 100 : s;
+  };
+  const bilin = (A, ry, cx) => {
+    const r0 = A[ry.i], r1 = A[ry.i + 1], a = r0[cx.i], b2 = r0[cx.i + 1], c2 = r1[cx.i], d = r1[cx.i + 1];
+    if (a == null || b2 == null || c2 == null || d == null) return null;
+    return (a * (1 - cx.t) + b2 * cx.t) * (1 - ry.t) + (c2 * (1 - cx.t) + d * cx.t) * ry.t;
   };
   for (let y = 0; y < H; y++) {
-    const r = rowF[y];
+    const ry = RY[y];
+    if (!ry) continue;
     for (let x = 0; x < W; x++) {
-      const c = colF[x];
+      const cx = CX[x];
+      if (!cx) continue;
       let R = 0, G = 0, B = 0, A = 0;
       for (const k of order) {
-        const a = alphaOf(lerp(V[k], r, c));
+        const a = alphaOf(sample(V[k], ry, cx));
         if (!a) continue;
         const [cr, cg, cb] = LAYERS[k];
         R = cr * a + R * (1 - a); G = cg * a + G * (1 - a); B = cb * a + B * (1 - a); A = a + A * (1 - a);

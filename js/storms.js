@@ -5,8 +5,8 @@
 // rain), and wind shear, which organises cells into long-lived structured storms. Hours are then weighted
 // for the light: storms around sunset and lightning after dark rank above a midday downpour.
 // Shared with the alerts function, so no screen code here.
-import { fetchStormModel } from './api.js?v=7.9';
-import { clamp, haversineKm } from './util.js?v=7.9';
+import { fetchStormModel } from './api.js?v=7.9.1';
+import { clamp, haversineKm } from './util.js?v=7.9.1';
 
 export const STORM_AREAS = [
   { id: 'mallee', name: 'Mallee', pts: [['Mildura', -34.19, 142.16], ['Ouyen', -35.07, 142.32], ['Swan Hill', -35.34, 143.55], ['Hopetoun', -35.73, 142.37]] },

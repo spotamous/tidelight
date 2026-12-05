@@ -2371,7 +2371,7 @@ html[data-tabdir="back"] #view.view-in { animation-name: view-in-l; }
 .cm-layers button i { width: 10px; height: 10px; border-radius: 5px; opacity: .45; }
 .cm-layers button.on { color: var(--text); border-color: color-mix(in srgb, var(--text) 30%, var(--line)); }
 .cm-layers button.on i { opacity: 1; }
-.cm-status { position: absolute; top: calc(112px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 1000; margin: 0; padding: 6px 12px; border-radius: 14px; background: rgba(21,24,24,.92); font-size: 13px; color: var(--muted); white-space: nowrap; }
+.cm-status { position: absolute; top: calc(140px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 1000; margin: 0; padding: 6px 12px; border-radius: 14px; background: rgba(21,24,24,.92); font-size: 13px; color: var(--muted); max-width: calc(100% - 28px); box-sizing: border-box; text-align: center; }
 .cm-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1000; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; background: rgba(15,17,17,.96); }
 .cm-time { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cm-clock { display: block; font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1; }
@@ -2402,5 +2402,6 @@ html[data-tabdir="back"] #view.view-in { animation-name: view-in-l; }
 .cm-next-t { display: flex; justify-content: space-between; margin: 4px 0 12px; font: 500 10.5px var(--mono); color: var(--muted); }
 .cm-tip { background: rgba(15,17,17,.85); color: var(--text); border: 0; box-shadow: none; font: 600 11px var(--sans); padding: 2px 6px; }
 .cm-tip::before { display: none; }
-.cm .leaflet-control-attribution { background: rgba(15,17,17,.7); color: var(--muted); font-size: 10px; margin-bottom: 190px; }
+.cm .leaflet-control-attribution { background: rgba(15,17,17,.7); color: var(--muted); font-size: 10px; }
 .cm .leaflet-control-attribution a { color: var(--muted); }
+.cm .leaflet-top.leaflet-right { top: calc(112px + env(safe-area-inset-top)); }

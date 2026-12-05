@@ -1,24 +1,28 @@
 // Tidelight: First run and testers: What's new, the five-card tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=7.9';
-import { APP_VERSION } from './version.js?v=7.9';
-import { esc, toast, getPosition, uid } from './util.js?v=7.9';
-import { openSkyAR } from './skyar.js?v=7.9';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.9';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.9';
-import { searchPlaces, placeName } from './api.js?v=7.9';
-import { update } from './storage.js?v=7.9';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.9';
-import { render, setTab } from './app.js?v=7.9';
-import { openAligner, openTideWindows } from './planners.js?v=7.9';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.9';
-import { PIN_ICON } from './here.js?v=7.9';
-import { loadCrew } from './crews.js?v=7.9';
+import { openAccuracy } from './accuracy.js?v=7.9.1';
+import { APP_VERSION } from './version.js?v=7.9.1';
+import { esc, toast, getPosition, uid } from './util.js?v=7.9.1';
+import { openSkyAR } from './skyar.js?v=7.9.1';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.9.1';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.9.1';
+import { searchPlaces, placeName } from './api.js?v=7.9.1';
+import { update } from './storage.js?v=7.9.1';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.9.1';
+import { render, setTab } from './app.js?v=7.9.1';
+import { openAligner, openTideWindows } from './planners.js?v=7.9.1';
+import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.9.1';
+import { PIN_ICON } from './here.js?v=7.9.1';
+import { loadCrew } from './crews.js?v=7.9.1';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '7.9.1', date: '6 Dec', title: 'Smoother cloud map', items: [
+    'The cloud map no longer breaks into square blocks. It now reads cloud on each weather model\'s own grid and draws smooth curves between the points.',
+    'It asks the weather service for fewer places at once and tries again if it\'s busy. Gaps fill in on their own instead of showing as blocks.',
+  ] },
   { v: '7.9', date: '6 Dec', title: 'Cloud map', items: [
     'New cloud map. It shows low, mid and high cloud in three colours over a map you can zoom and drag, hour by hour for the next four days. Use it to find the clear gap, or high cloud over a clear horizon for colour.',
     'Drag the slider or press play to watch the cloud move. Ticks mark sunrise and sunset. Tap anywhere to see that point\'s cloud and the next 12 hours. Switch weather models top right.',
