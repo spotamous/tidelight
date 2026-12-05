@@ -1,17 +1,18 @@
 // Tidelight: The Tools tab: scouting, the light dial, tide slider, exposure tools, lightning timer and coach.
-import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=7.8';
-import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=7.8';
-import { placeName } from './api.js?v=7.8';
-import { addPhotoFile } from './photos.js?v=7.8';
-import { update } from './storage.js?v=7.8';
-import { openSkyAR } from './skyar.js?v=7.8';
-import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=7.8';
-import { alignmentText, openCompass, phoneHeading } from './field.js?v=7.8';
-import { render } from './app.js?v=7.8';
-import { openSpotDetail } from './spots.js?v=7.8';
-import { BAND, day3am, lightBand, phaseAt, phaseColor } from './forecast.js?v=7.8';
-import { openHere } from './here.js?v=7.8';
-import { openAligner, openTideWindows } from './planners.js?v=7.8';
+import { openCloudMap } from './cloudmap.js?v=7.9';
+import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=7.9';
+import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=7.9';
+import { placeName } from './api.js?v=7.9';
+import { addPhotoFile } from './photos.js?v=7.9';
+import { update } from './storage.js?v=7.9';
+import { openSkyAR } from './skyar.js?v=7.9';
+import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=7.9';
+import { alignmentText, openCompass, phoneHeading } from './field.js?v=7.9';
+import { render } from './app.js?v=7.9';
+import { openSpotDetail } from './spots.js?v=7.9';
+import { BAND, day3am, lightBand, phaseAt, phaseColor } from './forecast.js?v=7.9';
+import { openHere } from './here.js?v=7.9';
+import { openAligner, openTideWindows } from './planners.js?v=7.9';
 
 /* ================= scout a spot ================= */
 export function openScout() {
@@ -601,10 +602,11 @@ export function renderTools(v) {
     </button>`;
   v.innerHTML = `
     <h1 class="page-title">Tools</h1>
-    <p class="page-lede">For when you're out there. These work without reception. Radar and the hourly forecast are under Now, at the top.</p>
+    <p class="page-lede">For when you're out there. These work without reception. Radar and the hourly forecast are under Now, at the top. The cloud map needs reception.</p>
     <div class="tool-list">
       ${nextPlan ? tool(`data-field="${esc(nextPlan.key)}"`, 'Field mode', `Countdowns and the sky for ${esc(nextPlan.spotName)}, your next plan.`) : ''}
       ${tool('id="toolHere"', 'Right here, or anywhere', "Scores and the week's forecast for where you're standing, or anywhere you search or pin. No spot needed.")}
+      ${tool('id="toolClouds"', 'Cloud map', 'Low, mid and high cloud on a map, hour by hour for the next four days. Find the clear gap.')}
       ${tool('id="toolSky"', 'Sky view', 'Hold your phone up to see where the sun, moon and Milky Way will be, drawn over the camera, at any time.')}
       ${tool('id="toolTide"', 'Tide windows', 'When the tide is below or above the level you need this week, and which light sessions fall inside.')}
       ${tool('id="toolAlign"', 'Moon planner', 'When the full moon (or the sun) rises or sets right behind a landmark, over the next year.')}
@@ -618,6 +620,7 @@ export function renderTools(v) {
   $('#toolAlign').onclick = () => openAligner();
   $('#toolTide').onclick = () => openTideWindows();
   $('#toolSky').onclick = () => openSkyAR({ autostart: false });
+  $('#toolClouds').onclick = () => openCloudMap();
   $('#toolCompass').onclick = () => openCompassHere();
   $('#toolDial').onclick = () => openLightDialHere();
   $('#toolExposure').onclick = () => openExposure();

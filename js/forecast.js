@@ -1,19 +1,20 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=7.8';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=7.8';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=7.8';
-import { update } from './storage.js?v=7.8';
-import { unshareFromCrew, syncNow } from './sync.js?v=7.8';
-import { coverUrl } from './photos.js?v=7.8';
-import { fetchForecasts, fetchKp } from './api.js?v=7.8';
-import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=7.8';
-import { render } from './app.js?v=7.8';
-import { openSpotForm, openSpotDetail } from './spots.js?v=7.8';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=7.8';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=7.8';
-import { untilText } from './field.js?v=7.8';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=7.8';
-import { PIN_ICON, openHere } from './here.js?v=7.8';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=7.9';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=7.9';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=7.9';
+import { update } from './storage.js?v=7.9';
+import { unshareFromCrew, syncNow } from './sync.js?v=7.9';
+import { coverUrl } from './photos.js?v=7.9';
+import { fetchForecasts, fetchKp } from './api.js?v=7.9';
+import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=7.9';
+import { render } from './app.js?v=7.9';
+import { openSpotForm, openSpotDetail } from './spots.js?v=7.9';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=7.9';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=7.9';
+import { untilText } from './field.js?v=7.9';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=7.9';
+import { PIN_ICON, openHere } from './here.js?v=7.9';
+import { openCloudMap } from './cloudmap.js?v=7.9';
 
 /* ================= forecast ================= */
 
@@ -508,10 +509,22 @@ const TYPE_MARK = {
   day: G_SUN,
 };
 const typeMark = type => `<svg class="wk-t" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TYPE_MARK[type] || ''}</svg>`;
+// The quick row under the day's title: Right here, Cloud map, and Storms / Big seas where they apply.
+const CLOUDMAP_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M8.5 13.5a2.8 2.8 0 0 1 5.3-1.3 2.3 2.3 0 1 1 .9 4.3H9.3a1.6 1.6 0 0 1-.8-3z"/></svg>';
+function quickRow() {
+  const big = s => s.replace(/width="1[45]" height="1[45]"/, 'width="20" height="20"');
+  const items = [
+    `<button class="qk" id="hereBtn" aria-label="Right here: forecast where you are, without saving a spot">${big(PIN_ICON)}<span>Right here</span></button>`,
+    `<button class="qk" id="cloudBtn">${CLOUDMAP_ICON}<span>Cloud map</span></button>`,
+    ...(showStorms() ? [`<button class="qk" data-weektype="storms">${big(BOLT_MARK)}<span>Storms</span></button>`] : []),
+    ...(anySeas() ? [`<button class="qk" data-weektype="seas">${big(WAVE_MARK).replace('class="wk-t" ', '')}<span>Big seas</span></button>`] : []),
+  ];
+  return `<nav class="quick-row" aria-label="Quick tools" style="--n:${items.length}">${items.join('')}</nav>`;
+}
 const WAVE_MARK = '<svg class="wk-t" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 15c2 0 2-1.5 4-1.5S8 15 10 15s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M3 11c1.5-4 5-6.5 9-6.5 2.5 0 4 1.5 4 3.5S14.5 10.5 13 10.5c-1.2 0-2-.8-2-1.8"/></svg>';
-// All / Sunrise / Sunset above the week, plus Big seas when a coastal spot has it on.
+// All / Sunrise / Sunset above the week. Big seas and Storms open from the quick row under the day's title (7.9).
 export function weekFilter() {
-  const types = [['all', 'All'], ['sunrise', 'Sunrise'], ['sunset', 'Sunset'], ...(anySeas() ? [['seas', 'Big seas']] : []), ...(showStorms() ? [['storms', 'Storms']] : [])];
+  const types = [['all', 'All'], ['sunrise', 'Sunrise'], ['sunset', 'Sunset']];
   return `<div class="wk-filter" role="group" aria-label="Show in the week">${types.map(([k, l]) => `<button class="${ui.weekType === k ? 'on' : ''}" data-weektype="${k}" aria-pressed="${ui.weekType === k}">${k === 'all' ? '' : k === 'seas' ? WAVE_MARK : k === 'storms' ? BOLT_MARK : typeMark(k)}${l}</button>`).join('')}</div>`;
 }
 export function weekStrip(allEvs, offset) {
@@ -950,8 +963,8 @@ export async function renderForecast(v) {
     <div class="home-grid ${ui.homeAnimate ? 'enter' : ''}">
     <header class="day-head-v2">
       <h1 class="day-title">${esc(dayName)}<span>${esc(ui.homeDay > 1 ? dateLine : `${weekday} ${dateLine}`)}</span></h1>
-      <button class="here-pill" id="hereBtn" aria-label="Forecast right where you are, without saving a spot">${PIN_ICON}Right here</button>
       <p class="updated ${stale ? 'stale' : ''}">${navigator.onLine ? `${stale ? `Updating, saved ${savedAgo()}` : `Updated ${savedAgo()}`} ` : `Offline, saved ${savedAgo()} `}<button class="link-btn" id="refreshLink">Refresh</button></p>
+      ${quickRow()}
     </header>
     ${sel ? callCard(sel, { index: order.findIndex(e => e.key === sel.key), total: order.length })
       : noData ? `<section class="call-empty"><p>No forecast to show yet.</p><p class="small muted">Tidelight shows nothing rather than guess. Try again in a minute.</p><button class="btn primary" id="retryEmpty">Try again</button></section>`
@@ -1024,6 +1037,7 @@ export async function renderForecast(v) {
   });
   $('#refreshLink', v).onclick = () => refreshForecasts($('#refreshLink', v));
   $('#hereBtn', v).onclick = () => openHere();
+  $('#cloudBtn', v).onclick = () => openCloudMap({ t: sel?.t ?? null, lat: sel?.spot?.lat ?? null, lon: sel?.spot?.lon ?? null });
   const re = $('#retryEmpty', v); if (re) re.onclick = () => refreshForecasts(re);
 }
 // Redraw the Forecast after a day or session change. Where View Transitions exist, the call slides

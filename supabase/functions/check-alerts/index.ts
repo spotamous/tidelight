@@ -1838,7 +1838,35 @@ async function fetchStormModel(points, model, { maxAge = 3600e3 } = {}) {
   throw last || new Error('No storm data');
 }
 
-return { clearCache, restoreForecasts, savedForecast, FORECAST_TTL, fetchSpotForecast, fetchForecasts, fetchHistorical, fetchKp, fetchCurrent, fetchRadarFrames, WEATHER_TEXT, searchPlaces, fetchHourly, coastalCheck, placeName, clearSeasCache, fetchSeasForecast, fetchSeasHistory, PAST_LIMIT_DAYS, fetchSignals, fetchPast, STORM_FIELDS, fetchStormModel };
+// Cloud map (7.9): low, mid, high and total cloud for a set of grid points, hour by hour, 4 days.
+// Points are fetched in batches and kept for 30 minutes, so panning back over an area costs nothing.
+const cloudPts = new Map();   // `${model}|${lat}|${lon}` -> { at, v: { time, low, mid, high, total } }
+const CLOUD_MODELS = [['best_match', 'Best match'], ['ecmwf_ifs025', 'ECMWF'], ['gfs_seamless', 'GFS'], ['icon_seamless', 'ICON'], ['bom_access_global', 'ACCESS (Bureau)']];
+function cloudPoint(model, lat, lon) { const h = cloudPts.get(`${model}|${lat.toFixed(2)}|${lon.toFixed(2)}`); return h && Date.now() - h.at < 1800e3 ? h.v : null; }
+async function fetchCloudPoints(points, model = 'best_match') {
+  const need = points.filter(p => !cloudPoint(model, p.lat, p.lon));
+  const batches = chunks(need, 120);
+  let i = 0, failed = 0;
+  const run = async () => {
+    while (i < batches.length) {
+      const b = batches[i++];
+      const q = { ...coords(b.map(p => ({ lat: p.lat.toFixed(2), lon: p.lon.toFixed(2) }))), hourly: 'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high', timeformat: 'unixtime', forecast_days: 4 };
+      if (model !== 'best_match') q.models = model;
+      try {
+        const a = asList(await getJSON(`${FORECAST}?${qs(q)}`, 20000), b.length);
+        a.forEach((x, k) => {
+          const H = x.hourly || {}, f = n => H[n] || H[`${n}_${model}`] || [];
+          cloudPts.set(`${model}|${b[k].lat.toFixed(2)}|${b[k].lon.toFixed(2)}`, { at: Date.now(), v: { time: H.time || [], low: f('cloud_cover_low'), mid: f('cloud_cover_mid'), high: f('cloud_cover_high'), total: f('cloud_cover') } });
+        });
+      } catch (e) { failed++; if (/connection/i.test(e.message)) throw e; }
+    }
+  };
+  await Promise.all([run(), run(), run()]);
+  if (failed && failed === batches.length) throw new Error("The weather service didn't answer for this area. Try again in a minute.");
+  return failed;
+}
+
+return { clearCache, restoreForecasts, savedForecast, FORECAST_TTL, fetchSpotForecast, fetchForecasts, fetchHistorical, fetchKp, fetchCurrent, fetchRadarFrames, WEATHER_TEXT, searchPlaces, fetchHourly, coastalCheck, placeName, clearSeasCache, fetchSeasForecast, fetchSeasHistory, PAST_LIMIT_DAYS, fetchSignals, fetchPast, STORM_FIELDS, fetchStormModel, CLOUD_MODELS, cloudPoint, fetchCloudPoints };
 })();
 
 /* ===== js/seas.js ===== */
