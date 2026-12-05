@@ -1,24 +1,30 @@
 // Tidelight: First run and testers: What's new, the five-card tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=7.7.1';
-import { APP_VERSION } from './version.js?v=7.7.1';
-import { esc, toast, getPosition, uid } from './util.js?v=7.7.1';
-import { openSkyAR } from './skyar.js?v=7.7.1';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.7.1';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.7.1';
-import { searchPlaces, placeName } from './api.js?v=7.7.1';
-import { update } from './storage.js?v=7.7.1';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.7.1';
-import { render, setTab } from './app.js?v=7.7.1';
-import { openAligner, openTideWindows } from './planners.js?v=7.7.1';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.7.1';
-import { PIN_ICON } from './here.js?v=7.7.1';
-import { loadCrew } from './crews.js?v=7.7.1';
+import { openAccuracy } from './accuracy.js?v=7.8';
+import { APP_VERSION } from './version.js?v=7.8';
+import { esc, toast, getPosition, uid } from './util.js?v=7.8';
+import { openSkyAR } from './skyar.js?v=7.8';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.8';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.8';
+import { searchPlaces, placeName } from './api.js?v=7.8';
+import { update } from './storage.js?v=7.8';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.8';
+import { render, setTab } from './app.js?v=7.8';
+import { openAligner, openTideWindows } from './planners.js?v=7.8';
+import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.8';
+import { PIN_ICON } from './here.js?v=7.8';
+import { loadCrew } from './crews.js?v=7.8';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '7.8', date: '6 Dec', title: 'Storms', items: [
+    'New Storms button above the week. It shows where in Victoria storms are likely over the next few days, and which areas to drive to.',
+    'Areas are ranked for evening light. Storms around sunset and lightning after dark come first, ahead of a midday downpour.',
+    'Tap an area for the full breakdown. You get an hour-by-hour chart, which way the cells will drift, and the storm ingredients with real numbers. You can also see what each of the four weather models says.',
+    'Storm alerts: a heads-up at 7pm when tomorrow looks strong, updates on the day if it moves or builds, and word if it fades. Set your own score under You, then Alerts.',
+  ] },
   { v: '7.7.1', date: '5 Dec', title: 'A sharper Milky Way', items: [
     'The Milky Way photo in Sky view is now drawn by your phone\'s graphics chip at full screen resolution, so stars and dust lanes are much crisper. It\'s also smoother as you move the phone.',
     'It now uses the full-size photo, with more than twice the detail. Zoom in and you\'ll see single stars. It downloads once (about 4 MB) and then works offline.',

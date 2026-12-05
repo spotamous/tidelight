@@ -9,8 +9,17 @@ const { setKp, HUNT_LABEL, HUNT_VERB, huntWord } = M_hunts;
 const { fetchSpotForecast, fetchKp, clearCache } = M_api;
 const { fmtTime, fmtDay, tzOffset } = M_util;
 const { seasForSpots, seasReady, seasSwell, seasWhen, seasLightLine } = M_seas;
+const { stormOutlook, bestArea, nearVictoria } = M_storms;
+const { haversineKm } = M_util;
 
-const DEFAULT_ALERTS = { go: true, threshold: 80, confident: true, calledOff: true, crew: true, rate: true, digest: true, digestDay: 4, digestHour: 19, quietStart: 21, quietEnd: 6, seas: true, seasEve: true, seasFade: true };
+// Storms are the same for everyone, so they're read once per run and only when someone needs them.
+let stormRun = null;
+const stormsNow = now => (stormRun ||= stormOutlook({ now }).catch(e => { console.error('storms failed', e?.message); return null; }));
+const stormWin = a => (a.win ? `${fmtTime(a.win.from, a.offset).replace(':00', '')} to ${fmtTime(a.win.to, a.offset).replace(':00', '')}` : '');
+const stormExtra = a => (a.tags.includes('night') ? ' Lightning keeps going after dark.' : a.tags.includes('sunset') ? ' Peaking around sunset.' : '');
+const stormConf = a => (!a.conf ? '' : a.conf.showing === a.conf.of ? ` All ${a.conf.of} models agree.` : ` ${a.conf.showing} of ${a.conf.of} models agree.`);
+
+const DEFAULT_ALERTS = { go: true, threshold: 80, confident: true, calledOff: true, crew: true, rate: true, digest: true, digestDay: 4, digestHour: 19, quietStart: 21, quietEnd: 6, seas: true, seasEve: true, seasFade: true, storms: true, stormUpdates: true, stormFade: true, stormEvening: true, stormMin: 70 };
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
@@ -75,7 +84,8 @@ async function checkUser(admin, uid) {
   const prefs = { ...DEFAULT_ALERTS, ...(d.settings?.alerts || {}) };
   const settings = { driveSpeedKmh: 60, arriveBeforeMin: 30, ...(d.settings || {}) };
   const wantsSeas = (prefs.seas || prefs.seasEve || prefs.seasFade) && d.spots.some(seasReady);
-  if (!prefs.go && !prefs.calledOff && !prefs.digest && !prefs.rate && !wantsSeas) return { sent: 0 };
+  const wantsStorms = (prefs.storms || prefs.stormUpdates || prefs.stormFade) && (nearVictoria(settings.home) || d.spots.some(nearVictoria));
+  if (!prefs.go && !prefs.calledOff && !prefs.digest && !prefs.rate && !wantsSeas && !wantsStorms) return { sent: 0 };
 
   if (d.spots.some(s => (s.hunts || []).includes('aurora'))) { try { setKp(await fetchKp()); } catch { setKp([]); } }
   const events = [];
@@ -223,6 +233,58 @@ async function checkUser(admin, uid) {
     }
   }
 
+  // Storms: a heads-up at 7pm for tomorrow, word on the day if the best area moves or strengthens (or if a
+  // storm day only shows up that morning), and word if it fades. Keys are "<day>:<area>".
+  // Read at set hours only (each read is four models for 37 towns): 10am, noon, 2pm, 4pm and 7pm.
+  if (wantsStorms && !quiet && [10, 12, 14, 16, 19].includes(hour)) {
+    const o = await stormsNow(now);
+    if (o && o.days.length) {
+      const min = Number(prefs.stormMin ?? 70), opt = { eveningOnly: prefs.stormEvening !== false };
+      const loggedFor = (kind, ymd) => (log || []).find(l => l.kind === kind && l.key.startsWith(`${ymd}:`)) || toLog.find(l => l.kind === kind && l.key.startsWith(`${ymd}:`));
+      const leaveBy = a => {
+        if (!settings.home || !a.win) return '';
+        const target = Math.floor((a.tags.includes('sunset') && a.sun ? Math.max(a.win.from, a.sun.sunset - 1.5 * 3600) : a.win.from) / 1800) * 1800;
+        const leave = target - (Math.round(haversineKm(settings.home, a) * 1.25 / 95 * 60) + 30) * 60;
+        const by = Math.floor(leave / 300) * 300;
+        return by > now ? ` Leave by ${fmtTime(by, a.offset)}.` : '';
+      };
+      const [today, tomorrow] = o.days;
+      if (hour >= 19 && prefs.storms && tomorrow) {
+        const a = bestArea(tomorrow, opt);
+        if (a && a.score >= min && !loggedFor('storm', tomorrow.ymd)) {
+          toSend.push({ title: `Storms tomorrow: ${a.name} ${a.score}`, body: `${a.label} around ${a.town}, ${stormWin(a)}.${stormExtra(a)}${stormConf(a)}${leaveBy(a)}`, tag: `storm-${tomorrow.ymd}`, url: './#storms' });
+          toLog.push({ kind: 'storm', key: `${tomorrow.ymd}:${a.id}`, score: a.score });
+        }
+      }
+      if (hour <= 17 && today) {
+        const a = bestArea(today, opt);
+        const first = loggedFor('storm', today.ymd);
+        if (first) {
+          const latest = loggedFor('storm-up', today.ymd) || first;   // the area we last told them about
+          const was = today.areas.find(x => x.id === latest.key.split(':')[1]);
+          const best = a?.score ?? 0;
+          if (prefs.stormFade && best < min - 15 && !loggedFor('storm-off', today.ymd)) {
+            toSend.push({ title: `Storms fading: ${was?.name || 'today'} down to ${was?.score ?? best}`, body: `${best < 25 ? 'No area has much storm energy now.' : `The best area is now ${a.name} at ${best}.`} No need to make the drive.`, tag: `storm-${today.ymd}`, url: './#storms' });
+            toLog.push({ kind: 'storm-off', key: `${today.ymd}:${a?.id || 'none'}`, score: best });
+          } else if (prefs.stormUpdates && a && a.score >= min && !loggedFor('storm-up', today.ymd) && !loggedFor('storm-off', today.ymd)) {
+            const moved = a.id !== first.key.split(':')[1];
+            if (moved || a.score >= (first.score || 0) + 10) {
+              toSend.push({
+                title: moved ? `Storms have moved: ${a.name} now ${a.score}` : `Storms strengthening: ${a.name} up to ${a.score}`,
+                body: `${moved && was ? `${was.name} is down to ${was.score}. ` : ''}${a.label} around ${a.town}, ${stormWin(a)}.${stormExtra(a)}${leaveBy(a)}`,
+                tag: `storm-${today.ymd}`, url: './#storms',
+              });
+              toLog.push({ kind: 'storm-up', key: `${today.ymd}:${a.id}`, score: a.score });
+            }
+          }
+        } else if (prefs.storms && hour <= 14 && a && a.score >= min && a.win && a.win.to > now + 3 * 3600) {
+          toSend.push({ title: `Storms today: ${a.name} ${a.score}`, body: `${a.label} around ${a.town}, ${stormWin(a)}.${stormExtra(a)}${stormConf(a)}${leaveBy(a)}`, tag: `storm-${today.ymd}`, url: './#storms' });
+          toLog.push({ kind: 'storm', key: `${today.ymd}:${a.id}`, score: a.score });
+        }
+      }
+    }
+  }
+
   // Weekly digest: the best 3 sessions in the next 3 days, on your chosen day and hour.
   if (prefs.digest && day === prefs.digestDay && hour === prefs.digestHour) {
     const dkey = `digest-${local.toISOString().slice(0, 10)}`;
@@ -309,6 +371,7 @@ async function handler(req) {
   console.log(`cron: ${subs?.length || 0} devices found (admin key from ${ak.from}, ${keyKind(ak.key)})`);
   const users = [...new Set((subs || []).map(s => s.user_id))];
   clearCache();   // a warm function keeps memory between runs: always score with fresh forecasts
+  stormRun = null;
   let sent = 0;
   for (const uid of users) {
     try { sent += (await checkUser(admin, uid)).sent; } catch (e) { console.error('user check failed', uid, e?.message); }

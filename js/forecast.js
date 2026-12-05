@@ -1,18 +1,19 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=7.7.1';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=7.7.1';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=7.7.1';
-import { update } from './storage.js?v=7.7.1';
-import { unshareFromCrew, syncNow } from './sync.js?v=7.7.1';
-import { coverUrl } from './photos.js?v=7.7.1';
-import { fetchForecasts, fetchKp } from './api.js?v=7.7.1';
-import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=7.7.1';
-import { render } from './app.js?v=7.7.1';
-import { openSpotForm, openSpotDetail } from './spots.js?v=7.7.1';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=7.7.1';
-import { untilText } from './field.js?v=7.7.1';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=7.7.1';
-import { PIN_ICON, openHere } from './here.js?v=7.7.1';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=7.8';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=7.8';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=7.8';
+import { update } from './storage.js?v=7.8';
+import { unshareFromCrew, syncNow } from './sync.js?v=7.8';
+import { coverUrl } from './photos.js?v=7.8';
+import { fetchForecasts, fetchKp } from './api.js?v=7.8';
+import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=7.8';
+import { render } from './app.js?v=7.8';
+import { openSpotForm, openSpotDetail } from './spots.js?v=7.8';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=7.8';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=7.8';
+import { untilText } from './field.js?v=7.8';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=7.8';
+import { PIN_ICON, openHere } from './here.js?v=7.8';
 
 /* ================= forecast ================= */
 
@@ -62,7 +63,7 @@ export function forecastAlerts(st, failed) {
     ${!st.settings.home ? `<div class="alert info">Set your home under You, in Home and travel, to get leave times that include the drive.</div>` : ''}`;
 }
 export const SESSION_TYPES = ['sunrise', 'day', 'sunset', 'night'];
-export const TYPE_NAME = { sunrise: 'Sunrise', day: 'Daytime', sunset: 'Sunset', night: 'Night', seas: 'Big seas' };
+export const TYPE_NAME = { sunrise: 'Sunrise', day: 'Daytime', sunset: 'Sunset', night: 'Night', seas: 'Big seas', storms: 'Storms' };
 // One line on why: the strongest point in its favour, or the main thing against it.
 export function whyLine(e) {
   const fs = e.hunts?.[e.topHunt]?.factors || e.factors || [];
@@ -510,8 +511,8 @@ const typeMark = type => `<svg class="wk-t" viewBox="0 0 24 24" width="15" heigh
 const WAVE_MARK = '<svg class="wk-t" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 15c2 0 2-1.5 4-1.5S8 15 10 15s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M3 11c1.5-4 5-6.5 9-6.5 2.5 0 4 1.5 4 3.5S14.5 10.5 13 10.5c-1.2 0-2-.8-2-1.8"/></svg>';
 // All / Sunrise / Sunset above the week, plus Big seas when a coastal spot has it on.
 export function weekFilter() {
-  const types = [['all', 'All'], ['sunrise', 'Sunrise'], ['sunset', 'Sunset'], ...(anySeas() ? [['seas', 'Big seas']] : [])];
-  return `<div class="wk-filter" role="group" aria-label="Show in the week">${types.map(([k, l]) => `<button class="${ui.weekType === k ? 'on' : ''}" data-weektype="${k}" aria-pressed="${ui.weekType === k}">${k === 'all' ? '' : k === 'seas' ? WAVE_MARK : typeMark(k)}${l}</button>`).join('')}</div>`;
+  const types = [['all', 'All'], ['sunrise', 'Sunrise'], ['sunset', 'Sunset'], ...(anySeas() ? [['seas', 'Big seas']] : []), ...(showStorms() ? [['storms', 'Storms']] : [])];
+  return `<div class="wk-filter" role="group" aria-label="Show in the week">${types.map(([k, l]) => `<button class="${ui.weekType === k ? 'on' : ''}" data-weektype="${k}" aria-pressed="${ui.weekType === k}">${k === 'all' ? '' : k === 'seas' ? WAVE_MARK : k === 'storms' ? BOLT_MARK : typeMark(k)}${l}</button>`).join('')}</div>`;
 }
 export function weekStrip(allEvs, offset) {
   const now = Date.now() / 1000;
@@ -862,6 +863,9 @@ export async function renderForecast(v) {
   try { await ensureSeas(); } catch { /* big seas are extra: never block the forecast */ }
   if (ui.tab !== 'forecast') return;
   if (ui.weekType === 'seas' && !anySeas()) ui.weekType = 'all';
+  if (ui.weekType === 'storms' && !showStorms()) ui.weekType = 'all';
+  // Storms load in the background for the banner; the Storms view waits for them itself.
+  if (showStorms() && !stormsFresh() && ui.weekType !== 'storms') ensureStorms().then(() => { const slot = $('#stormSlot'); if (slot && ui.tab === 'forecast') { slot.innerHTML = stormsBanner(); const b = slot.querySelector('[data-weektype]'); if (b) b.onclick = () => { ui.weekType = 'storms'; try { localStorage.setItem('tidelight:weekType', 'storms'); } catch {} renderForecast(v).then(() => window.scrollTo({ top: 0 })); }; } }).catch(() => {});
   const evs = nextDays(7);
   indexEvents(evs);
   const offset = evs[0]?.offset ?? -new Date().getTimezoneOffset() * 60;
@@ -921,10 +925,16 @@ export async function renderForecast(v) {
     if (ui.weekType === b.dataset.weektype) return;
     ui.weekType = b.dataset.weektype;
     try { localStorage.setItem('tidelight:weekType', ui.weekType); } catch {}
-    if (ui.weekType !== 'all' && ui.weekType !== 'seas') ui.homeSel = evs.filter(e => e.dayIdx === ui.homeDay && e.type === ui.weekType).sort((a, b) => b.score - a.score)[0]?.key || ui.homeSel;
+    if (!['all', 'seas', 'storms'].includes(ui.weekType)) ui.homeSel = evs.filter(e => e.dayIdx === ui.homeDay && e.type === ui.weekType).sort((a, b) => b.score - a.score)[0]?.key || ui.homeSel;
     ui.homeAnimate = false;
-    renderForecast(v).then(() => { if (ui.weekType === 'seas') window.scrollTo({ top: 0, behavior: motionOK() ? 'smooth' : 'auto' }); });
+    renderForecast(v).then(() => { if (ui.weekType === 'seas' || ui.weekType === 'storms') window.scrollTo({ top: 0, behavior: motionOK() ? 'smooth' : 'auto' }); });
   });
+  if (ui.weekType === 'storms') {
+    v.innerHTML = `${forecastAlerts(st, failed)}${weekFilter()}${stormsView()}`;
+    wireFilter();
+    wireStormsView(v, { rerender: () => renderForecast(v) });
+    return;
+  }
   if (ui.weekType === 'seas') {
     v.innerHTML = `${forecastAlerts(st, failed)}${weekFilter()}${seasView()}`;
     wireFilter();
@@ -936,6 +946,7 @@ export async function renderForecast(v) {
     ${forecastAlerts(st, failed)}
     ${weekStrip(evs, viewOff)}
     ${seasBanner()}
+    <div id="stormSlot">${stormsBanner()}</div>
     <div class="home-grid ${ui.homeAnimate ? 'enter' : ''}">
     <header class="day-head-v2">
       <h1 class="day-title">${esc(dayName)}<span>${esc(ui.homeDay > 1 ? dateLine : `${weekday} ${dateLine}`)}</span></h1>

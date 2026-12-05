@@ -1,6 +1,6 @@
 // Free, keyless data from Open-Meteo (https://open-meteo.com). Personal / non-commercial use.
-import { nearestIndex, tideInfo } from './scoring.js?v=7.7.1';
-import { huntsOf, DAY_HUNTS } from './hunts.js?v=7.7.1';
+import { nearestIndex, tideInfo } from './scoring.js?v=7.8';
+import { huntsOf, DAY_HUNTS } from './hunts.js?v=7.8';
 
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 const MARINE = 'https://marine-api.open-meteo.com/v1/marine';
@@ -28,7 +28,7 @@ async function getJSON(url, ms = 15000) {
 
 const qs = o => new URLSearchParams(o).toString();
 
-export function clearCache() { cache.clear(); seasCache?.clear(); }
+export function clearCache() { cache.clear(); seasCache?.clear(); stormCache?.clear(); }
 
 const BASE = 'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability,precipitation,visibility,wind_speed_10m,temperature_2m';
 const FOG_STORM = 'relative_humidity_2m,dew_point_2m,cape,lifted_index,convective_inhibition,wind_gusts_10m,weather_code';
@@ -610,4 +610,30 @@ export async function fetchPast(spot, t) {
   data.levels = lv.status === 'fulfilled' ? lv.value : null;
   data.rainDaily = rd.status === 'fulfilled' ? rd.value : null;
   return data;
+}
+
+// Storms (7.8): one weather model's storm ingredients for a grid of places, hour by hour, 4 days.
+// Each model is asked on its own, so one that's down or lacks a field doesn't sink the others.
+// Falls back to fewer fields if the model doesn't offer them all.
+const stormCache = new Map();
+export const STORM_FIELDS = [
+  'cape,lifted_index,convective_inhibition,precipitation,weather_code,dew_point_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa',
+  'cape,precipitation,weather_code,dew_point_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa',
+  'cape,precipitation,weather_code,dew_point_2m,cloud_cover,wind_speed_10m,wind_direction_10m',
+];
+export async function fetchStormModel(points, model, { maxAge = 3600e3 } = {}) {
+  const key = `${model}|${points.length}`, hit = stormCache.get(key);
+  if (hit && Date.now() - hit.at < maxAge) return hit.data;
+  let last = null;
+  for (const hourly of STORM_FIELDS) {
+    try {
+      const j = await getJSON(`${FORECAST}?${qs({ ...coords(points), hourly, models: model, timezone: 'auto', timeformat: 'unixtime', forecast_days: 4 })}`, 25000);
+      const unsuffix = h => Object.fromEntries(Object.entries(h || {}).map(([k, v]) => [k.endsWith(`_${model}`) ? k.slice(0, -model.length - 1) : k, v]));
+      const data = asList(j, points.length).map(x => ({ offset: x.utc_offset_seconds || 0, ...unsuffix(x.hourly) }));
+      if (!data.some(d => (d.cape || []).some(v => v != null))) throw new Error('No storm energy in this model');
+      stormCache.set(key, { at: Date.now(), data });
+      return data;
+    } catch (e) { last = e; if (/connection|too long|No storm energy/i.test(e.message)) throw e; }
+  }
+  throw last || new Error('No storm data');
 }

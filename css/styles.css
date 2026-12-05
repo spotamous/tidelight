@@ -2279,3 +2279,74 @@ html[data-tabdir="back"] #view.view-in { animation-name: view-in-l; }
 .sa-mwstyle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.35); }
 .sa-mwstyle button { min-height: 32px; border: 0; border-radius: 999px; background: none; color: rgba(244,239,231,.75); font: 600 13px var(--sans); }
 .sa-mwstyle button[aria-pressed="true"] { background: rgba(244,239,231,.16); color: #F4EFE7; }
+
+/* ---------- Storms (7.8) ---------- */
+.storm-banner { background: linear-gradient(180deg, rgba(217,160,102,.16), rgba(217,160,102,.04)); }
+.storm-view { display: flex; flex-direction: column; gap: 16px; }
+.storm-head h1 { margin: 4px 0 6px; font-size: 2.6rem; }
+.storm-head p { margin: 0; }
+.storm-days { display: flex; gap: 8px; }
+.storm-days button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: 600 13px/1.1 var(--sans); cursor: pointer; }
+.storm-days button .num { font-size: 13px; color: var(--muted); }
+.storm-days button .num.hot, .storm-days button .num.warm { color: var(--caramel); }
+.storm-days button.on { background: var(--caramel); border-color: var(--caramel); color: var(--caramel-ink); }
+.storm-days button.on .num { color: var(--caramel-ink); }
+.storm-map { margin: 0; padding: 14px 12px 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.storm-map svg { display: block; width: 100%; height: auto; }
+.storm-map figcaption { margin: 8px 4px 0; font-size: 12.5px; color: var(--muted); }
+.storm-map .sm-land { fill: var(--surface-2); stroke: #3A4040; stroke-width: 1.2; }
+.storm-map .sm-arrows path { stroke: var(--text); stroke-width: 1.6; fill: none; opacity: .85; }
+.storm-map .sm-labels text { fill: var(--text); font: 600 11px var(--sans); }
+.storm-map .sm-home { fill: var(--ground); stroke: var(--caramel); stroke-width: 2; }
+.storm-map .sm-home-t { fill: var(--caramel); font: 600 11px var(--sans); }
+.storm-list-head { display: flex; align-items: baseline; justify-content: space-between; }
+.storm-list-head h2 { margin: 0; }
+.storm-list { display: flex; flex-direction: column; gap: 10px; }
+.storm-card { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 14px 14px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.storm-card.top { border-color: var(--caramel); }
+.storm-card .st-score { width: 52px; flex: none; text-align: center; font-family: var(--serif); font-size: 34px; letter-spacing: -0.02em; line-height: 1; color: var(--muted); }
+.st-score.hot, .st-score.warm, .sa-score .hot, .sa-score .warm { color: var(--caramel); }
+.st-score.cool, .sa-score .cool { color: var(--slate); }
+.storm-card .st-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.storm-card .st-name { font-weight: 700; font-size: 16px; }
+.storm-card .st-name small { font-weight: 500; font-size: 14px; color: var(--muted); }
+.storm-card .st-line { font-size: 13px; color: var(--muted); }
+.storm-card .st-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.st-tag { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: #2B2117; color: #F3C38E; }
+.st-tag.plain { background: var(--surface-2); color: var(--text); }
+.st-tag.dim { background: var(--surface-2); color: var(--muted); font-weight: 500; }
+.storm-card .sb-go { color: var(--muted); font-size: 22px; }
+.storm-foot { margin: 0; }
+.storm-how { border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; background: var(--surface); }
+.storm-how summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.storm-how p { color: var(--muted); font-size: 14px; }
+.storm-area-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.storm-area-head .bf-when { margin-bottom: 0; }
+.sa-score { text-align: center; flex: none; }
+.sa-score b { display: block; font-family: var(--serif); font-weight: 400; font-size: 58px; line-height: .9; }
+.sa-score small { font: 500 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.storm-chart { margin: 14px 0 4px; }
+.storm-chart svg { display: block; width: 100%; height: 120px; }
+.storm-chart rect.hot { fill: var(--caramel); }
+.storm-chart rect.warm { fill: var(--slate); }
+.storm-chart rect.cool { fill: #3A4040; }
+.storm-chart .sc-dark { fill: #0B0D12; }
+.storm-chart .sc-sunset { stroke: var(--caramel); stroke-dasharray: 3 3; }
+.storm-ticks { position: relative; height: 16px; margin-top: 4px; font: 10px var(--mono); color: var(--muted); }
+.storm-ticks span { position: absolute; transform: translateX(0); }
+.storm-chart figcaption { margin-top: 4px; }
+.storm-ing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin: 8px 0; }
+.storm-ing div { margin: 0; }
+.storm-ing dt { font-size: 12px; color: var(--muted); }
+.storm-ing dd { margin: 0; }
+.storm-ing .v { font-weight: 700; font-size: 15px; }
+.storm-ing .n { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.storm-models { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 6px 0 4px; }
+.storm-models th, .storm-models td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.storm-models thead th { font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.storm-models tbody th { font-weight: 600; }
+.storm-models tbody th small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.storm-models tr.off td, .storm-models tr.off th { color: var(--muted); }
+.wk-filter { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.wk-filter::-webkit-scrollbar { display: none; }
+.wk-filter button { flex: none; }

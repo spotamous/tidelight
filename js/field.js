@@ -1,15 +1,15 @@
 // Tidelight: In the field: right now, the field compass, phone heading, sun line-ups with a view, and field mode.
-import { fmtTime, dayKey, fmtDay, esc, getPosition, haversineKm, toast, compass, angleDiff, cap } from './util.js?v=7.7.1';
-import { WEATHER_TEXT, placeName, fetchHourly, searchPlaces, fetchCurrent, fetchRadarFrames } from './api.js?v=7.7.1';
-import { nearestIndex, tideInfo } from './scoring.js?v=7.7.1';
-import { coverUrl } from './photos.js?v=7.7.1';
-import { HUNT_LABEL, huntWord } from './hunts.js?v=7.7.1';
-import { $, $$, BEHIND_SHEET, closeSheet, eventIndex, forecasts, openSheet, placeTz, S, sessionName, ui } from './core.js?v=7.7.1';
-import { TYPE_NAME, spotTile } from './forecast.js?v=7.7.1';
-import { syncAgo } from './you.js?v=7.7.1';
-import { openExposure } from './tools.js?v=7.7.1';
-import { QUICK, dueToAsk, markAsked, openQuickRate } from './accuracy.js?v=7.7.1';
-import { ratePlan } from './plans.js?v=7.7.1';
+import { fmtTime, dayKey, fmtDay, esc, getPosition, haversineKm, toast, compass, angleDiff, cap } from './util.js?v=7.8';
+import { WEATHER_TEXT, placeName, fetchHourly, searchPlaces, fetchCurrent, fetchRadarFrames } from './api.js?v=7.8';
+import { nearestIndex, tideInfo } from './scoring.js?v=7.8';
+import { coverUrl } from './photos.js?v=7.8';
+import { HUNT_LABEL, huntWord } from './hunts.js?v=7.8';
+import { $, $$, BEHIND_SHEET, closeSheet, eventIndex, forecasts, openSheet, placeTz, S, sessionName, ui } from './core.js?v=7.8';
+import { TYPE_NAME, spotTile } from './forecast.js?v=7.8';
+import { syncAgo } from './you.js?v=7.8';
+import { openExposure } from './tools.js?v=7.8';
+import { QUICK, dueToAsk, markAsked, openQuickRate } from './accuracy.js?v=7.8';
+import { ratePlan } from './plans.js?v=7.8';
 
 /* ================= right now ================= */
 
@@ -227,7 +227,7 @@ export async function openNow(start) {
   try {
     const frames = await fetchRadarFrames();
     if (!$('#radar')) return;
-    const c = st.settings.home || st.spots[0] || { lat: -37.8, lon: 145 };
+    const c = (nowPlace.kind === 'search' && nowPlace.lat != null ? nowPlace : null) || st.settings.home || st.spots[0] || { lat: -37.8, lon: 145 };
     radarMap = window.L.map('radar', { zoomControl: false, attributionControl: true }).setView([c.lat, c.lon], 7);
     window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, className: 'base-tiles', attribution: '&copy; OpenStreetMap &copy; RainViewer' }).addTo(radarMap);
     const layers = frames.map(f => window.L.tileLayer(f.url, { opacity: 0, maxNativeZoom: 7, maxZoom: 12, zIndex: 5 }).addTo(radarMap));

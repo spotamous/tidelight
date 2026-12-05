@@ -1,20 +1,20 @@
 // Tidelight: The You tab: light profile, account, alerts, settings, kit, data and feedback.
-import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=7.7.1';
-import { pageAccuracy } from './accuracy.js?v=7.7.1';
-import { accuracyReport, accuracyLine } from './records.js?v=7.7.1';
-import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=7.7.1';
-import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=7.7.1';
-import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=7.7.1';
-import { APP_VERSION } from './version.js?v=7.7.1';
-import { update, exportData, importData, resetAll } from './storage.js?v=7.7.1';
-import { fetchHistorical } from './api.js?v=7.7.1';
-import { VAPID_PUBLIC_KEY } from './config.js?v=7.7.1';
-import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=7.7.1';
-import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=7.7.1';
-import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=7.7.1';
-import { hasNews, openTour, openWelcome, openWhatsNew } from './welcome.js?v=7.7.1';
-import { openSpotDetail } from './spots.js?v=7.7.1';
-import { render, setTab } from './app.js?v=7.7.1';
+import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=7.8';
+import { pageAccuracy } from './accuracy.js?v=7.8';
+import { accuracyReport, accuracyLine } from './records.js?v=7.8';
+import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=7.8';
+import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=7.8';
+import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=7.8';
+import { APP_VERSION } from './version.js?v=7.8';
+import { update, exportData, importData, resetAll } from './storage.js?v=7.8';
+import { fetchHistorical } from './api.js?v=7.8';
+import { VAPID_PUBLIC_KEY } from './config.js?v=7.8';
+import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=7.8';
+import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=7.8';
+import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=7.8';
+import { hasNews, openTour, openWelcome, openWhatsNew } from './welcome.js?v=7.8';
+import { openSpotDetail } from './spots.js?v=7.8';
+import { render, setTab } from './app.js?v=7.8';
 
 /* ================= coach ================= */
 
@@ -353,6 +353,17 @@ export async function renderAlerts() {
         <label class="check"><input type="checkbox" name="seasEve" ${a.seasEve !== false ? 'checked' : ''}> Update me the evening before, with the latest timing</label>
         <label class="check"><input type="checkbox" name="seasFade" ${a.seasFade !== false ? 'checked' : ''}> Tell me if a big swell I was alerted about fades</label>
       </fieldset>
+      <fieldset class="seas-prefs storm-prefs"><legend>Storms (anywhere in Victoria)</legend>
+        <label class="check"><input type="checkbox" name="storms" ${a.storms !== false ? 'checked' : ''}> Heads-up at 7pm when tomorrow looks like a strong storm day</label>
+        <label class="check"><input type="checkbox" name="stormUpdates" ${a.stormUpdates !== false ? 'checked' : ''}> Update me on the day if the best area moves or strengthens</label>
+        <label class="check"><input type="checkbox" name="stormFade" ${a.stormFade !== false ? 'checked' : ''}> Tell me if a storm day I was alerted about fades</label>
+        <label class="check"><input type="checkbox" name="stormEvening" ${a.stormEvening !== false ? 'checked' : ''}> Evening and night storms only (skip days that are over by sunset)</label>
+        <label class="slider">
+          <span class="slider-head"><span>Alert me from a storm score of</span><output class="num" id="stOut">${a.stormMin ?? 70}+</output></span>
+          <input type="range" name="stormMin" id="stRange" min="40" max="95" step="5" value="${a.stormMin ?? 70}" aria-label="Storm score threshold" style="--val:${(((a.stormMin ?? 70) - 40) / 55 * 100).toFixed(0)}%">
+          <span class="slider-foot">Lower catches more storm days; higher means only the big ones.</span>
+        </label>
+      </fieldset>
       <label class="check"><input type="checkbox" name="digest" ${a.digest ? 'checked' : ''}> Weekly digest of the best 3 sessions, every
         <select name="digestDay" aria-label="Digest day">${DAYS.map((d, i) => opt(i, a.digestDay, d)).join('')}</select>
         at <select name="digestHour" aria-label="Digest time">${[7, 8, 12, 17, 18, 19, 20].map(h => opt(h, a.digestHour, hourLabel(h))).join('')}</select></label>
@@ -402,6 +413,8 @@ export async function renderAlerts() {
     $('#thPreview').textContent = thPreview(Number(thr.value));
     thr.style.setProperty('--val', `${((thr.value - 60) / 35 * 100).toFixed(0)}%`);
   };
+  const str = $('#stRange');
+  if (str) str.oninput = () => { $('#stOut').textContent = `${str.value}+`; str.style.setProperty('--val', `${((str.value - 40) / 55 * 100).toFixed(0)}%`); };
   $('#alertForm').onsubmit = ev => {
     ev.preventDefault();
     const f = new FormData(ev.target);
@@ -411,6 +424,7 @@ export async function renderAlerts() {
         go: !!f.get('go'), threshold: parseInt(f.get('threshold'), 10),
         calledOff: !!f.get('calledOff'), confident: !!f.get('confident'), crew: !!f.get('crew'), rate: !!f.get('rate'),
         seas: !!f.get('seas'), seasEve: !!f.get('seasEve'), seasFade: !!f.get('seasFade'),
+        storms: !!f.get('storms'), stormUpdates: !!f.get('stormUpdates'), stormFade: !!f.get('stormFade'), stormEvening: !!f.get('stormEvening'), stormMin: parseInt(f.get('stormMin'), 10),
         digest: !!f.get('digest'), digestDay: parseInt(f.get('digestDay'), 10), digestHour: parseInt(f.get('digestHour'), 10),
         quietStart: qs < 0 ? 0 : qs, quietEnd: qs < 0 ? 0 : qe,
       };
