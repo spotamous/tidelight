@@ -32,6 +32,40 @@ function galToEq(l, b) {
 }
 const CORE = galToEq(0, 0);
 
+/* ---------- the Milky Way photo (7.7) ---------- */
+// An all-sky panorama in galactic coordinates (the core in the middle, the plane across the centre,
+// longitude increasing to the left), mapped onto the real sky pixel by pixel. Photo: ESO/S. Brunier
+// (CC BY 4.0). Loaded the first time Sky view needs it, then kept by the service worker for offline use.
+const MW_PHOTO = './img/milkyway.jpg?v=1';
+const MW_TEX_W = 3000;   // texture width kept in memory (3000 × 1500: sharp enough, light enough for a phone)
+let mwTex = null, mwTexLoading = null;
+function loadMwPhoto() {
+  if (mwTex || mwTexLoading) return mwTexLoading;
+  mwTexLoading = new Promise(resolve => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      try {
+        const w = Math.min(MW_TEX_W, img.naturalWidth), h = Math.round(w * img.naturalHeight / img.naturalWidth);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(img, 0, 0, w, h);
+        const d = x.getImageData(0, 0, w, h).data;
+        // Keep the glow, drop the black: alpha from brightness, so the camera shows through the dark sky.
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+          d[i + 3] = Math.max(0, Math.min(255, (lum - 14) * 2.2));
+        }
+        mwTex = { w, h, d };
+      } catch { mwTex = null; }
+      resolve(mwTex);
+    };
+    img.onerror = () => resolve(null);
+    img.src = MW_PHOTO;
+  });
+  return mwTexLoading;
+}
+
 /* ---------- the Milky Way's shape ---------- */
 // How wide (degrees either side of the plane) and how bright the band looks along galactic longitude l,
 // roughly as it does to the eye from a dark site: broad and bright through Sagittarius and Scorpius,
@@ -127,10 +161,13 @@ export async function openSkyAR(opts = {}) {
       <label><input type="checkbox" data-layer="sun" checked> Sun</label>
       <label><input type="checkbox" data-layer="moon" checked> Moon</label>
       <label><input type="checkbox" data-layer="mw" checked> Milky Way</label>
+      <div class="sa-mwstyle" role="group" aria-label="Milky Way style"><button data-mwstyle="photo">Photo</button><button data-mwstyle="drawn">Drawn</button></div>
+      <label class="sa-fov sa-mwop"><span>Milky Way strength <b class="num"><span data-mwopv></span>%</b></span><input type="range" min="15" max="100" step="5" data-mwop></label>
       <label><input type="checkbox" data-layer="mwnames" checked> Milky Way names</label>
       <label><input type="checkbox" data-layer="grid" checked> Grid</label>
       <label class="sa-fov"><span>Lens field of view <b class="num"><span data-fovv></span>°</b></span><input type="range" min="40" max="110" step="1" data-fov></label>
       <p class="sa-hint" data-decl></p>
+      <p class="sa-hint">Milky Way photo: ESO/S. Brunier (CC BY 4.0).</p>
     </div>
     <div class="sa-banner" hidden></div>
     <section class="sa-panel">
@@ -164,6 +201,8 @@ export async function openSkyAR(opts = {}) {
   S = {
     root, q, video: q('.sa-video'), canvas: q('.sa-canvas'), ctx: q('.sa-canvas').getContext('2d'),
     lat: opts.lat ?? null, lon: opts.lon ?? null, place: opts.name || null,
+    mwStyle: (() => { try { return localStorage.getItem('tidelight:arMwStyle') || 'photo'; } catch { return 'photo'; } })(),
+    mwOpacity: (() => { try { const v = Number(localStorage.getItem('tidelight:arMwOpacity')); return v > 0 && v <= 1 ? v : 0.6; } catch { return 0.6; } })(),
     layers: { sun: true, moon: true, mw: true, mwnames: localStorage.getItem('tidelight:arMwNames') !== '0', grid: true, ...(opts.layers || {}) },
     focus: opts.focus || null,          // 'moon' | 'sun' | 'core': open looking for it
     fov: Number(localStorage.getItem('tidelight:arFov')) || LENS_FOV,
@@ -174,6 +213,13 @@ export async function openSkyAR(opts = {}) {
   };
   // layers & lens
   root.querySelectorAll('[data-layer]').forEach(cb => { cb.checked = S.layers[cb.dataset.layer]; cb.onchange = () => { S.layers[cb.dataset.layer] = cb.checked; if (cb.dataset.layer === 'mwnames') { try { localStorage.setItem('tidelight:arMwNames', cb.checked ? '1' : '0'); } catch {} } }; });
+  const styleBtns = root.querySelectorAll('[data-mwstyle]');
+  const showStyle = () => { styleBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mwstyle === S.mwStyle))); q('.sa-mwop').hidden = S.mwStyle !== 'photo'; };
+  styleBtns.forEach(b => b.onclick = () => { S.mwStyle = b.dataset.mwstyle; try { localStorage.setItem('tidelight:arMwStyle', S.mwStyle); } catch {} if (S.mwStyle === 'photo') loadMwPhoto().then(t => { if (!t) toast('Couldn\'t load the Milky Way photo. Showing the drawn one.'); }); showStyle(); });
+  showStyle();
+  const opIn = q('[data-mwop]'); opIn.value = Math.round(S.mwOpacity * 100); q('[data-mwopv]').textContent = opIn.value;
+  opIn.oninput = () => { S.mwOpacity = Number(opIn.value) / 100; q('[data-mwopv]').textContent = opIn.value; try { localStorage.setItem('tidelight:arMwOpacity', S.mwOpacity); } catch {} };
+  if (S.mwStyle === 'photo') loadMwPhoto();
   const fovIn = q('[data-fov]'); fovIn.value = S.fov; q('[data-fovv]').textContent = S.fov;
   fovIn.oninput = () => { S.fov = Number(fovIn.value); q('[data-fovv]').textContent = S.fov; try { localStorage.setItem('tidelight:arFov', S.fov); } catch {} };
   root.addEventListener('click', onClick);
@@ -348,6 +394,46 @@ function cameraFrame() {
 const pointing = f => ({ az: (Math.atan2(f.fwd[0], f.fwd[1]) * R2D + 360) % 360, alt: Math.asin(Math.max(-1, Math.min(1, f.fwd[2]))) * R2D });
 
 /* ---------- drawing ---------- */
+// The Milky Way photo, mapped onto the sky: each pixel of a small hidden canvas looks up its own patch
+// of the panorama (view direction → galactic l, b), then the canvas is scaled up over the camera.
+// The directions change linearly across the screen, so each pixel costs a few multiplications.
+function drawMwPhoto(g, P, f, fpx, W, H, dark) {
+  const T = mwTex, K = 3, ow = Math.ceil(W / K), oh = Math.ceil(H / K);
+  const off = S.mwPhotoCanvas || (S.mwPhotoCanvas = document.createElement('canvas'));
+  if (off.width !== ow || off.height !== oh) { off.width = ow; off.height = oh; S.mwPhotoImg = null; }
+  const o = off.getContext('2d');
+  const img = S.mwPhotoImg || (S.mwPhotoImg = o.createImageData(ow, oh));
+  const out = img.data;
+  const [gx, gy, gz] = P.galAxes, cx = W / 2, cy = H / 2;
+  // direction to pixel (i, j) = base + i·di + j·dj, in east/north/up
+  const base = [0, 1, 2].map(k => f.fwd[k] + ((K / 2 - cx) / fpx) * f.right[k] - ((K / 2 - cy) / fpx) * f.up[k]);
+  const di = [0, 1, 2].map(k => (K / fpx) * f.right[k]), dj = [0, 1, 2].map(k => -(K / fpx) * f.up[k]);
+  const G = v => [dot(v, gx), dot(v, gy), dot(v, gz)];
+  const gb = G(base), gi = G(di), gj = G(dj);
+  const opacity = S.mwOpacity * (0.55 + 0.45 * dark);
+  const tw = T.w, th = T.h, td = T.d, inv2pi = 1 / (2 * Math.PI), invpi = 1 / Math.PI;
+  let p = 0;
+  for (let j = 0; j < oh; j++) {
+    let x0 = gb[0] + j * gj[0], y0 = gb[1] + j * gj[1], z0 = gb[2] + j * gj[2];
+    let u0 = base[2] + j * dj[2];   // the 'up' part of the direction, for the horizon
+    for (let i = 0; i < ow; i++, p += 4) {
+      const x = x0 + i * gi[0], y = y0 + i * gi[1], z = z0 + i * gi[2];
+      const len = Math.sqrt(x * x + y * y + z * z);
+      const up = (u0 + i * di[2]) / len;          // sine of the altitude
+      if (up < -0.035) { out[p + 3] = 0; continue; }
+      const fade = up < 0.035 ? (up + 0.035) / 0.07 : 1;
+      const l = Math.atan2(y, x), b = Math.asin(z / len);
+      // panorama: l = 0 in the middle, increasing to the left; b = +90 at the top
+      let tx = ((0.5 - l * inv2pi) * tw) | 0; tx = ((tx % tw) + tw) % tw;
+      const ty = Math.min(th - 1, Math.max(0, ((0.5 - b * invpi) * th) | 0));
+      const q = (ty * tw + tx) * 4;
+      out[p] = td[q]; out[p + 1] = td[q + 1]; out[p + 2] = td[q + 2];
+      out[p + 3] = td[q + 3] * opacity * fade;
+    }
+  }
+  o.putImageData(img, 0, 0);
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(off, 0, 0, ow * K, oh * K); g.restore();
+}
 function loop() {
   if (!S) return;
   draw();
@@ -377,6 +463,9 @@ function computePaths() {
     strip(-42, 42, l => 13 * taper(l, -42, 42), 0.05), strip(-22, 22, l => 8 * taper(l, -22, 22), 0.05), strip(-4, 9, l => 6 * taper(l, -4, 9), 0.04),
     strip(58, 98, l => 7 * taper(l, 58, 98), 0.05), strip(-96, -52, l => 6 * taper(l, -96, -52), 0.045), strip(21, 34, l => 4.5 * taper(l, 21, 34), 0.045),
   ];
+  // The galactic axes as east/north/up vectors at this moment: turns any view direction into galactic l, b.
+  const gv = (l, b) => { const p = at(l, b); return vec(p.az, p.alt); };
+  out.galAxes = [gv(0, 0), gv(90, 0), gv(0, 90)];
   out.rift = RIFT.map(([l, b, w]) => ({ l, up: at(l, b + w), dn: at(l, b - w) }));
   out.coalsack = raDecToAltAz(COALSACK.ra, COALSACK.dec, sel, lat, lon);
   out.mwSpots = MW_SPOTS.map(sp => ({ ...sp, ...raDecToAltAz(sp.ra, sp.dec, sel, lat, lon) }));
@@ -444,9 +533,12 @@ function draw() {
   }
   // the Milky Way: a soft band along the galactic plane, the core, and the core's path through the night
   if (S.layers.mw) {
+    const dark = P.sunDark ? 1 : P.selSun.alt < -6 ? 0.7 : 0.45;
+    if (S.mwStyle === 'photo' && !mwTex) loadMwPhoto();
+    if (S.mwStyle === 'photo' && mwTex) drawMwPhoto(g, P, f, fpx, W, H, dark);
+    else {
     // The band itself: soft layers whose width and brightness follow the real Milky Way. It's drawn
     // brighter once it's properly dark, the way it actually appears.
-    const dark = P.sunDark ? 1 : P.selSun.alt < -6 ? 0.7 : 0.45;
     // Drawn small on a hidden canvas, then scaled up: the scaling blurs it into a smooth glow
     // with no seams between the pieces (and it's quicker to draw).
     const K = 5, ow = Math.ceil(W / K), oh = Math.ceil(H / K);
@@ -483,6 +575,7 @@ function draw() {
     if (cs && inView(cs)) { const r = fpx * Math.tan(3.2 * D2R); o.fillStyle = 'rgba(0,0,0,.6)'; o.beginPath(); o.ellipse(cs.x, cs.y, r, r * 0.8, 0, 0, Math.PI * 2); o.fill(); }
     o.globalCompositeOperation = 'source-over';
     g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(off, 0, 0, ow * K, oh * K); g.restore();
+    }
     const band = P.band.map(b => (b.alt > -5 ? proj(b.az, b.alt) : null));
     line(band, 'rgba(225,228,255,.28)', 1.2, [2, 6]);   // the plane itself, faint
     // the landmarks, named (Layers, Milky Way names)
