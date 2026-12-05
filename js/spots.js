@@ -14,7 +14,7 @@ import { alignmentText, openNow } from './field.js?v=7.9.2';
 import { openTideWindows, seasonView, wireSeason } from './planners.js?v=7.9.2';
 import { compass16, SEAS_TOPS, SEAS_DEFAULT_TOP } from './seas.js?v=7.9.2';
 import { afterSpotSave, seasSpotSection, wireSeasSpot } from './seasui.js?v=7.9.2';
-import { EXAMPLE_NOTE, addExamples, hasExamples, isExample, keepExample, removeExample, removeExamples } from './examples.js?v=7.9.2';
+import { EXAMPLE_NOTE, PHOTO_CREDIT, addExamples, hasExamples, isExample, keepExample, removeExample, removeExamples } from './examples.js?v=7.9.2';
 const COMPASS_POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'].map((n, i) => [`${n} (${i * 22.5}°)`, i * 22.5]);
 
 /* ================= spots ================= */
@@ -425,7 +425,7 @@ export async function openSpotDetail(id) {
     <p class="small muted">Tap a score for its briefing.${evs.some(e => e.access && !e.access.inside) ? ' A red dot means the tide blocks access.' : ''}</p>` : '<p class="muted">No sessions in the next 7 days. Check this spot\'s sessions and hunts under Edit spot.</p>';
 
   $('#sheetBody').innerHTML = `
-    ${pics.length ? `<img class="banner" id="spotBanner" src="${photoUrl(pics[0])}" alt="${esc(s.name)}">` : ''}
+    ${pics.length ? `<img class="banner" id="spotBanner" src="${photoUrl(pics[0])}" alt="${esc(s.name)}">${pics[0].startsWith('ex:') ? `<p class="photo-credit">${PHOTO_CREDIT}</p>` : ''}` : ''}
     ${pics.length > 1 ? `<div class="gallery-strip">${pics.map((id, i) => `<button class="${i === 0 ? 'on' : ''}" data-show="${id}" aria-label="Show photo ${i + 1}"><img src="${photoUrl(id)}" alt=""></button>`).join('')}</div>` : ''}
     ${isExample(s) ? `<div class="ex-note" role="note"><p><b>Example spot.</b> ${esc(EXAMPLE_NOTE[s.id] || '')}</p><div class="row"><button class="btn primary" id="exKeep">Keep it</button><button class="btn" id="exRemove">Remove</button></div></div>` : ''}
     <header class="bf-head">

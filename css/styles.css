@@ -2411,3 +2411,5 @@ html[data-tabdir="back"] #view.view-in { animation-name: view-in-l; }
 .ex-note { margin: 12px 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--caramel) 45%, var(--line)); border-radius: 16px; background: color-mix(in srgb, var(--caramel) 7%, var(--surface)); }
 .ex-note p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
 .ex-note .row { margin: 0; }
+.photo-credit { margin: -4px 0 10px; font-size: 11.5px; color: var(--muted); text-align: right; }
+.call-credit { position: absolute; right: 12px; bottom: 8px; z-index: 1; font-size: 10.5px; color: rgba(236,232,225,.7); text-shadow: 0 1px 4px rgba(0,0,0,.7); pointer-events: none; }

@@ -26,14 +26,14 @@ const WOOLAMAI_CLIM = { v: 1, at: 1795856903, top: 6, auto: true, years: 3, faci
 
 const base = { tide: 'any', facing: '', driveMin: '', accessPct: 40, tideAccess: false, accessBuffer: 30, events: ['sunrise', 'sunset'] };
 export const EXAMPLE_SPOTS = [
-  { ...base, id: 'ex-woolamai', name: 'Cape Woolamai (The Pinnacles)', lat: -38.55861, lon: 145.34258, coastal: true, fogMode: 'in',
+  { ...base, id: 'ex-woolamai', photos: ['ex:woolamai'], name: 'Cape Woolamai (The Pinnacles)', lat: -38.55861, lon: 145.34258, coastal: true, fogMode: 'in',
     hunts: ['colour', 'storm', 'lightning', 'aurora', 'astro'], facing: 270, hikeKm: 3.2, hikeMin: 35, difficulty: 'moderate', maxSwell: 1.5,
     seas: { on: true, top: 6, facing: '', err: null, clim: WOOLAMAI_CLIM } },
-  { ...base, id: 'ex-rainforest', name: 'Rainforest Gallery', lat: -37.7109, lon: 145.70935, coastal: false, fogMode: 'in',
+  { ...base, id: 'ex-rainforest', photos: ['ex:rainforest'], name: 'Rainforest Gallery', lat: -37.7109, lon: 145.70935, coastal: false, fogMode: 'in',
     hunts: ['forest', 'waterfall', 'fog'], events: [], hikeKm: 0.3, hikeMin: 15, difficulty: 'moderate' },
-  { ...base, id: 'ex-albertpark', name: 'Albert Park', lat: -37.84521, lon: 144.95711, coastal: false, fogMode: 'in',
+  { ...base, id: 'ex-albertpark', photos: ['ex:albertpark'], name: 'Albert Park', lat: -37.84521, lon: 144.95711, coastal: false, fogMode: 'in',
     hunts: ['colour', 'fog'], hikeKm: 0.1, difficulty: 'easy' },
-  { ...base, id: 'ex-grampians', name: 'The Pinnacle (Grampians)', lat: -37.1604, lon: 142.51567, coastal: false, fogMode: 'above',
+  { ...base, id: 'ex-grampians', photos: ['ex:grampians'], name: 'The Pinnacle (Grampians)', lat: -37.1604, lon: 142.51567, coastal: false, fogMode: 'above',
     hunts: ['colour', 'aurora', 'fog'], hikeKm: 4, hikeMin: 50, difficulty: 'moderate' },
 ];
 export const EXAMPLE_NOTE = {
@@ -43,6 +43,7 @@ export const EXAMPLE_NOTE = {
   'ex-grampians': 'Shows sunrise and sunset from a summit, fog in the valleys below, and aurora.',
 };
 
+export const PHOTO_CREDIT = 'Photo: Tyson Waldron';
 export const isExample = sp => !!sp?.example;
 export const hasExamples = () => getState().spots.some(isExample);
 

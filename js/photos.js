@@ -51,7 +51,8 @@ export async function loadAllPhotos() {
   }
 }
 
-export const photoUrl = id => (id ? urls.get(id) || null : null);
+// Example spots (7.9.2) use photos that ship with the app: ids like 'ex:woolamai'.
+export const photoUrl = id => (!id ? null : id.startsWith('ex:') ? `./img/examples/${id.slice(3)}.jpg?v=1` : urls.get(id) || null);
 export const coverUrl = spot => photoUrl(spot?.photos?.[0]);
 
 function loadImage(file) {

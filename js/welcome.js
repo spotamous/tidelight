@@ -21,7 +21,7 @@ export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
   { v: '7.9.2', date: '6 Dec', title: 'Example spots, and a steadier cloud map', items: [
     'Cloud on the map now stays pinned to the right place while you drag. Before, it could sit in the wrong spot until the new area finished loading.',
-    'New users now start with four example spots, so there\'s something to see straight away: Cape Woolamai, Rainforest Gallery, Albert Park and The Pinnacle in the Grampians. Each shows off different features. Keep the ones you like or remove them in Spots.',
+    'New users now start with four example spots, so there\'s something to see straight away: Cape Woolamai, Rainforest Gallery, Albert Park and The Pinnacle in the Grampians. Each shows off different features, with one of Tyson\'s photos. Keep the ones you like or remove them in Spots.',
     'Want to see them yourself? Spots has a link at the bottom to add the four examples. They stay on your phone and don\'t sync to your account unless you keep them.',
   ] },
   { v: '7.9.1', date: '6 Dec', title: 'Smoother cloud map', items: [

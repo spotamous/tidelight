@@ -704,6 +704,7 @@ export function callCard(e, nav = null) {
   const score = `<span class="num" data-count="${e.score}">${e.score}</span>`;
   return `<article class="call ${slideFrom ? `slide-${slideFrom}` : ''}" aria-labelledby="callVerdict">
     <div class="call-sky ${photo ? 'has-photo' : skyClass(e)}" data-ev="${esc(e.key)}" style="${photo ? `background-image:url('${photo}')` : `--sky:${skyOf(e)}`}">
+      ${e.spot?.example && photo ? '<span class="call-credit">Photo: Tyson Waldron</span>' : ''}
       <div class="call-top">
         <h2 class="call-verdict" id="callVerdict">${esc(huntPhrase(e))}</h2>
         ${lab
