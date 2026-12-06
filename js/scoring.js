@@ -1,5 +1,5 @@
-import { clamp, haversineKm, angleDiff, compass } from './util.js?v=7.9.3';
-import { computeHunts, computeNightHunts, computeDayHunts, huntsOf, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, huntWord } from './hunts.js?v=7.9.3';
+import { clamp, haversineKm, angleDiff, compass } from './util.js?v=7.9.4';
+import { computeHunts, computeNightHunts, computeDayHunts, huntsOf, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, huntWord } from './hunts.js?v=7.9.4';
 
 /* ---------- helpers ---------- */
 
@@ -541,7 +541,21 @@ export function evaluateSpot(spot, data, keepers, settings, { includePast = fals
       if (ev && (includePast || data.days[d + 1].sunrise > now)) out.push(ev);
     }
   }
+  // Each session can read the spot's hours (e.g. the temperature at each step of the plan). Hidden, so
+  // it's never copied into saved plans or the cache.
+  for (const ev of out) Object.defineProperty(ev, 'hours', { value: data.hours, enumerable: false, configurable: true });
   return out.sort((a, b) => (a.dayT ?? a.t) - (b.dayT ?? b.t) || a.t - b.t);
+}
+
+// The temperature at any moment, eased between the forecast hours.
+export function tempAt(hours, t) {
+  if (!hours?.length) return null;
+  let i = hours.findIndex(h => h.t >= t);
+  if (i < 0 || (i === 0 && hours[0].t - t > 5400)) return null;
+  if (i === 0) return hours[0].temp ?? null;
+  const a = hours[i - 1], b = hours[i];
+  if (a.temp == null || b.temp == null) return (Math.abs(a.t - t) < Math.abs(b.t - t) ? a.temp : b.temp) ?? null;
+  return a.temp + (b.temp - a.temp) * (t - a.t) / (b.t - a.t);
 }
 
 // A "Night" session: from sunset on day d to sunrise on day d+1, timed to the best hour.

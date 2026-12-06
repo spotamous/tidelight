@@ -1,24 +1,27 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=7.9.3';
-import { APP_VERSION } from './version.js?v=7.9.3';
-import { esc, toast, getPosition, uid } from './util.js?v=7.9.3';
-import { openSkyAR } from './skyar.js?v=7.9.3';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.9.3';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.9.3';
-import { searchPlaces, placeName } from './api.js?v=7.9.3';
-import { update } from './storage.js?v=7.9.3';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.9.3';
-import { render, setTab } from './app.js?v=7.9.3';
-import { openAligner, openTideWindows } from './planners.js?v=7.9.3';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.9.3';
-import { PIN_ICON } from './here.js?v=7.9.3';
-import { loadCrew } from './crews.js?v=7.9.3';
+import { openAccuracy } from './accuracy.js?v=7.9.4';
+import { APP_VERSION } from './version.js?v=7.9.4';
+import { esc, toast, getPosition, uid } from './util.js?v=7.9.4';
+import { openSkyAR } from './skyar.js?v=7.9.4';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.9.4';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.9.4';
+import { searchPlaces, placeName } from './api.js?v=7.9.4';
+import { update } from './storage.js?v=7.9.4';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.9.4';
+import { render, setTab } from './app.js?v=7.9.4';
+import { openAligner, openTideWindows } from './planners.js?v=7.9.4';
+import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.9.4';
+import { PIN_ICON } from './here.js?v=7.9.4';
+import { loadCrew } from './crews.js?v=7.9.4';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '7.9.4', date: '6 Dec', title: 'Temperatures in the plan', items: [
+    'Each step of a session\'s plan now shows the temperature at the spot, from blue hour to golden hour. You\'ll know how cold it will be while you\'re out there and can dress for it.',
+  ] },
   { v: '7.9.3', date: '6 Dec', title: 'An updated tour', items: [
     'How Tidelight works now covers the newer features. It has cards for the cloud map, Big seas and storms, and the four example spots. It also mentions shot ideas, Sky view\'s Milky Way and the sunrise and sunset filter.',
   ], tryIt: ['tour', 'Take the tour'] },
