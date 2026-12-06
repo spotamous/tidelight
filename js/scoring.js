@@ -1,5 +1,5 @@
-import { clamp, haversineKm, angleDiff, compass } from './util.js?v=7.9.2';
-import { computeHunts, computeNightHunts, computeDayHunts, huntsOf, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, huntWord } from './hunts.js?v=7.9.2';
+import { clamp, haversineKm, angleDiff, compass } from './util.js?v=7.9.3';
+import { computeHunts, computeNightHunts, computeDayHunts, huntsOf, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, huntWord } from './hunts.js?v=7.9.3';
 
 /* ---------- helpers ---------- */
 

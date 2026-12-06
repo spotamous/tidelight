@@ -2413,3 +2413,17 @@ html[data-tabdir="back"] #view.view-in { animation-name: view-in-l; }
 .ex-note .row { margin: 0; }
 .photo-credit { margin: -4px 0 10px; font-size: 11.5px; color: var(--muted); text-align: right; }
 .call-credit { position: absolute; right: 12px; bottom: 8px; z-index: 1; font-size: 10.5px; color: rgba(236,232,225,.7); text-shadow: 0 1px 4px rgba(0,0,0,.7); pointer-events: none; }
+
+/* ---------- Tour cards added in 7.9.3 ---------- */
+.tv-cloud svg { display: block; width: 100%; height: auto; border-radius: 14px; background: #0B1014; }
+.tv-cloud .tv-chips i { width: 10px; height: 10px; border-radius: 5px; }
+.tv-wild { display: grid; gap: 10px; }
+.tv-alert { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); text-align: left; }
+:root[data-theme="light"] .tv-alert { background: rgba(255, 255, 255, .8); border-color: rgba(0, 0, 0, .06); }
+.tv-alert svg { flex: none; color: var(--caramel); }
+.tv-alert b { display: block; font-size: .9rem; }
+.tv-alert small { display: block; margin-top: 2px; font-size: .78rem; color: var(--muted); line-height: 1.35; }
+.tv-examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tv-examples span { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; background-size: cover; background-position: center; overflow: hidden; }
+.tv-examples small { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 8px 6px; background: linear-gradient(transparent, rgba(0, 0, 0, .7)); color: #F7F3EC; font: 600 .72rem/1.2 var(--sans); text-align: left; }
+.tv-credit { margin: 8px 0 0; font-size: .7rem; color: var(--muted); text-align: right; }

@@ -1,24 +1,27 @@
-// Tidelight: First run and testers: What's new, the five-card tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=7.9.2';
-import { APP_VERSION } from './version.js?v=7.9.2';
-import { esc, toast, getPosition, uid } from './util.js?v=7.9.2';
-import { openSkyAR } from './skyar.js?v=7.9.2';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.9.2';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.9.2';
-import { searchPlaces, placeName } from './api.js?v=7.9.2';
-import { update } from './storage.js?v=7.9.2';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.9.2';
-import { render, setTab } from './app.js?v=7.9.2';
-import { openAligner, openTideWindows } from './planners.js?v=7.9.2';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.9.2';
-import { PIN_ICON } from './here.js?v=7.9.2';
-import { loadCrew } from './crews.js?v=7.9.2';
+// Tidelight: First run and testers: What's new, the tour and the welcome.
+import { openAccuracy } from './accuracy.js?v=7.9.3';
+import { APP_VERSION } from './version.js?v=7.9.3';
+import { esc, toast, getPosition, uid } from './util.js?v=7.9.3';
+import { openSkyAR } from './skyar.js?v=7.9.3';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.9.3';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.9.3';
+import { searchPlaces, placeName } from './api.js?v=7.9.3';
+import { update } from './storage.js?v=7.9.3';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.9.3';
+import { render, setTab } from './app.js?v=7.9.3';
+import { openAligner, openTideWindows } from './planners.js?v=7.9.3';
+import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.9.3';
+import { PIN_ICON } from './here.js?v=7.9.3';
+import { loadCrew } from './crews.js?v=7.9.3';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '7.9.3', date: '6 Dec', title: 'An updated tour', items: [
+    'How Tidelight works now covers the newer features. It has cards for the cloud map, Big seas and storms, and the four example spots. It also mentions shot ideas, Sky view\'s Milky Way and the sunrise and sunset filter.',
+  ], tryIt: ['tour', 'Take the tour'] },
   { v: '7.9.2', date: '6 Dec', title: 'Example spots, and a steadier cloud map', items: [
     'Cloud on the map now stays pinned to the right place while you drag. Before, it could sit in the wrong spot until the new area finished loading.',
     'New users now start with four example spots, so there\'s something to see straight away: Cape Woolamai, Rainforest Gallery, Albert Park and The Pinnacle in the Grampians. Each shows off different features, with one of Tyson\'s photos. Keep the ones you like or remove them in Spots.',
@@ -204,14 +207,24 @@ export function openWhatsNew() {
   });
   const badge = $('.you-badge'); if (badge) badge.remove();
 }
-/* ================= how Tidelight works: a five-card tour ================= */
+/* ================= how Tidelight works: the tour ================= */
 export const TOUR = [
-  { k: 'score', title: 'One score for the light', text: 'Tidelight reads the whole sky for every session: low, mid and high cloud, the horizon the light has to come through, whether the weather models agree, rain, wind, fog and the tide. Then it gives you one score. Tap any score to see its working.' },
-  { k: 'band', title: 'Your days, drawn as light', text: 'Each day is drawn as its light, from dark to golden hour, with your sessions marked on it. The week strip shows the best of each day and its weather. Drag the light bar to read the cloud hour by hour.' },
-  { k: 'plan', title: 'Plan it, then go', text: 'Plan this shoot sets your alarm and leave time, builds a gear list, and opens field mode when you get there. Your crew sees your plans, and alerts tell you when the light lines up.' },
+  { k: 'score', title: 'One score for the light', text: 'Tidelight reads the whole sky for every session: low, mid and high cloud, the horizon the light has to come through, whether the weather models agree, rain, wind, fog and the tide. Then it gives you one score. It scores fog, aurora, the Milky Way, storms and forest light too. Tap any score to see its working.' },
+  { k: 'band', title: 'Your days, drawn as light', text: 'Each day is drawn as its light, from dark to golden hour, with your sessions marked on it. The week strip shows the best of each day and its weather. Filter it to sunrises or sunsets, and drag the light bar to read the cloud hour by hour.' },
+  { k: 'cloud', title: 'See where the cloud sits', text: 'The cloud map shows low, mid and high cloud in three colours, hour by hour for four days. Find the clear gap for stars, or high cloud over a clear horizon for colour. Tap anywhere for that spot\'s cloud. It\'s in the quick buttons under the day\'s title, and in Tools.' },
+  { k: 'wild', title: 'Big seas and storms', text: 'Turn on Big seas for a coastal spot and you\'ll get an alert when the swell is one of the biggest of the year. Storms shows where in Victoria to head for storm cells and lightning, ranked for evening light. Both send a heads-up and tell you if it fades.' },
+  { k: 'plan', title: 'Plan it, then go', text: 'Plan this shoot sets your alarm and leave time, builds a gear list, and opens field mode when you get there. Each session suggests shot ideas for its light. Your crew sees your plans, and alerts tell you when the light lines up.' },
   { k: 'learn', title: 'Rate it, and it learns', text: 'After a shoot, rate the light 0 to 10 and tap what made it or spoiled it. Tidelight tunes its scores to your taste and to each spot, so the more you rate, the sharper it gets.' },
-  { k: 'tools', title: 'Tools for the field', text: 'Right here scores wherever you\'re standing, or anywhere you pin. The moon planner, Sky view, tide windows and exposure tools help you nail the shot.' },
+  { k: 'tools', title: 'Tools for the field', text: 'Right here scores wherever you\'re standing, or anywhere you pin. Sky view shows the sun, moon and Milky Way through your camera. The moon planner, tide windows and exposure tools help you nail the shot.' },
+  { k: 'examples', title: 'Four spots to explore', text: '' },
 ];
+const examplesText = () => (S().spots.some(sp => sp.example)
+  ? 'Cape Woolamai, Rainforest Gallery, Albert Park and The Pinnacle are loaded as examples, each showing off different features. Have a look, keep the ones you like, then add your own spots.'
+  : 'Cape Woolamai, Rainforest Gallery, Albert Park and The Pinnacle are ready-made example spots, each showing off different features. Add them any time from the bottom of Spots.');
+const tourText = c => (c.k === 'examples' ? examplesText() : c.text);
+const WAVE_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 16c2 0 2-1.5 4-1.5S8 16 10 16s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M3 12c1.5-4 5-7 9-7 2.5 0 4 1.5 4 3.5S14.5 11 13 11"/></svg>';
+const BOLT_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg>';
+const TOUR_VIC = 'M4 4L24 11L48 13L65 38L100 64L124 83L144 100L168 92L191 94L224 98L242 94L261 103L272 130L338 162L329 165L298 175L265 179L235 198L205 218L203 235L187 218L168 209L154 206L141 198L131 191L113 211L98 223L76 211L61 202L28 200L4 187Z';
 // Two sessions on the sample day, marked the way the Forecast page marks them: at sunrise and sunset.
 export function demoMarks(w0) {
   const home = S().settings.home || { lat: -37.81, lon: 144.96 };
@@ -233,8 +246,17 @@ export function tourVisual(k) {
     <div class="tv-chips"><span>Gear list</span><span>Field mode</span><span>${avatar('Sam', 20)}Crew</span></div>`;
   if (k === 'learn') return `<div class="tv-learn"><div class="tv-card"><b class="num">46</b><small>Before your ratings</small></div><span class="tv-arrow" aria-hidden="true">→</span><div class="tv-card warm"><b class="num">81</b><small>Tuned to you</small></div></div>
     <p class="tv-rated">You rated it <b>9/10</b> · <span>Great colour</span></p>`;
+  if (k === 'cloud') return `<div class="tv-cloud"><svg viewBox="0 0 342 243" role="img" aria-label="Sample cloud map of Victoria: high cloud in the west, mid cloud in the centre, low cloud on the coast">
+      <path d="${TOUR_VIC}" fill="#232A2E" stroke="#4A5459" stroke-width="1.2"/>
+      <path d="M114 95L107 110L96 122L91 136L87 156L71 162L53 162L35 173L15 173L4 155L-3 138L-6 122L-7 108L-22 95L-37 75L-26 57L-9 47L3 35L20 30L37 32L53 30L67 37L79 46L102 45L125 53L123 76Z" fill="#EDE3FF" opacity=".5"/><path d="M67 90L60 97L59 104L57 110L53 117L47 125L39 126L31 124L22 126L14 122L14 110L13 102L8 97L5 90L0 81L-1 70L9 65L18 64L24 59L31 57L38 61L45 62L52 63L59 67L69 71L74 80Z" fill="#EDE3FF" opacity=".75"/><path d="M225 120L220 127L218 135L206 140L194 143L183 146L170 145L159 146L142 152L125 151L119 142L117 134L116 127L120 120L116 113L114 106L125 101L134 96L142 87L157 85L172 90L183 94L190 100L197 105L215 106L229 111Z" fill="#D9A066" opacity=".6"/><path d="M184 122L183 125L182 128L180 131L175 133L170 135L163 137L157 134L154 131L148 131L141 131L136 129L131 126L131 122L137 119L139 116L141 113L147 112L153 112L157 110L163 108L170 108L178 109L180 113L178 117L180 119Z" fill="#D9A066" opacity=".85"/><path d="M253 215L272 223L274 233L239 236L205 237L183 239L161 239L138 243L106 247L81 242L68 235L43 230L30 223L46 215L59 209L69 203L81 198L84 189L100 179L135 181L163 186L188 188L208 192L222 197L243 202L252 208Z" fill="#5E8FA8" opacity=".7"/><path d="M179 214L189 218L180 221L167 223L156 224L145 225L135 225L124 227L113 226L105 224L90 224L77 221L79 217L84 214L90 211L98 209L98 206L99 202L111 200L124 201L136 200L148 201L156 204L163 206L166 209L167 212Z" fill="#5E8FA8" opacity=".9"/><path d="M329 175L324 180L324 186L327 196L321 203L307 203L296 204L284 205L275 200L267 196L260 192L257 186L249 181L235 175L236 167L249 161L258 157L268 155L277 153L285 148L296 146L305 150L317 151L331 152L336 160L332 169Z" fill="#5E8FA8" opacity=".65"/>
+      <g fill="#C9CCCA" font-family="Manrope, sans-serif" font-size="11" font-weight="600"><circle cx="152" cy="176" r="3"/><text x="158" y="172">Melbourne</text><circle cx="131" cy="160" r="2.5"/><text x="88" y="152">Ballarat</text></g>
+    </svg><div class="tv-chips">${[['Low', '#5E8FA8'], ['Mid', '#D9A066'], ['High', '#EDE3FF']].map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div></div>`;
+  if (k === 'wild') return `<div class="tv-wild">
+      <div class="tv-alert">${WAVE_SVG}<span><b>Big seas Friday at Cape Woolamai</b><small>3.5 m at 13 s, among the biggest swells of the year</small></span></div>
+      <div class="tv-alert">${BOLT_SVG}<span><b>Storms tomorrow in the Wimmera</b><small>Organised cells, 5pm to 11pm, lightning after dark</small></span></div></div>`;
+  if (k === 'examples') return `<div class="tv-examples">${[['woolamai', 'Cape Woolamai'], ['rainforest', 'Rainforest Gallery'], ['albertpark', 'Albert Park'], ['grampians', 'The Pinnacle']].map(([f, n]) => `<span style="background-image:url('./img/examples/${f}.jpg?v=1')"><small>${n}</small></span>`).join('')}</div><p class="tv-credit">Photos: Tyson Waldron</p>`;
   const tools = [['Right here', PIN_ICON], ['Moon planner', G('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>')], ['Sky view', G('<path d="M3 17c4-9 14-9 18 0"/><circle cx="12" cy="9" r="1.6"/><path d="M6 6l.6 1.2M18 6l-.6 1.2"/>')],
-    ['Tide windows', G('<path d="M3 12c3-4 6-4 9 0s6 4 9 0"/><path d="M3 17c3-4 6-4 9 0s6 4 9 0" opacity=".6"/>')], ['Alerts', G('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>')], ['Share card', G('<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 15l3-3 2 2 3-4"/>')]];
+    ['Tide windows', G('<path d="M3 12c3-4 6-4 9 0s6 4 9 0"/><path d="M3 17c3-4 6-4 9 0s6 4 9 0" opacity=".6"/>')], ['Alerts', G('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>')], ['Cloud map', G('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M8.5 13.5a2.8 2.8 0 0 1 5.3-1.3 2.3 2.3 0 1 1 .9 4.3H9.3a1.6 1.6 0 0 1-.8-3z"/>')]];
   return `<div class="tv-tools">${tools.map(([l, ic]) => `<span>${ic}<small>${l}</small></span>`).join('')}</div>`;
 }
 // Standalone (from You or What's new), or as a step of the welcome.
@@ -248,7 +270,7 @@ export function tourHtml(i, inWelcome) {
     <p class="eyebrow here-eyebrow">How Tidelight works · ${i + 1} of ${TOUR.length}</p>
     <div class="tour-visual">${tourVisual(c.k)}</div>
     <h1 class="page-title">${esc(c.title)}</h1>
-    <p class="page-lede">${esc(c.text)}</p>
+    <p class="page-lede">${esc(tourText(c))}</p>
     <div class="tour-dots" aria-hidden="true">${TOUR.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div>
     <div class="wl-actions">
       <button class="btn primary" id="tourNext">${i < TOUR.length - 1 ? 'Next' : inWelcome ? 'Set up Tidelight' : 'Done'}</button>

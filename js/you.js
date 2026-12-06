@@ -1,20 +1,20 @@
 // Tidelight: The You tab: light profile, account, alerts, settings, kit, data and feedback.
-import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=7.9.2';
-import { pageAccuracy } from './accuracy.js?v=7.9.2';
-import { accuracyReport, accuracyLine } from './records.js?v=7.9.2';
-import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=7.9.2';
-import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=7.9.2';
-import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=7.9.2';
-import { APP_VERSION } from './version.js?v=7.9.2';
-import { update, exportData, importData, resetAll } from './storage.js?v=7.9.2';
-import { fetchHistorical } from './api.js?v=7.9.2';
-import { VAPID_PUBLIC_KEY } from './config.js?v=7.9.2';
-import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=7.9.2';
-import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=7.9.2';
-import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=7.9.2';
-import { hasNews, openTour, openWelcome, openWhatsNew } from './welcome.js?v=7.9.2';
-import { openSpotDetail } from './spots.js?v=7.9.2';
-import { render, setTab } from './app.js?v=7.9.2';
+import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=7.9.3';
+import { pageAccuracy } from './accuracy.js?v=7.9.3';
+import { accuracyReport, accuracyLine } from './records.js?v=7.9.3';
+import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=7.9.3';
+import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=7.9.3';
+import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=7.9.3';
+import { APP_VERSION } from './version.js?v=7.9.3';
+import { update, exportData, importData, resetAll } from './storage.js?v=7.9.3';
+import { fetchHistorical } from './api.js?v=7.9.3';
+import { VAPID_PUBLIC_KEY } from './config.js?v=7.9.3';
+import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=7.9.3';
+import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=7.9.3';
+import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=7.9.3';
+import { hasNews, openTour, openWelcome, openWhatsNew } from './welcome.js?v=7.9.3';
+import { openSpotDetail } from './spots.js?v=7.9.3';
+import { render, setTab } from './app.js?v=7.9.3';
 
 /* ================= coach ================= */
 
@@ -72,7 +72,7 @@ export function renderYou(v, logLines = []) {
     <h2 class="sec">Tidelight</h2>
     <div class="you-list">
       <button class="you-row" id="youNews"><span class="you-text"><span class="you-title">What's new${hasNews() ? ' <span class="you-badge">New</span>' : ''}</span><span class="you-status">Version ${APP_VERSION}: what's changed for testers.</span></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-      <button class="you-row" id="youTour"><span class="you-text"><span class="you-title">How Tidelight works</span><span class="you-status">A one-minute tour of the score, planning, learning and the tools.</span></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="you-row" id="youTour"><span class="you-text"><span class="you-title">How Tidelight works</span><span class="you-status">A quick tour: the score, the cloud map, Big seas, storms, planning and the tools.</span></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       ${row('feedback', 'Send feedback', 'Found a bug, or have an idea? Tell Tyson directly.')}
       <a class="you-row" href="https://tysonwaldron.com" target="_blank" rel="noopener">
         <span class="you-text"><span class="you-title">Visit tysonwaldron.com</span><span class="you-status">Prints, workshops and the field journal.</span></span>
