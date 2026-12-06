@@ -163,6 +163,13 @@ export async function openLink(hash) {
     if (S().plans.some(p => p.id === rate[1])) openQuickRate(rate[1]);
     return;
   }
+  // research: the hidden storm check
+  if (hash === '#stormcheck') {
+    history.replaceState(null, '', location.pathname + location.search);
+    closeWelcome(false);
+    import('./stormcheck.js?v=7.9.4').then(m => m.openStormCheck());
+    return;
+  }
   // from a big-seas alert: the Big seas view
   if (hash === '#seas' || hash === '#storms') {
     history.replaceState(null, '', location.pathname + location.search);
@@ -212,7 +219,7 @@ Promise.allSettled([loadAllPhotos(), restoreForecasts()]).finally(() => {
   // After an update, show testers what's new, once. Otherwise, the morning after a shoot, ask how it was.
   const opening = location.hash;
   if (!$('#welcome') && hasNews()) setTimeout(() => { if (!$('#welcome') && $('#sheet').classList.contains('hidden') && !document.querySelector('.skyar')) openWhatsNew(); }, 1400);
-  else if (/^#rate-/.test(opening) || opening === '#seas' || opening === '#storms') openLink(opening);
+  else if (/^#rate-/.test(opening) || opening === '#seas' || opening === '#storms' || opening === '#stormcheck') openLink(opening);
   else setTimeout(() => maybePromptRating(), 1400);
   // Coming back to the app after a shoot (say, in the car after sunset): ask then, while it's fresh.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => maybePromptRating(), 800); });

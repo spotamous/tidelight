@@ -12,7 +12,7 @@ const MAX_TILES = 600;
 // The whole app, saved as soon as an update installs, so it all works offline even if you never
 // reopened it on a connection. Add new js/ files here (the release check in README catches a missing one).
 const CODE = ['app', 'core', 'forecast', 'event', 'crews', 'plans', 'spots', 'field', 'here', 'planners', 'tools', 'you', 'welcome',
-  'records', 'accuracy', 'report', 'version', 'skyar', 'seas', 'seasui', 'storms', 'stormsui', 'cloudmap', 'examples', 'ideas', 'api', 'scoring', 'hunts', 'storage', 'sync', 'photos', 'gear', 'ai', 'util', 'config'];
+  'records', 'accuracy', 'report', 'version', 'skyar', 'seas', 'seasui', 'storms', 'stormsui', 'cloudmap', 'examples', 'stormcheck', 'ideas', 'api', 'scoring', 'hunts', 'storage', 'sync', 'photos', 'gear', 'ai', 'util', 'config'];
 const STYLES = ['styles', 'glass', 'daylight', 'festive'];
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg?v=2', './icons/icon-180.png?v=2', './icons/icon-192.png?v=2',
   ...CODE.map(f => `./js/${f}.js?v=${VERSION}`), ...STYLES.map(f => `./css/${f}.css?v=${VERSION}`)];

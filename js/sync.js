@@ -360,3 +360,10 @@ export async function reportError(row) {
   if (error) throw new Error(error.message);
   return true;
 }
+
+// Research (7.9.4): a storm night checked against archived weather, saved for tuning the storm score.
+export async function saveStormCheck(label, data, appVersion) {
+  const uid = need();
+  const { error } = await client.from('storm_check').insert({ user_id: uid, label: String(label).slice(0, 120), data, app_version: appVersion });
+  if (error) throw new Error(error.message);
+}
