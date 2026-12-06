@@ -5,8 +5,8 @@
 // rain), and wind shear, which organises cells into long-lived structured storms. Hours are then weighted
 // for the light: storms around sunset and lightning after dark rank above a midday downpour.
 // Shared with the alerts function, so no screen code here.
-import { fetchStormModel } from './api.js?v=7.9.4';
-import { clamp, haversineKm } from './util.js?v=7.9.4';
+import { fetchStormModel } from './api.js?v=7.9.5';
+import { clamp, haversineKm } from './util.js?v=7.9.5';
 
 export const STORM_AREAS = [
   { id: 'mallee', name: 'Mallee', pts: [['Mildura', -34.19, 142.16], ['Ouyen', -35.07, 142.32], ['Swan Hill', -35.34, 143.55], ['Hopetoun', -35.73, 142.37]] },
@@ -55,15 +55,34 @@ export function stormHour(m, i) {
     h.moveTo = (Math.atan2(mx, my) * 180 / Math.PI + 360) % 360;   // the way cells travel
   }
   if (h.cape == null) { h.chance = null; return h; }
-  const energy = clamp((h.cape - 150) / 1350);
-  const inst = h.li == null ? energy : 0.65 * energy + 0.35 * clamp(-h.li / 6);
-  const lid = h.cin == null ? 1 : 1 - 0.85 * clamp((Math.abs(h.cin) - 30) / 170);
+  // Tuned in 7.9.5 against Tyson's past storm nights: Victorian storms run on far less energy than
+  // the tropics, so 500 J/kg with shear is already a real storm day.
+  const energy = clamp((h.cape - 50) / 850);
+  const inst = h.li == null ? energy : 0.65 * energy + 0.35 * clamp(-h.li / 4);
+  // Evening inhibition grows as the ground cools, but storms already going ride above it.
+  const lid = h.cin == null ? 1 : 1 - 0.6 * clamp((Math.abs(h.cin) - 50) / 250);
   const moist = h.dew == null ? 1 : clamp((h.dew - 3) / 9, 0.2, 1);
   const builds = THUNDER(h.code) ? 1 : h.rain >= 0.5 ? 0.8 : h.rain > 0.05 ? 0.6 : 0.35;
   h.org = h.shear == null ? 0.3 : clamp((h.shear - 15) / 30);
   h.thunder = THUNDER(h.code);
-  h.chance = clamp(inst * lid * moist * (0.5 + 0.5 * builds) * (0.85 + 0.3 * h.org));
+  h.chance = clamp(inst * lid * moist * (0.55 + 0.45 * builds) * (0.85 + 0.3 * h.org));
   return h;
+}
+
+// Storms outlive the energy that built them: they keep going and drift for a few hours after the
+// afternoon peak, which is often when the lightning is best. On Tyson's storm nights the lightning came
+// 1 to 3 hours after the forecast energy peaked, so each hour keeps 80% of the hour before's chance.
+// h.src points at the hour that built it, so the ingredients shown are the ones that did.
+export function carryOn(hs) {
+  let prev = null;
+  for (let i = 0; i < hs.length; i++) {
+    const h = hs[i];
+    h.src = i;
+    if (h.chance == null) { prev = null; continue; }
+    if (prev && prev.chance * 0.8 > h.chance) { h.built = h.chance; h.chance = prev.chance * 0.8; h.src = prev.src; }
+    prev = h;
+  }
+  return hs;
 }
 
 // Light: storms near sunset and lightning after dark score highest; the middle of the day lowest.
@@ -105,7 +124,7 @@ export async function stormOutlook({ now = Date.now() / 1000, home = null, fetch
   // Hourly ingredients: point → model → hours.
   const hours = STORM_POINTS.map((p, pi) => live.map(r => {
     const m = r.data[pi];
-    return (m?.time || []).map((_, i) => stormHour(m, i));
+    return carryOn((m?.time || []).map((_, i) => stormHour(m, i)));
   }));
   const times = live[0].data[0].time;
   const today = ymdOf(now, offset);
@@ -135,7 +154,8 @@ function areaDay(a, idx, { mid, offset, hours, live, times, home }) {
   const raw = series.length ? Math.max(...series.map(s => s.chance)) : 0;
   // Ingredients at the peak, at the stormiest town, averaged over the models that have them.
   const ing = best ? (() => {
-    const per = hours[best.pi].map(mh => mh[best.i]).filter(Boolean);
+    // The ingredients from the hour that built the storms (which may be a few hours earlier).
+    const per = hours[best.pi].map(mh => { const h = mh[best.i]; if (!h) return null; const src = mh[h.src]; return src && src !== h ? { ...src, moveTo: h.moveTo ?? src.moveTo, moveKmh: h.moveKmh ?? src.moveKmh } : h; }).filter(Boolean);
     const g = k => mean(per.map(h => h[k]));
     const mv = per.filter(h => h.moveTo != null);
     let moveTo = null;

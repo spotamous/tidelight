@@ -2,12 +2,12 @@
 // lightning nights, plus ordinary summer evenings for contrast, using the weather archive: the forecasts
 // as issued at the time (Open-Meteo historical forecasts), or the ERA5 reanalysis for older dates.
 // Results are saved to the storm_check table for tuning the storm score. Testers never see it.
-import { esc } from './util.js?v=7.9.4';
-import { openSheet } from './core.js?v=7.9.4';
-import { stormOutlook, stormHour, STORM_POINTS, STORM_MODELS } from './storms.js?v=7.9.4';
-import { STORM_FIELDS } from './api.js?v=7.9.4';
-import { saveStormCheck } from './sync.js?v=7.9.4';
-import { APP_VERSION } from './version.js?v=7.9.4';
+import { esc } from './util.js?v=7.9.5';
+import { openSheet } from './core.js?v=7.9.5';
+import { stormOutlook, stormHour, carryOn, STORM_POINTS, STORM_MODELS } from './storms.js?v=7.9.5';
+import { STORM_FIELDS } from './api.js?v=7.9.5';
+import { saveStormCheck, myStormChecks } from './sync.js?v=7.9.5';
+import { APP_VERSION } from './version.js?v=7.9.5';
 
 const HIST = 'https://historical-forecast-api.open-meteo.com/v1/forecast';
 const ERA = 'https://archive-api.open-meteo.com/v1/archive';
@@ -121,8 +121,10 @@ async function checkCase(c, say) {
 export function openStormCheck() {
   openSheet(`<h2>Storm check</h2>
     <p class="muted">Scores ${CASES.filter(c => c.k === 'storm').length} past storm nights and ${CASES.filter(c => c.k === 'ordinary').length} ordinary evenings against archived weather, and saves the results to your account for tuning. It takes about ten minutes. Keep the app open.</p>
-    <button class="btn primary" id="scRun">Run the check</button>
+    <div class="row"><button class="btn primary" id="scRun">Run the check</button><button class="btn" id="scRescore">Rescore saved nights</button></div>
+    <div id="scRescoreOut"></div>
     <ol class="sc-list" id="scList">${CASES.map((c, i) => `<li data-i="${i}"><b>${esc(c.date)}</b> ${esc(c.label)} <span class="muted" data-st>Waiting</span></li>`).join('')}</ol>`);
+  document.getElementById('scRescore').onclick = rescore;
   document.getElementById('scRun').onclick = async ev => {
     ev.target.disabled = true; ev.target.textContent = 'Running…';
     let saved = 0;
@@ -139,4 +141,30 @@ export function openStormCheck() {
     }
     ev.target.textContent = `Done. ${saved} saved.`;
   };
+}
+
+// Re-run today's storm score over the nights already saved (no new downloads), and save a summary.
+async function rescore(ev) {
+  const btn = ev.target, out = document.getElementById('scRescoreOut');
+  btn.disabled = true; btn.textContent = 'Rescoring…';
+  try {
+    const rows = (await myStormChecks()).filter(r => /^(storm|ordinary) /.test(r.label) && r.data?.raw);
+    const res = [];
+    for (const r of rows) {
+      const d = r.data, c = d.c, runs = d.raw, mid = Date.parse(`${c.date}T00:00:00Z`) / 1000 - d.offset;
+      const o = await stormOutlook({ now: mid + 12 * 3600, fetcher: (p, id) => (runs[id] ? Promise.resolve(runs[id].slice(0, STORM_POINTS.length)) : Promise.reject(new Error('none'))) });
+      const day = o.days.find(x => x.ymd === c.date) || o.days[0];
+      const a = day?.areas.find(x => x.id === d.areaId);
+      let spot = 0;
+      for (const data of Object.values(runs)) {
+        const m = data[STORM_POINTS.length];
+        const hs = carryOn((m.time || []).map((_, i) => stormHour(m, i)));
+        for (const h of hs) if (h.t >= mid + Math.floor(c.from) * 3600 && h.t <= mid + c.to * 3600 && h.chance != null) spot = Math.max(spot, h.chance * 100);
+      }
+      res.push({ label: r.label, before: d.area?.score ?? null, now: a?.score ?? null, rank: day ? day.areas.findIndex(x => x.id === d.areaId) + 1 : null, spotBefore: Math.round(d.pointBest || 0), spotNow: Math.round(spot), top: day?.areas[0] ? `${day.areas[0].id} ${day.areas[0].score}` : '' });
+    }
+    out.innerHTML = `<table class="storm-models"><thead><tr><th>Night</th><th>Area before</th><th>Area now</th><th>Spot now</th></tr></thead><tbody>${res.map(x => `<tr><th>${esc(x.label.replace(/^(storm|ordinary) /, ''))}</th><td class="num">${x.before ?? '–'}</td><td class="num">${x.now ?? '–'}</td><td class="num">${x.spotNow}</td></tr>`).join('')}</tbody></table>`;
+    await saveStormCheck(`rescore ${APP_VERSION}`, { rows: res }, APP_VERSION);
+    btn.textContent = 'Rescored and saved';
+  } catch (e) { btn.textContent = `Failed: ${e.message}`; }
 }

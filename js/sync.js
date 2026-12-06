@@ -2,9 +2,9 @@
 // Local-first: the app always works from this device's copy. When signed in, it merges with your
 // private copy in Supabase record by record (newest change wins, deletions are remembered), then
 // uploads the result. Spot photos sync through a private storage bucket. The Claude key never syncs.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=7.9.4';
-import { getState, update, applyMerged, onLocalChange, COLLECTIONS, syncedSettings } from './storage.js?v=7.9.4';
-import { getPhotoBlob, putPhotoBlob, hasPhoto } from './photos.js?v=7.9.4';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=7.9.5';
+import { getState, update, applyMerged, onLocalChange, COLLECTIONS, syncedSettings } from './storage.js?v=7.9.5';
+import { getPhotoBlob, putPhotoBlob, hasPhoto } from './photos.js?v=7.9.5';
 
 const TABLE = 'user_state';
 const BUCKET = 'photos';
@@ -366,4 +366,10 @@ export async function saveStormCheck(label, data, appVersion) {
   const uid = need();
   const { error } = await client.from('storm_check').insert({ user_id: uid, label: String(label).slice(0, 120), data, app_version: appVersion });
   if (error) throw new Error(error.message);
+}
+export async function myStormChecks() {
+  const uid = need();
+  const { data, error } = await client.from('storm_check').select('label, data').eq('user_id', uid).order('id');
+  if (error) throw new Error(error.message);
+  return data || [];
 }

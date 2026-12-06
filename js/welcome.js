@@ -1,24 +1,29 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=7.9.4';
-import { APP_VERSION } from './version.js?v=7.9.4';
-import { esc, toast, getPosition, uid } from './util.js?v=7.9.4';
-import { openSkyAR } from './skyar.js?v=7.9.4';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.9.4';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.9.4';
-import { searchPlaces, placeName } from './api.js?v=7.9.4';
-import { update } from './storage.js?v=7.9.4';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.9.4';
-import { render, setTab } from './app.js?v=7.9.4';
-import { openAligner, openTideWindows } from './planners.js?v=7.9.4';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.9.4';
-import { PIN_ICON } from './here.js?v=7.9.4';
-import { loadCrew } from './crews.js?v=7.9.4';
+import { openAccuracy } from './accuracy.js?v=7.9.5';
+import { APP_VERSION } from './version.js?v=7.9.5';
+import { esc, toast, getPosition, uid } from './util.js?v=7.9.5';
+import { openSkyAR } from './skyar.js?v=7.9.5';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.9.5';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.9.5';
+import { searchPlaces, placeName } from './api.js?v=7.9.5';
+import { update } from './storage.js?v=7.9.5';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.9.5';
+import { render, setTab } from './app.js?v=7.9.5';
+import { openAligner, openTideWindows } from './planners.js?v=7.9.5';
+import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.9.5';
+import { PIN_ICON } from './here.js?v=7.9.5';
+import { loadCrew } from './crews.js?v=7.9.5';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '7.9.5', date: '7 Dec', title: 'Storm scores tuned on real storm nights', items: [
+    'The storm score has been checked against seven real lightning nights from 2021 to 2026, and twelve ordinary evenings.',
+    'Victorian storms need much less energy than the old score assumed, so real storm days now score higher. Quiet evenings still score close to zero.',
+    'Storms keep going for a few hours after the afternoon build-up, and that\'s often when the lightning is best. The evening and after-dark hours now carry that on, instead of dropping off when the energy fades.',
+  ] },
   { v: '7.9.4', date: '6 Dec', title: 'Temperatures in the plan', items: [
     'Each step of a session\'s plan now shows the temperature at the spot, from blue hour to golden hour. You\'ll know how cold it will be while you\'re out there and can dress for it.',
   ] },
