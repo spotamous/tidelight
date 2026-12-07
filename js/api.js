@@ -1,6 +1,6 @@
 // Free, keyless data from Open-Meteo (https://open-meteo.com). Personal / non-commercial use.
-import { nearestIndex, tideInfo } from './scoring.js?v=7.9.5';
-import { huntsOf, DAY_HUNTS } from './hunts.js?v=7.9.5';
+import { nearestIndex, tideInfo } from './scoring.js?v=7.9.6';
+import { huntsOf, DAY_HUNTS } from './hunts.js?v=7.9.6';
 
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 const MARINE = 'https://marine-api.open-meteo.com/v1/marine';
@@ -642,8 +642,45 @@ export async function fetchStormModel(points, model, { maxAge = 3600e3 } = {}) {
 // Points are fetched in batches and kept for 30 minutes, so panning back over an area costs nothing.
 const cloudPts = new Map();   // `${model}|${lat}|${lon}` -> { at, v: { time, low, mid, high, total } }
 export const CLOUD_MODELS = [['best_match', 'Best match'], ['ecmwf_ifs025', 'ECMWF'], ['gfs_seamless', 'GFS'], ['icon_seamless', 'ICON'], ['bom_access_global', 'ACCESS (Bureau)']];
-export function cloudPoint(model, lat, lon) { const h = cloudPts.get(`${model}|${lat.toFixed(2)}|${lon.toFixed(2)}`); return h && Date.now() - h.at < 1800e3 ? h.v : null; }
-export async function fetchCloudPoints(points, model = 'best_match') {
+const CLOUD_AGE = 3600e3;   // keep cloud for an hour, across closing the map or the app (7.9.6)
+export function cloudPoint(model, lat, lon) { const h = cloudPts.get(`${model}|${lat.toFixed(2)}|${lon.toFixed(2)}`); return h && Date.now() - h.at < CLOUD_AGE ? h.v : null; }
+
+// The cloud kept on the phone, in IndexedDB (none in the alerts function, which never uses it).
+const CLOUD_DB = 'tidelight-cloud';
+const cloudDB = () => new Promise((res, rej) => {
+  if (typeof indexedDB === 'undefined') return rej(new Error('no IndexedDB'));
+  const r = indexedDB.open(CLOUD_DB, 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('pts');
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+});
+let cloudLoaded = null;
+export function loadCloudCache() {
+  return (cloudLoaded ||= cloudDB().then(db => new Promise(res => {
+    const tx = db.transaction('pts', 'readonly'), req = tx.objectStore('pts').getAll();
+    req.onsuccess = () => {
+      const now = Date.now();
+      for (const row of req.result || []) for (const [k, h] of Object.entries(row || {})) if (now - h.at < CLOUD_AGE && !cloudPts.has(k)) cloudPts.set(k, h);
+      res();
+    };
+    req.onerror = () => res();
+  })).catch(() => {}));
+}
+let saveTimer = null;
+function saveCloudCache() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const now = Date.now(), byModel = {};
+    for (const [k, h] of cloudPts) { if (now - h.at >= CLOUD_AGE) { cloudPts.delete(k); continue; } (byModel[k.split('|')[0]] ||= {})[k] = h; }
+    cloudDB().then(db => {
+      const tx = db.transaction('pts', 'readwrite'), st = tx.objectStore('pts');
+      st.clear();
+      for (const [m, rows] of Object.entries(byModel)) st.put(rows, m);
+    }).catch(() => {});
+  }, 1500);
+}
+export async function fetchCloudPoints(points, model = 'best_match', { onBatch = null } = {}) {
+  await loadCloudCache();
   // Small batches, two at a time, with retries: the weather service limits how many places a minute it
   // will answer for, and a refused batch would otherwise leave holes in the map.
   const need = points.filter(p => !cloudPoint(model, p.lat, p.lon));
@@ -660,6 +697,8 @@ export async function fetchCloudPoints(points, model = 'best_match') {
           const H = x.hourly || {}, f = n => H[n] || H[`${n}_${model}`] || [];
           cloudPts.set(`${model}|${b[k].lat.toFixed(2)}|${b[k].lon.toFixed(2)}`, { at: Date.now(), v: { time: H.time || [], low: f('cloud_cover_low'), mid: f('cloud_cover_mid'), high: f('cloud_cover_high'), total: f('cloud_cover') } });
         });
+        saveCloudCache();
+        onBatch?.();
         return;
       } catch (e) {
         lastErr = e;

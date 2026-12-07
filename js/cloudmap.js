@@ -1,11 +1,11 @@
 // Tidelight: cloud map (7.9). Low, mid and high cloud painted over a zoomable map, hour by hour for
 // four days. Cloud is read for a grid of points across whatever's on screen, blended smoothly between
 // neighbouring points, with a hard cut-off under 15% so cloud banks keep clear edges (no blur).
-import { esc, fmtTime, fmtDay, clamp } from './util.js?v=7.9.5';
-import { S } from './core.js?v=7.9.5';
-import { fetchCloudPoints, cloudPoint, CLOUD_MODELS, placeName } from './api.js?v=7.9.5';
-import { openHereAt } from './here.js?v=7.9.5';
-import { openSpotDetail } from './spots.js?v=7.9.5';
+import { esc, fmtTime, fmtDay, clamp } from './util.js?v=7.9.6';
+import { S } from './core.js?v=7.9.6';
+import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=7.9.6';
+import { openHereAt } from './here.js?v=7.9.6';
+import { openSpotDetail } from './spots.js?v=7.9.6';
 
 const LAYERS = { low: [94, 143, 168], mid: [217, 160, 102], high: [237, 227, 255], total: [214, 220, 226] };
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total' };
@@ -26,7 +26,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=7.9.5').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=7.9.6').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };
@@ -120,31 +120,59 @@ function status(msg) { const s = cm.el.querySelector('.cm-status'); s.hidden = !
 /* ---------- the grid for what's on screen ---------- */
 function gridFor() {
   const b = cm.map.getBounds();
-  const s = b.getSouth(), n = b.getNorth(), w = b.getWest(), e = b.getEast();
+  return gridForBounds({ s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() }, cm.model);
+}
+// The grid of points for an area: on the model's own grid, as fine as MAX_PTS allows, with a margin.
+function gridForBounds({ s, n, w, e }, model, maxPts = MAX_PTS, minMult = 1) {
   const padLat = (n - s) * 0.15, padLon = (e - w) * 0.15;
   const area = (n - s + 2 * padLat) * (e - w + 2 * padLon);
-  const res = RES[cm.model] || 0.25;
-  const step = +(res * (MULT.find(m => area / ((res * m) ** 2) <= MAX_PTS) || 16)).toFixed(3);
+  const res = RES[model] || 0.25;
+  const step = +(res * (MULT.find(m => m >= minMult && area / ((res * m) ** 2) <= maxPts) || 16)).toFixed(3);
   const lat0 = Math.floor((s - padLat) / step) * step, lat1 = Math.ceil((n + padLat) / step) * step;
   const lon0 = Math.floor((w - padLon) / step) * step, lon1 = Math.ceil((e + padLon) / step) * step;
   const lats = [], lons = [];
   for (let k = 0, la = lat1; la >= lat0 - 1e-9; k++, la = lat1 - k * step) lats.push(+la.toFixed(3));   // north to south
   for (let k = 0, lo = lon0; lo <= lon1 + 1e-9; k++, lo = lon0 + k * step) lons.push(+lo.toFixed(3));
-  return { step, lats, lons };
+  return { step, lats, lons, bounds: { s, n, w, e } };
 }
+// A rough grid over the same area that fits in one round of requests: it comes back in about a second and
+// shows straight away. Its points are on the fine grid too, so none of it is fetched twice.
+function coarseOf(g, model) {
+  const res = RES[model] || 0.25, mult = Math.round(g.step / res);
+  return gridForBounds(g.bounds, model, 150, mult * 2);
+}
+const ptsOf = g => g.lats.flatMap(la => g.lons.map(lo => ({ lat: la, lon: lo })));
+const missingIn = (g, model) => ptsOf(g).filter(p => !cloudPoint(model, p.lat, p.lon)).length;
+
 async function load() {
   if (!cm) return;
   const seq = ++cm.seq;
+  await loadCloudCache();
+  if (!cm || seq !== cm.seq) return;
   const g = gridFor();
   // Repaint straight away from what's already loaded (the last view plus its margin), so the cloud stays
   // pinned to the map while the new view loads. It used to sit where it was on screen until then.
   if (cm.grid && cm.times.length) paint();
-  const pts = g.lats.flatMap(la => g.lons.map(lo => ({ lat: la, lon: lo })));
-  const missing = pts.filter(p => !cloudPoint(cm.model, p.lat, p.lon)).length;
-  if (missing) status(missing === pts.length ? 'Reading the cloud…' : 'Filling in the edges…');
   let failed = 0;
-  try { failed = await fetchCloudPoints(pts, cm.model); status(failed ? 'Part of the map is still loading…' : ''); }
-  catch (e) { failed = 1; if (seq === cm?.seq) status(e.message || "Couldn't read the cloud here."); }
+  const fine = missingIn(g, cm.model), total = g.lats.length * g.lons.length;
+  if (fine) {
+    // Rough map first, if the fine one is mostly missing.
+    const c = coarseOf(g, cm.model);
+    // Only worth it when the detail needs more than one round of requests (two batches of 80 at once).
+    if (fine > total / 2 && fine > 160 && c.step > g.step) {
+      if (missingIn(c, cm.model)) status('Reading the cloud…');
+      try { await fetchCloudPoints(ptsOf(c), cm.model); } catch {}
+      if (!cm || seq !== cm.seq) return;
+      cm.coarse = c; cm.grid = g; setupTimes(); paint();
+    } else if (!cm.coarse || cm.coarse.step <= g.step) cm.coarse = null;
+    cm.grid = g;
+    status('Sharpening…');
+    // Then the detail, drawn batch by batch (gaps filled from the rough map until they arrive).
+    let pending = false;
+    const onBatch = () => { if (pending || !cm || seq !== cm.seq) return; pending = true; setTimeout(() => { pending = false; if (cm && seq === cm.seq) { setupTimes(); paint(); } }, 250); };
+    try { failed = await fetchCloudPoints(ptsOf(g), cm.model, { onBatch }); status(failed ? 'Part of the map is still loading…' : ''); }
+    catch (e) { failed = 1; if (seq === cm?.seq) status(e.message || "Couldn't read the cloud here."); }
+  } else status('');
   clearTimeout(cm.retry);
   if (failed) cm.retry = setTimeout(() => { if (cm && seq === cm.seq) load(); }, 20000);
   if (!cm || seq !== cm.seq) return;
@@ -154,10 +182,29 @@ async function load() {
   refreshCard();
 }
 
+// Load the cloud around home in the background while the Forecast page is open, so the map is ready
+// when it's opened. At most every 45 minutes, and not on a data saver.
+let lastPrefetch = 0;
+export function prefetchCloud() {
+  if (cm || Date.now() - lastPrefetch < 45 * 60e3 || navigator.connection?.saveData || !navigator.onLine) return;
+  lastPrefetch = Date.now();
+  const st = S(), c = st.settings.home || st.spots[0];
+  if (!c) return;
+  const model = pref('model', 'best_match'), z = 7, W = 256 * 2 ** z;
+  const w = window.innerWidth || 390, h = window.innerHeight || 800;
+  const x = (c.lon + 180) / 360 * W, y = (0.5 - mercY(c.lat) / (2 * Math.PI)) * W;
+  const lonAt = px => px / W * 360 - 180, latAt = py => latOfY((0.5 - py / W) * 2 * Math.PI);
+  const g = gridForBounds({ s: latAt(y + h / 2), n: latAt(y - h / 2), w: lonAt(x - w / 2), e: lonAt(x + w / 2) }, model);
+  const run = async () => {
+    try { await fetchCloudPoints(ptsOf(coarseOf(g, model)), model); await fetchCloudPoints(ptsOf(g), model); } catch {}
+  };
+  (window.requestIdleCallback || (f => setTimeout(f, 2500)))(() => run());
+}
+
 /* ---------- time ---------- */
 function setupTimes() {
   const ref = cloudPoint(cm.model, cm.grid.lats[Math.floor(cm.grid.lats.length / 2)], cm.grid.lons[Math.floor(cm.grid.lons.length / 2)])
-    || cm.grid.lats.flatMap(la => cm.grid.lons.map(lo => cloudPoint(cm.model, la, lo))).find(Boolean);
+    || [cm.grid, cm.coarse].filter(Boolean).flatMap(g => g.lats.flatMap(la => g.lons.map(lo => cloudPoint(cm.model, la, lo)))).find(Boolean);
   if (!ref) return;
   const now = Date.now() / 1000;
   const times = ref.time.filter(t => t >= now - 3600);
@@ -224,6 +271,18 @@ function togglePlay() {
 }
 
 /* ---------- painting ---------- */
+// While the detail loads: a missing fine point borrows its value from the rough grid around it.
+function coarseAt(k, lat, lon, t) {
+  const c = cm.coarse;
+  if (!c) return null;
+  const r = (c.lats[0] - lat) / c.step, q = (lon - c.lons[0]) / c.step, r0 = Math.floor(r), q0 = Math.floor(q);
+  if (r0 < 0 || q0 < 0 || r0 >= c.lats.length - 1 || q0 >= c.lons.length - 1) return null;
+  const v = (i, j) => { const p = cloudPoint(cm.model, c.lats[i], c.lons[j]); const x = p ? p.time.indexOf(t) : -1; return x >= 0 ? p[k][x] : null; };
+  const a = v(r0, q0), b = v(r0, q0 + 1), cc = v(r0 + 1, q0), d = v(r0 + 1, q0 + 1);
+  if (a == null || b == null || cc == null || d == null) return null;
+  const fr = r - r0, fq = q - q0;
+  return (a * (1 - fq) + b * fq) * (1 - fr) + (cc * (1 - fq) + d * fq) * fr;
+}
 function valuesAt(t) {
   // One 2D array per layer for the hour, rows north→south, columns west→east.
   const g = cm.grid, out = { low: [], mid: [], high: [], total: [] };
@@ -232,7 +291,7 @@ function valuesAt(t) {
     for (const lo of g.lons) {
       const p = cloudPoint(cm.model, la, lo);
       const i = p ? p.time.indexOf(t) : -1;
-      for (const k in rows) rows[k].push(i >= 0 ? p[k][i] : null);
+      for (const k in rows) rows[k].push(i >= 0 ? p[k][i] : coarseAt(k, la, lo, t));
     }
     for (const k in out) out[k].push(rows[k]);
   }

@@ -1,23 +1,23 @@
 // Tidelight: The entry point: the tab router and start-up. Everything else lives in the modules it imports.
-import { startErrorReports, flushErrors, report } from './report.js?v=7.9.5';
-import { fillActuals, fillSignals } from './records.js?v=7.9.5';
-import { maybePromptRating, openQuickRate } from './accuracy.js?v=7.9.5';
-import { esc, toast, fmtTime, uid } from './util.js?v=7.9.5';
-import { setNewPassword, onPasswordRecovery, initSync, currentUser, onSyncStatus } from './sync.js?v=7.9.5';
-import { update } from './storage.js?v=7.9.5';
-import { loadAllPhotos } from './photos.js?v=7.9.5';
-import { restoreForecasts } from './api.js?v=7.9.5';
-import { $, $$, S, closeSheet, eventIndex, forecasts, openSheet, refreshInBackground, ui } from './core.js?v=7.9.5';
-import { TYPE_NAME, applyMotion, applyTheme, commitPanel, homeTimer, motionOK, openLab, renderForecast, undoPlan } from './forecast.js?v=7.9.5';
-import { addPlan, downloadIcs, openGear, plansTimer, renderPlans } from './plans.js?v=7.9.5';
-import { openSpotForm, renderSpots } from './spots.js?v=7.9.5';
-import { openLightDial, openLightningTimer, renderTools } from './tools.js?v=7.9.5';
-import { applyTextSize, renderAccount, renderAlerts, renderYou } from './you.js?v=7.9.5';
-import { afterPlanned, crewState, loadCrew, openSharedSpot } from './crews.js?v=7.9.5';
-import { closeField, openCompass, openField, openNow } from './field.js?v=7.9.5';
-import { openEvent } from './event.js?v=7.9.5';
-import { closeWelcome, hasNews, maybeWelcome, openWhatsNew, welcome } from './welcome.js?v=7.9.5';
-import { seedExamplesIfNew } from './examples.js?v=7.9.5';
+import { startErrorReports, flushErrors, report } from './report.js?v=7.9.6';
+import { fillActuals, fillSignals } from './records.js?v=7.9.6';
+import { maybePromptRating, openQuickRate } from './accuracy.js?v=7.9.6';
+import { esc, toast, fmtTime, uid } from './util.js?v=7.9.6';
+import { setNewPassword, onPasswordRecovery, initSync, currentUser, onSyncStatus } from './sync.js?v=7.9.6';
+import { update } from './storage.js?v=7.9.6';
+import { loadAllPhotos } from './photos.js?v=7.9.6';
+import { restoreForecasts } from './api.js?v=7.9.6';
+import { $, $$, S, closeSheet, eventIndex, forecasts, openSheet, refreshInBackground, ui } from './core.js?v=7.9.6';
+import { TYPE_NAME, applyMotion, applyTheme, commitPanel, homeTimer, motionOK, openLab, renderForecast, undoPlan } from './forecast.js?v=7.9.6';
+import { addPlan, downloadIcs, openGear, plansTimer, renderPlans } from './plans.js?v=7.9.6';
+import { openSpotForm, renderSpots } from './spots.js?v=7.9.6';
+import { openLightDial, openLightningTimer, renderTools } from './tools.js?v=7.9.6';
+import { applyTextSize, renderAccount, renderAlerts, renderYou } from './you.js?v=7.9.6';
+import { afterPlanned, crewState, loadCrew, openSharedSpot } from './crews.js?v=7.9.6';
+import { closeField, openCompass, openField, openNow } from './field.js?v=7.9.6';
+import { openEvent } from './event.js?v=7.9.6';
+import { closeWelcome, hasNews, maybeWelcome, openWhatsNew, welcome } from './welcome.js?v=7.9.6';
+import { seedExamplesIfNew } from './examples.js?v=7.9.6';
 
 /* ================= router ================= */
 
@@ -167,7 +167,7 @@ export async function openLink(hash) {
   if (hash === '#stormcheck') {
     history.replaceState(null, '', location.pathname + location.search);
     closeWelcome(false);
-    import('./stormcheck.js?v=7.9.5').then(m => m.openStormCheck());
+    import('./stormcheck.js?v=7.9.6').then(m => m.openStormCheck());
     return;
   }
   // from a big-seas alert: the Big seas view
