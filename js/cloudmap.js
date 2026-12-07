@@ -1,11 +1,11 @@
 // Tidelight: cloud map (7.9). Low, mid and high cloud painted over a zoomable map, hour by hour for
 // four days. Cloud is read for a grid of points across whatever's on screen, blended smoothly between
 // neighbouring points, with a hard cut-off under 15% so cloud banks keep clear edges (no blur).
-import { esc, fmtTime, fmtDay, clamp } from './util.js?v=7.9.6';
-import { S } from './core.js?v=7.9.6';
-import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=7.9.6';
-import { openHereAt } from './here.js?v=7.9.6';
-import { openSpotDetail } from './spots.js?v=7.9.6';
+import { esc, fmtTime, fmtDay, clamp } from './util.js?v=7.9.7';
+import { S } from './core.js?v=7.9.7';
+import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=7.9.7';
+import { openHereAt } from './here.js?v=7.9.7';
+import { openSpotDetail } from './spots.js?v=7.9.7';
 
 const LAYERS = { low: [94, 143, 168], mid: [217, 160, 102], high: [237, 227, 255], total: [214, 220, 226] };
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total' };
@@ -26,7 +26,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=7.9.6').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=7.9.7').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };
