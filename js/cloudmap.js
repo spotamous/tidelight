@@ -1,11 +1,12 @@
 // Tidelight: cloud map (7.9). Low, mid and high cloud painted over a zoomable map, hour by hour for
 // four days. Cloud is read for a grid of points across whatever's on screen, blended smoothly between
 // neighbouring points, with a hard cut-off under 15% so cloud banks keep clear edges (no blur).
-import { esc, fmtTime, fmtDay, clamp } from './util.js?v=7.9.7';
-import { S } from './core.js?v=7.9.7';
-import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=7.9.7';
-import { openHereAt } from './here.js?v=7.9.7';
-import { openSpotDetail } from './spots.js?v=7.9.7';
+import { esc, fmtTime, fmtDay, clamp } from './util.js?v=7.9.8';
+import { S } from './core.js?v=7.9.8';
+import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=7.9.8';
+import { openHereAt } from './here.js?v=7.9.8';
+import { openSpotDetail } from './spots.js?v=7.9.8';
+import { compass16, COMPASS_NAME } from './seas.js?v=7.9.8';
 
 const LAYERS = { low: [94, 143, 168], mid: [217, 160, 102], high: [237, 227, 255], total: [214, 220, 226] };
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total' };
@@ -26,7 +27,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=7.9.7').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=7.9.8').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };
@@ -365,6 +366,152 @@ function paint() {
   ctx.putImageData(img, 0, 0);
 }
 
+/* ---------- the light path (7.9.8) ---------- */
+// Around sunrise and sunset, cloud above you lights up only if sunlight can reach it from under the
+// horizon. That light travels a long, low path towards the sun: a ray that ends 9 km up over your head
+// dips to its lowest point hundreds of kilometres away, then climbs again. Any cloud that path passes
+// through, or the curve of the earth itself, cuts the light off. This traces that path through the
+// forecast cloud, layer by layer.
+const R_EARTH = 6371;
+const LAYER_KM = { low: [0.3, 3], mid: [3, 8], high: [8, 12] };   // Open-Meteo's cloud levels
+const TARGET_KM = { high: 9, mid: 5 };                              // a typical cloud height above you
+const horizonKm = h => Math.sqrt(2 * R_EARTH * h);                  // how far away cloud at h still shows on your horizon
+const PATH_STEP = 25, PATH_MAX = 600;
+function destPoint(lat, lon, brg, km) {
+  const d = km / R_EARTH, b = brg * Math.PI / 180, p1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+  const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return { lat: p2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
+}
+const sunAt = (t, lat, lon) => { const p = window.SunCalc.getPosition(new Date(t * 1000), lat, lon); return { alt: p.altitude, az: (p.azimuth * 180 / Math.PI + 180 + 360) % 360 }; };
+// The sunrise or sunset nearest the map's time, at this point.
+function nearestLight(lat, lon, t) {
+  const SC = window.SunCalc;
+  if (!SC) return null;
+  let best = null;
+  for (const d of [-1, 0, 1]) {
+    const T = SC.getTimes(new Date((t + d * 86400) * 1000), lat, lon);
+    for (const kind of ['sunrise', 'sunset']) {
+      const x = T[kind]?.getTime() / 1000;
+      if (x && (!best || Math.abs(x - t) < Math.abs(best.t - t))) best = { kind, t: x };
+    }
+  }
+  return best && Math.abs(best.t - t) < 12 * 3600 ? best : null;
+}
+const pathKey = (p, brg) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)},${Math.round(brg)}`;
+function pathPoints(p, brg) {
+  const out = [];
+  for (let km = PATH_STEP; km <= PATH_MAX; km += PATH_STEP) { const q = destPoint(p.lat, p.lon, brg, km); out.push({ km, lat: +q.lat.toFixed(2), lon: +q.lon.toFixed(2) }); }
+  return out;
+}
+// Cloud (0–1) for a layer at a path point at time t, eased between the forecast hours.
+function cloudOnPath(q, k, t) {
+  const p = cloudPoint(cm.model, q.lat, q.lon);
+  if (!p) return null;
+  const i = p.time.findIndex(x => x >= t);
+  if (i < 0) return null;
+  if (i === 0 || p.time[i] === t) return p[k][i] == null ? null : p[k][i] / 100;
+  const a = p[k][i - 1], b = p[k][i];
+  if (a == null || b == null) return (a ?? b) == null ? null : (a ?? b) / 100;
+  return (a + (b - a) * (t - p.time[i - 1]) / (p.time[i] - p.time[i - 1])) / 100;
+}
+// Follow the light to cloud `target` km above the point at time t. Returns how much gets through (0–1),
+// what stopped it and where, and each step's state for drawing.
+function traceLight(p, pts, target, t) {
+  const sun = sunAt(t, p.lat, p.lon), tanA = Math.tan(sun.alt);
+  let through = 1, stop = null;
+  const steps = [];
+  for (const q of pts) {
+    const h = target + q.km * tanA + (q.km * q.km) / (2 * R_EARTH);   // the ray's height above the ground here
+    if (h > 12) { steps.push({ q, h, state: 'above' }); break; }      // above the weather from here on
+    if (h <= 0.05) { steps.push({ q, h, state: 'earth' }); if (!stop) stop = { by: 'earth', km: q.km }; through = 0; break; }
+    const k = h < LAYER_KM.low[1] ? 'low' : h < LAYER_KM.mid[1] ? 'mid' : 'high';
+    const c = cloudOnPath(q, k, t);
+    if (c == null) { steps.push({ q, h, state: 'unknown' }); continue; }
+    const loss = c * (k === 'high' ? 0.18 : 0.45);   // thin cirrus dims the light, a low or mid deck stops it
+    through *= 1 - loss;
+    steps.push({ q, h, k, c, state: c >= 0.5 ? 'cloud' : 'clear' });
+    if (!stop && through < 0.4) stop = { by: k, km: q.km };
+  }
+  return { sun, through, stop, steps };
+}
+function drawPath(trace) {
+  cm.pathLayer?.remove();
+  if (!trace || !window.L) return;
+  const L = window.L, g = L.layerGroup();
+  const p = cm.point;
+  L.circle([p.lat, p.lon], { radius: horizonKm(TARGET_KM.high) * 1000, color: '#EDE3FF', weight: 1.5, opacity: 0.55, dashArray: '4 6', fill: false, interactive: false }).addTo(g);
+  let prev = [p.lat, p.lon];
+  for (const st of trace.steps) {
+    const cur = [st.q.lat, st.q.lon];
+    const style = st.state === 'cloud' ? { color: '#E07A6E', weight: 5, opacity: 0.95 }
+      : st.state === 'earth' ? { color: '#8A8F8D', weight: 3, opacity: 0.8, dashArray: '2 6' }
+      : st.state === 'unknown' ? { color: '#8A8F8D', weight: 3, opacity: 0.5 }
+      : { color: '#F3C38E', weight: 5, opacity: 0.95 };
+    L.polyline([prev, cur], { ...style, interactive: false, lineCap: 'round' }).addTo(g);
+    prev = cur;
+    if (st.state === 'earth' || st.state === 'above') break;
+  }
+  g.addTo(cm.map);
+  cm.pathLayer = g;
+  // The first time for a tap, frame the point and its path above the card so you can see it.
+  if (cm.framedFor !== cm.point) {
+    cm.framedFor = cm.point;
+    const card = cm.el.querySelector('#cmCard');
+    const end = trace.steps.length ? trace.steps[trace.steps.length - 1].q : p;
+    setTimeout(() => { try { cm?.map.fitBounds([[p.lat, p.lon], [end.lat, end.lon]], { paddingTopLeft: [40, 130], paddingBottomRight: [40, (card?.offsetHeight || 300) + 30], maxZoom: 8 }); } catch {} }, 50);
+  }
+}
+// When the light reaches cloud at `target` above the point, minute by minute around sunrise or sunset.
+function litWindow(p, pts, target, ev) {
+  let from = null, to = null;
+  for (let m = -40; m <= 60; m += 2) {
+    const t = ev.t + m * 60;
+    const sun = sunAt(t, p.lat, p.lon);
+    if (sun.alt > 5 * Math.PI / 180) continue;          // the sun's too high for colour
+    const ok = traceLight(p, pts, target, t).through >= 0.4;
+    if (ok && from == null) from = t;
+    if (ok) to = t;
+  }
+  return from == null ? null : { from, to };
+}
+async function updateLightPath() {
+  const p = cm?.point, t = cm?.times[cm.idx];
+  if (!p || t == null || !window.SunCalc) { drawPath(null); return null; }
+  const ev = nearestLight(p.lat, p.lon, t);
+  if (!ev) { drawPath(null); return null; }
+  const brg = sunAt(ev.t, p.lat, p.lon).az;
+  const key = pathKey(p, brg);
+  const pts = pathPoints(p, brg);
+  if (cm.pathKey !== key || pts.some(q => !cloudPoint(cm.model, q.lat, q.lon))) {
+    cm.pathKey = key;
+    try { await fetchCloudPoints(pts, cm.model); } catch {}
+    if (!cm || cm.point !== p) return null;
+  }
+  // Draw the path for the map's time if it's close to the light, else for 10 minutes after sunset
+  // (or before sunrise), about when the colour peaks.
+  const near = Math.abs(t - ev.t) <= 75 * 60;
+  const tt = near ? t : ev.t + (ev.kind === 'sunset' ? 600 : -600);
+  const trace = traceLight(p, pts, TARGET_KM.high, tt);
+  drawPath(trace);
+  return { ev, brg, tt, near, trace, high: litWindow(p, pts, TARGET_KM.high, ev), mid: litWindow(p, pts, TARGET_KM.mid, ev), unknown: trace.steps.some(x => x.state === 'unknown') };
+}
+function lightPathHtml(lp) {
+  if (!lp) return '';
+  const o = cm.offset, dir = COMPASS_NAME[compass16(lp.brg)] || '';
+  const when = w => (w ? `${fmtTime(w.from, o)} to ${fmtTime(w.to, o)}` : null);
+  const stop = lp.trace.stop;
+  const stopText = !stop ? 'The path is clear, so sunlight should get under the cloud.'
+    : stop.by === 'earth' ? `${lp.ev.kind === 'sunrise' && lp.tt < lp.ev.t ? 'The sun is still too far below the horizon' : 'The sun has dropped too far'}, so the earth's curve blocks the light about ${stop.km} km out.`
+    : `${stop.by === 'low' ? 'Low' : stop.by === 'mid' ? 'Mid' : 'High'} cloud about ${stop.km} km to the ${dir} blocks the light.`;
+  return `<div class="cm-light">
+    <p class="cm-sub">Light path · ${esc(lp.ev.kind)} ${esc(fmtTime(lp.ev.t, o))}, towards the ${esc(dir)}</p>
+    <p><b>High cloud above you</b> ${lp.high ? `should light up from ${esc(when(lp.high))}.` : 'is unlikely to light up.'}<br><b>Mid cloud above you</b> ${lp.mid ? `should light up from ${esc(when(lp.mid))}.` : 'is unlikely to light up.'}</p>
+    <p class="cm-light-now">${lp.near ? `At ${esc(fmtTime(lp.tt, o))}` : `At ${esc(fmtTime(lp.tt, o))}, 10 minutes ${lp.ev.kind === 'sunset' ? 'after sunset' : 'before sunrise'}`}, as drawn on the map. ${esc(stopText)}${lp.unknown ? ' Part of the path is beyond the forecast area.' : ''}</p>
+    <p class="cm-key-row"><span><i class="k-clear"></i>Clear path</span><span><i class="k-cloud"></i>Cloud in the way</span><span><i class="k-ring"></i>High cloud this far out shows on your horizon (${Math.round(horizonKm(TARGET_KM.high))} km)</span></p>
+  </div>`;
+}
+
 /* ---------- tap a point ---------- */
 function pointSeries(lat, lon) {
   const g = cm.grid;
@@ -388,16 +535,28 @@ function verdict(l, m, h) {
 }
 async function showPoint(lat, lon) {
   cm.point = { lat, lon, name: null, spot: null };
+  cm.light = null;
   const near = S().spots.map(sp => ({ sp, d: Math.hypot((sp.lat - lat) * 111, (sp.lon - lon) * 111 * Math.cos(lat * Math.PI / 180)) })).sort((a, b) => a.d - b.d)[0];
   if (near && near.d <= 8) { cm.point.spot = near.sp; cm.point.name = `Near ${near.sp.name}`; }
   refreshCard();
   if (!cm.point.name) { const n = await placeName(lat, lon); if (cm?.point && cm.point.lat === lat) { cm.point.name = n ? `Near ${n}` : 'This spot'; refreshCard(); } }
 }
+let lightSeq = 0;
+function refreshLight() {
+  const seq = ++lightSeq;
+  updateLightPath().then(lp => {
+    if (!cm || seq !== lightSeq) return;
+    cm.light = lp;
+    const box = cm.el.querySelector('#cmLight');
+    if (box) box.innerHTML = lightPathHtml(lp);
+  });
+}
 function refreshCard() {
   const card = cm?.el.querySelector('#cmCard');
   if (!card) return;
   const p = cm.point;
-  if (!p) { card.hidden = true; return; }
+  if (!p) { card.hidden = true; drawPath(null); return; }
+  refreshLight();
   const s = pointSeries(p.lat, p.lon), t = cm.times[cm.idx];
   if (!s || t == null) { card.hidden = true; return; }
   const l = s.at('low', t), m = s.at('mid', t), h = s.at('high', t);
@@ -413,11 +572,12 @@ function refreshCard() {
       <button class="cm-round" data-cm="cardclose" aria-label="Close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     ${bar('high', h)}${bar('mid', m)}${bar('low', l)}
     <p class="cm-verdict">${esc(verdict(l, m, h))}</p>
+    <div id="cmLight">${lightPathHtml(cm.light)}</div>
     <p class="cm-sub">Next 12 hours</p>
     <div class="cm-next" aria-hidden="true">${next}</div>
     <div class="cm-next-t" aria-hidden="true">${labels}</div>
     <div class="row">${p.spot ? `<button class="btn primary" data-cm="spot">Open the spot</button>` : ''}<button class="btn ${p.spot ? '' : 'primary'}" data-cm="here">Forecast here</button></div>`;
-  card.querySelector('[data-cm="cardclose"]').onclick = () => { cm.point = null; card.hidden = true; };
+  card.querySelector('[data-cm="cardclose"]').onclick = () => { cm.point = null; cm.light = null; card.hidden = true; drawPath(null); };
   const sp = card.querySelector('[data-cm="spot"]');
   if (sp) sp.onclick = () => { const id = p.spot.id; closeCloudMap(); openSpotDetail(id); };
   card.querySelector('[data-cm="here"]').onclick = () => openHereAt({ lat: p.lat, lon: p.lon, name: (p.name || '').replace(/^Near /, '') || null });

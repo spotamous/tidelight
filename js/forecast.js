@@ -1,20 +1,20 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=7.9.7';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=7.9.7';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=7.9.7';
-import { update } from './storage.js?v=7.9.7';
-import { unshareFromCrew, syncNow } from './sync.js?v=7.9.7';
-import { coverUrl } from './photos.js?v=7.9.7';
-import { fetchForecasts, fetchKp } from './api.js?v=7.9.7';
-import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=7.9.7';
-import { render } from './app.js?v=7.9.7';
-import { openSpotForm, openSpotDetail } from './spots.js?v=7.9.7';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=7.9.7';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=7.9.7';
-import { untilText } from './field.js?v=7.9.7';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=7.9.7';
-import { PIN_ICON, openHere } from './here.js?v=7.9.7';
-import { openCloudMap, prefetchCloud } from './cloudmap.js?v=7.9.7';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=7.9.8';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=7.9.8';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=7.9.8';
+import { update } from './storage.js?v=7.9.8';
+import { unshareFromCrew, syncNow } from './sync.js?v=7.9.8';
+import { coverUrl } from './photos.js?v=7.9.8';
+import { fetchForecasts, fetchKp } from './api.js?v=7.9.8';
+import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=7.9.8';
+import { render } from './app.js?v=7.9.8';
+import { openSpotForm, openSpotDetail } from './spots.js?v=7.9.8';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=7.9.8';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=7.9.8';
+import { untilText } from './field.js?v=7.9.8';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=7.9.8';
+import { PIN_ICON, openHere } from './here.js?v=7.9.8';
+import { openCloudMap, prefetchCloud } from './cloudmap.js?v=7.9.8';
 
 /* ================= forecast ================= */
 

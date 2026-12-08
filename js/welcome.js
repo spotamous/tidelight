@@ -1,24 +1,29 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=7.9.7';
-import { APP_VERSION } from './version.js?v=7.9.7';
-import { esc, toast, getPosition, uid } from './util.js?v=7.9.7';
-import { openSkyAR } from './skyar.js?v=7.9.7';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.9.7';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.9.7';
-import { searchPlaces, placeName } from './api.js?v=7.9.7';
-import { update } from './storage.js?v=7.9.7';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.9.7';
-import { render, setTab } from './app.js?v=7.9.7';
-import { openAligner, openTideWindows } from './planners.js?v=7.9.7';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.9.7';
-import { PIN_ICON } from './here.js?v=7.9.7';
-import { loadCrew } from './crews.js?v=7.9.7';
+import { openAccuracy } from './accuracy.js?v=7.9.8';
+import { APP_VERSION } from './version.js?v=7.9.8';
+import { esc, toast, getPosition, uid } from './util.js?v=7.9.8';
+import { openSkyAR } from './skyar.js?v=7.9.8';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.9.8';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.9.8';
+import { searchPlaces, placeName } from './api.js?v=7.9.8';
+import { update } from './storage.js?v=7.9.8';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.9.8';
+import { render, setTab } from './app.js?v=7.9.8';
+import { openAligner, openTideWindows } from './planners.js?v=7.9.8';
+import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.9.8';
+import { PIN_ICON } from './here.js?v=7.9.8';
+import { loadCrew } from './crews.js?v=7.9.8';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '7.9.8', date: '9 Dec', title: 'Light path on the cloud map', items: [
+    'Tap a point on the cloud map to see the light path. It\'s the route sunlight takes under the horizon to reach the cloud above you at sunrise or sunset.',
+    'The line runs towards the sun. Gold means the light gets through, red means cloud is in the way. The dashed ring shows how far away high cloud still shows on your horizon, about 340 km.',
+    'The card tells you when high and mid cloud above you should light up, to the minute. If something will stop it, the card says what and how far out, whether it\'s low cloud 200 km west or simply the sun dropping too far.',
+  ] },
   { v: '7.9.7', date: '8 Dec', title: 'A proper link preview', items: [
     'Sharing the Tidelight link in Messages, WhatsApp or Facebook now shows the app icon, a sun setting over the sea, with a short description. Before, it showed a cropped bit of the logo.',
   ] },
