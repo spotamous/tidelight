@@ -429,7 +429,7 @@ function traceLight(p, pts, target, t) {
   const steps = [];
   for (const q of pts) {
     const h = target + q.km * tanA + (q.km * q.km) / (2 * R_EARTH);   // the ray's height above the ground here
-    if (h > 12) { steps.push({ q, h, state: 'above' }); break; }      // above the weather from here on
+    if (h > 12) { steps.push({ q, h, state: 'above' }); continue; }   // above the weather here: nothing to stop it
     if (h <= 0.05) { steps.push({ q, h, state: 'earth' }); if (!stop) stop = { by: 'earth', km: q.km }; through = 0; break; }
     const k = h < LAYER_KM.low[1] ? 'low' : h < LAYER_KM.mid[1] ? 'mid' : 'high';
     const c = cloudOnPath(q, k, t);
@@ -441,33 +441,83 @@ function traceLight(p, pts, target, t) {
   }
   return { sun, through, stop, steps };
 }
+// The sunlight beam (7.9.9): a soft gold fan towards the sun, fading with distance, turning red where
+// cloud blocks the light and ending where the earth's curve does.
+const BEAM_HALF = 7;   // degrees either side of the sun's direction
 function drawPath(trace) {
   cm.pathLayer?.remove();
   if (!trace || !window.L) return;
   const L = window.L, g = L.layerGroup();
-  const p = cm.point;
-  L.circle([p.lat, p.lon], { radius: horizonKm(TARGET_KM.high) * 1000, color: '#EDE3FF', weight: 1.5, opacity: 0.55, dashArray: '4 6', fill: false, interactive: false }).addTo(g);
-  let prev = [p.lat, p.lon];
+  const p = cm.point, brg = trace.brg;
+  const edge = km => [destPoint(p.lat, p.lon, brg - BEAM_HALF, km), destPoint(p.lat, p.lon, brg + BEAM_HALF, km)];
+  let prevKm = 0, end = 0;
   for (const st of trace.steps) {
-    const cur = [st.q.lat, st.q.lon];
-    const style = st.state === 'cloud' ? { color: '#E07A6E', weight: 5, opacity: 0.95 }
-      : st.state === 'earth' ? { color: '#8A8F8D', weight: 3, opacity: 0.8, dashArray: '2 6' }
-      : st.state === 'unknown' ? { color: '#8A8F8D', weight: 3, opacity: 0.5 }
-      : { color: '#F3C38E', weight: 5, opacity: 0.95 };
-    L.polyline([prev, cur], { ...style, interactive: false, lineCap: 'round' }).addTo(g);
-    prev = cur;
-    if (st.state === 'earth' || st.state === 'above') break;
+    if (st.state === 'earth') break;
+    const [a1, b1] = prevKm ? edge(prevKm) : [p, p], [a2, b2] = edge(st.q.km);
+    const fade = 0.5 - 0.42 * (st.q.km / PATH_MAX);
+    const style = st.state === 'cloud' ? { fillColor: '#E07A6E', fillOpacity: 0.55 }
+      : st.state === 'unknown' ? { fillColor: '#8A8F8D', fillOpacity: 0.18 }
+      : { fillColor: '#F3C38E', fillOpacity: Math.max(0.08, fade) };
+    L.polygon([[a1.lat, a1.lon], [a2.lat, a2.lon], [b2.lat, b2.lon], [b1.lat, b1.lon]], { ...style, stroke: false, interactive: false }).addTo(g);
+    prevKm = st.q.km; end = st.q.km;
   }
+  // A thin dashed line down the middle, to where the light runs out.
+  if (end) { const q = destPoint(p.lat, p.lon, brg, end); L.polyline([[p.lat, p.lon], [q.lat, q.lon]], { color: '#F3C38E', weight: 1.5, opacity: 0.9, dashArray: '3 5', interactive: false }).addTo(g); }
   g.addTo(cm.map);
   cm.pathLayer = g;
-  // The first time for a tap, frame the point and its path above the card so you can see it.
+  // The first time for a tap, frame the point and its beam above the card so you can see it.
   if (cm.framedFor !== cm.point) {
     cm.framedFor = cm.point;
     const card = cm.el.querySelector('#cmCard');
-    const end = trace.steps.length ? trace.steps[trace.steps.length - 1].q : p;
-    setTimeout(() => { try { cm?.map.fitBounds([[p.lat, p.lon], [end.lat, end.lon]], { paddingTopLeft: [40, 130], paddingBottomRight: [40, (card?.offsetHeight || 300) + 30], maxZoom: 8 }); } catch {} }, 50);
+    const q = destPoint(p.lat, p.lon, brg, Math.max(end, 150));
+    setTimeout(() => { try { cm?.map.fitBounds([[p.lat, p.lon], [q.lat, q.lon]], { paddingTopLeft: [40, 130], paddingBottomRight: [40, (card?.offsetHeight || 300) + 30], maxZoom: 8 }); } catch {} }, 50);
   }
 }
+
+// The side view (7.9.9): the ray from below the horizon to the cloud above you, with the cloud layers
+// along the way and where the light is stopped. Heights are above the ground beneath the ray.
+function sideView(lp) {
+  const W = 340, H = 168, top = 16, ground = H - 22, maxH = 12;
+  const steps = lp.trace.steps, lastKm = Math.min(PATH_MAX, Math.max(150, ...steps.map(s => s.q.km)));
+  const X = km => W - 30 - (km / lastKm) * (W - 44);                  // you on the right, the sun to the left
+  const Y = h => ground - (Math.max(0, Math.min(maxH, h)) / maxH) * (ground - top);
+  const bands = [];
+  for (const st of steps) {
+    const x1 = X(st.q.km), x0 = X(Math.max(0, st.q.km - PATH_STEP));
+    for (const k of ['low', 'mid', 'high']) {
+      const c = cloudOnPath(st.q, k, lp.tt);
+      if (c == null || c < 0.12) continue;
+      const [lo, hi] = LAYER_KM[k];
+      bands.push(`<rect x="${x1.toFixed(1)}" y="${Y(hi).toFixed(1)}" width="${(x0 - x1 + 0.6).toFixed(1)}" height="${(Y(lo) - Y(hi)).toFixed(1)}" fill="rgb(${LAYERS[k]})" opacity="${(0.15 + 0.7 * c).toFixed(2)}"/>`);
+    }
+  }
+  // The ray, from you outwards, until the earth or the stop.
+  const tanA = Math.tan(lp.trace.sun.alt), Ht = TARGET_KM.high;
+  const ray = [];
+  for (let km = 0; km <= lastKm; km += 5) {
+    const h = Ht + km * tanA + (km * km) / (2 * R_EARTH);
+    ray.push(`${X(km).toFixed(1)},${Y(h).toFixed(1)}`);
+    if (h <= 0 || h > maxH) break;
+  }
+  const stop = lp.trace.stop;
+  const stopDot = stop ? (() => { const h = Ht + stop.km * tanA + (stop.km * stop.km) / (2 * R_EARTH); return `<circle cx="${X(stop.km).toFixed(1)}" cy="${Y(h).toFixed(1)}" r="5" fill="#E07A6E" stroke="#0E1214" stroke-width="1.5"/>`; })() : '';
+  const ticks = [100, 200, 300, 400, 500].filter(km => km < lastKm).map(km => `<line x1="${X(km)}" x2="${X(km)}" y1="${ground}" y2="${ground + 4}" stroke="#5A6266"/><text x="${X(km)}" y="${ground + 15}" text-anchor="middle">${km}</text>`).join('');
+  const dir = COMPASS_NAME[compass16(lp.brg)] || '';
+  const label = `Side view towards the ${dir}: the sunlight's path to high cloud above you${stop ? stop.by === 'earth' ? ', cut off by the curve of the earth' : `, blocked by ${stop.by} cloud about ${stop.km} km out` : ', clear all the way'}.`;
+  return `<svg class="cm-side" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
+    <defs><linearGradient id="cmSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121820"/><stop offset="1" stop-color="#2A3542"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" rx="12" fill="url(#cmSky)"/>
+    ${bands.join('')}
+    <rect x="0" y="${ground}" width="${W}" height="${H - ground}" fill="#1B2023"/>
+    <g class="cm-side-t">${ticks}<text x="8" y="12">TOWARDS THE SUN · ${esc(dir.toUpperCase())}</text><text x="${W - 6}" y="${ground + 15}" text-anchor="end">km</text></g>
+    <polyline points="${ray.join(' ')}" fill="none" stroke="#F3C38E" stroke-width="2.5" stroke-dasharray="5 4"/>
+    ${stopDot}
+    <circle cx="${X(0)}" cy="${Y(Ht)}" r="4" fill="#EDE3FF"/>
+    <line x1="${X(0)}" x2="${X(0)}" y1="${Y(Ht) + 5}" y2="${ground}" stroke="#ECE8E1" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/>
+    <text class="cm-side-you" x="${X(0) + 6}" y="${ground - 4}">you</text>
+  </svg>`;
+}
+
 // When the light reaches cloud at `target` above the point, minute by minute around sunrise or sunset.
 function litWindow(p, pts, target, ev) {
   let from = null, to = null;
@@ -499,8 +549,9 @@ async function updateLightPath() {
   const near = Math.abs(t - ev.t) <= 75 * 60;
   const tt = near ? t : ev.t + (ev.kind === 'sunset' ? 600 : -600);
   const trace = traceLight(p, pts, TARGET_KM.high, tt);
+  trace.brg = brg;
   drawPath(trace);
-  return { ev, brg, tt, near, trace, high: litWindow(p, pts, TARGET_KM.high, ev), mid: litWindow(p, pts, TARGET_KM.mid, ev), unknown: trace.steps.some(x => x.state === 'unknown') };
+  return { ev, brg, tt, near, trace, pts, high: litWindow(p, pts, TARGET_KM.high, ev), mid: litWindow(p, pts, TARGET_KM.mid, ev), unknown: trace.steps.some(x => x.state === 'unknown') };
 }
 function lightPathHtml(lp) {
   if (!lp) return '';
@@ -513,8 +564,9 @@ function lightPathHtml(lp) {
   return `<div class="cm-light">
     <p class="cm-sub">Light path · ${esc(lp.ev.kind)} ${esc(fmtTime(lp.ev.t, o))}, towards the ${esc(dir)}</p>
     <p><b>High cloud above you</b> ${lp.high ? `should light up from ${esc(when(lp.high))}.` : 'is unlikely to light up.'}<br><b>Mid cloud above you</b> ${lp.mid ? `should light up from ${esc(when(lp.mid))}.` : 'is unlikely to light up.'}</p>
-    <p class="cm-light-now">${lp.near ? `At ${esc(fmtTime(lp.tt, o))}` : `At ${esc(fmtTime(lp.tt, o))}, 10 minutes ${lp.ev.kind === 'sunset' ? 'after sunset' : 'before sunrise'}`}, as drawn on the map. ${esc(stopText)}${lp.unknown ? ' Part of the path is beyond the forecast area.' : ''}</p>
-    <p class="cm-key-row"><span><i class="k-clear"></i>Clear path</span><span><i class="k-cloud"></i>Cloud in the way</span><span><i class="k-ring"></i>High cloud this far out shows on your horizon (${Math.round(horizonKm(TARGET_KM.high))} km)</span></p>
+    ${sideView(lp)}
+    <p class="cm-light-now">${lp.near ? `At ${esc(fmtTime(lp.tt, o))}` : `At ${esc(fmtTime(lp.tt, o))}, 10 minutes ${lp.ev.kind === 'sunset' ? 'after sunset' : 'before sunrise'}`}. ${esc(stopText)}${lp.unknown ? ' Part of the path is beyond the forecast area.' : ''}</p>
+    <p class="cm-key-row"><span><i class="k-clear"></i>Sunlight gets through</span><span><i class="k-cloud"></i>Cloud in the way</span><span><i class="k-dot"></i>Where it stops</span></p>
   </div>`;
 }
 

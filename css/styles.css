@@ -2444,3 +2444,8 @@ html[data-tabdir="back"] #view.view-in { animation-name: view-in-l; }
 .cm-key-row .k-clear { background: #F3C38E; }
 .cm-key-row .k-cloud { background: #E07A6E; }
 .cm-key-row .k-ring { height: 0; border-top: 2px dashed #EDE3FF; border-radius: 0; }
+.cm-side { display: block; width: 100%; height: auto; margin: 4px 0 10px; border-radius: 12px; }
+.cm-side-t text { fill: #A3A6A4; font: 500 9.5px var(--mono); letter-spacing: .06em; }
+.cm-side-t line { stroke-width: 1; }
+.cm-side-you { fill: #ECE8E1; font: 600 10.5px var(--sans); }
+.cm-key-row .k-dot { width: 9px; height: 9px; border-radius: 5px; background: #E07A6E; }

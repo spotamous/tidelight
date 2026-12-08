@@ -19,9 +19,11 @@ import { loadCrew } from './crews.js?v=7.9.9';
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
-  { v: '7.9.9', date: '9 Dec', title: 'Cloud map, quicker again', items: [
+  { v: '7.9.9', date: '9 Dec', title: 'Cloud map: quicker, with a sunlight beam', items: [
     'The cloud map asks for cloud in smaller pieces, four at a time, and downloads a quarter less. Each part of the map arrives sooner.',
     'It now loads ahead for the session you\'re looking at as well as home, so the map is ready wherever it opens.',
+    'The light path is now a soft beam of sunlight fanning towards the sun. It\'s gold where the light gets through and red where cloud blocks it.',
+    'The card now has a side view of the light\'s path. It shows the ray dipping under the horizon to reach the cloud above you, the low, mid and high cloud along the way, and a red dot where the light gets stopped.',
   ] },
   { v: '7.9.8', date: '9 Dec', title: 'Light path on the cloud map', items: [
     'Tap a point on the cloud map to see the light path. It\'s the route sunlight takes under the horizon to reach the cloud above you at sunrise or sunset.',
