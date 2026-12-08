@@ -1,6 +1,6 @@
 // Free, keyless data from Open-Meteo (https://open-meteo.com). Personal / non-commercial use.
-import { nearestIndex, tideInfo } from './scoring.js?v=7.9.8';
-import { huntsOf, DAY_HUNTS } from './hunts.js?v=7.9.8';
+import { nearestIndex, tideInfo } from './scoring.js?v=7.9.9';
+import { huntsOf, DAY_HUNTS } from './hunts.js?v=7.9.9';
 
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 const MARINE = 'https://marine-api.open-meteo.com/v1/marine';
@@ -684,18 +684,21 @@ export async function fetchCloudPoints(points, model = 'best_match', { onBatch =
   // Small batches, two at a time, with retries: the weather service limits how many places a minute it
   // will answer for, and a refused batch would otherwise leave holes in the map.
   const need = points.filter(p => !cloudPoint(model, p.lat, p.lon));
-  const batches = chunks(need, 80);
+  const batches = chunks(need, 50);   // smaller batches, four at a time: each answer comes back sooner (7.9.9)
   let i = 0, failed = 0, lastErr = null;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const one = async b => {
-    const q = { ...coords(b.map(p => ({ lat: p.lat.toFixed(2), lon: p.lon.toFixed(2) }))), hourly: 'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high', timeformat: 'unixtime', forecast_days: 4 };
+    const q = { ...coords(b.map(p => ({ lat: p.lat.toFixed(2), lon: p.lon.toFixed(2) }))), hourly: 'cloud_cover_low,cloud_cover_mid,cloud_cover_high', timeformat: 'unixtime', forecast_days: 4 };
     if (model !== 'best_match') q.models = model;
     for (let attempt = 0; ; attempt++) {
       try {
         const a = asList(await getJSON(`${FORECAST}?${qs(q)}`, 20000), b.length);
         a.forEach((x, k) => {
           const H = x.hourly || {}, f = n => H[n] || H[`${n}_${model}`] || [];
-          cloudPts.set(`${model}|${b[k].lat.toFixed(2)}|${b[k].lon.toFixed(2)}`, { at: Date.now(), v: { time: H.time || [], low: f('cloud_cover_low'), mid: f('cloud_cover_mid'), high: f('cloud_cover_high'), total: f('cloud_cover') } });
+          const low = f('cloud_cover_low'), mid = f('cloud_cover_mid'), high = f('cloud_cover_high');
+          // Total cloud worked out from the three layers (as if they overlap at random), saving a quarter of the download.
+          const total = low.map((l, i) => (l == null && mid[i] == null && high[i] == null ? null : Math.round(100 * (1 - (1 - (l ?? 0) / 100) * (1 - (mid[i] ?? 0) / 100) * (1 - (high[i] ?? 0) / 100)))));
+          cloudPts.set(`${model}|${b[k].lat.toFixed(2)}|${b[k].lon.toFixed(2)}`, { at: Date.now(), v: { time: H.time || [], low, mid, high, total } });
         });
         saveCloudCache();
         onBatch?.();
@@ -708,7 +711,7 @@ export async function fetchCloudPoints(points, model = 'best_match', { onBatch =
     }
   };
   const run = async () => { while (i < batches.length) { const b = batches[i++]; try { await one(b); } catch (e) { failed++; if (/connection/i.test(e.message)) throw e; } } };
-  await Promise.all([run(), run()]);
+  await Promise.all([run(), run(), run(), run()]);
   if (failed && failed === batches.length) throw new Error(/429|limit/i.test(lastErr?.message || '') ? 'The weather service is busy. Trying again shortly.' : "The weather service didn't answer for this area. Trying again shortly.");
   return failed;
 }

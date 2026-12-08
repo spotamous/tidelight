@@ -1,12 +1,12 @@
 // Tidelight: cloud map (7.9). Low, mid and high cloud painted over a zoomable map, hour by hour for
 // four days. Cloud is read for a grid of points across whatever's on screen, blended smoothly between
 // neighbouring points, with a hard cut-off under 15% so cloud banks keep clear edges (no blur).
-import { esc, fmtTime, fmtDay, clamp } from './util.js?v=7.9.8';
-import { S } from './core.js?v=7.9.8';
-import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=7.9.8';
-import { openHereAt } from './here.js?v=7.9.8';
-import { openSpotDetail } from './spots.js?v=7.9.8';
-import { compass16, COMPASS_NAME } from './seas.js?v=7.9.8';
+import { esc, fmtTime, fmtDay, clamp } from './util.js?v=7.9.9';
+import { S } from './core.js?v=7.9.9';
+import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=7.9.9';
+import { openHereAt } from './here.js?v=7.9.9';
+import { openSpotDetail } from './spots.js?v=7.9.9';
+import { compass16, COMPASS_NAME } from './seas.js?v=7.9.9';
 
 const LAYERS = { low: [94, 143, 168], mid: [217, 160, 102], high: [237, 227, 255], total: [214, 220, 226] };
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total' };
@@ -27,7 +27,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=7.9.8').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=7.9.9').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };
@@ -185,21 +185,27 @@ async function load() {
 
 // Load the cloud around home in the background while the Forecast page is open, so the map is ready
 // when it's opened. At most every 45 minutes, and not on a data saver.
-let lastPrefetch = 0;
-export function prefetchCloud() {
-  if (cm || Date.now() - lastPrefetch < 45 * 60e3 || navigator.connection?.saveData || !navigator.onLine) return;
-  lastPrefetch = Date.now();
-  const st = S(), c = st.settings.home || st.spots[0];
-  if (!c) return;
+const lastPrefetch = new Map();
+export function prefetchCloud(centres = []) {
+  if (cm || navigator.connection?.saveData || !navigator.onLine) return;
+  const st = S();
+  // Where the map will open: the session you're looking at, and home. At most every 45 minutes each.
+  const list = [...centres, st.settings.home || st.spots[0]].filter(c => c && c.lat != null)
+    .filter((c, i, a) => a.findIndex(d => Math.abs(d.lat - c.lat) < 0.3 && Math.abs(d.lon - c.lon) < 0.3) === i)
+    .filter(c => Date.now() - (lastPrefetch.get(`${c.lat.toFixed(1)},${c.lon.toFixed(1)}`) || 0) > 45 * 60e3);
+  if (!list.length) return;
   const model = pref('model', 'best_match'), z = 7, W = 256 * 2 ** z;
   const w = window.innerWidth || 390, h = window.innerHeight || 800;
-  const x = (c.lon + 180) / 360 * W, y = (0.5 - mercY(c.lat) / (2 * Math.PI)) * W;
   const lonAt = px => px / W * 360 - 180, latAt = py => latOfY((0.5 - py / W) * 2 * Math.PI);
-  const g = gridForBounds({ s: latAt(y + h / 2), n: latAt(y - h / 2), w: lonAt(x - w / 2), e: lonAt(x + w / 2) }, model);
   const run = async () => {
-    try { await fetchCloudPoints(ptsOf(coarseOf(g, model)), model); await fetchCloudPoints(ptsOf(g), model); } catch {}
+    for (const c of list) {
+      lastPrefetch.set(`${c.lat.toFixed(1)},${c.lon.toFixed(1)}`, Date.now());
+      const x = (c.lon + 180) / 360 * W, y = (0.5 - mercY(c.lat) / (2 * Math.PI)) * W;
+      const g = gridForBounds({ s: latAt(y + h / 2), n: latAt(y - h / 2), w: lonAt(x - w / 2), e: lonAt(x + w / 2) }, model);
+      try { await fetchCloudPoints(ptsOf(g), model); } catch {}
+    }
   };
-  (window.requestIdleCallback || (f => setTimeout(f, 2500)))(() => run());
+  (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => run(), { timeout: 3000 });
 }
 
 /* ---------- time ---------- */
