@@ -1,25 +1,26 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=8.6.1';
-import { APP_VERSION } from './version.js?v=8.6.1';
-import { esc, toast, getPosition, uid } from './util.js?v=8.6.1';
-import { openSkyAR } from './skyar.js?v=8.6.1';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.6.1';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.6.1';
-import { searchPlaces, placeName } from './api.js?v=8.6.1';
-import { update } from './storage.js?v=8.6.1';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.6.1';
-import { render, setTab } from './app.js?v=8.6.1';
-import { openAligner, openTideWindows } from './planners.js?v=8.6.1';
-import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.6.1';
-import { loadBandArt, drawBand } from './band.js?v=8.6.1';
-import { PIN_ICON } from './here.js?v=8.6.1';
-import { loadCrew } from './crews.js?v=8.6.1';
+import { openAccuracy } from './accuracy.js?v=8.6.2';
+import { APP_VERSION } from './version.js?v=8.6.2';
+import { esc, toast, getPosition, uid } from './util.js?v=8.6.2';
+import { openSkyAR } from './skyar.js?v=8.6.2';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.6.2';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.6.2';
+import { searchPlaces, placeName } from './api.js?v=8.6.2';
+import { update } from './storage.js?v=8.6.2';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.6.2';
+import { render, setTab } from './app.js?v=8.6.2';
+import { openAligner, openTideWindows } from './planners.js?v=8.6.2';
+import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.6.2';
+import { loadBandArt, drawBand } from './band.js?v=8.6.2';
+import { PIN_ICON } from './here.js?v=8.6.2';
+import { loadCrew } from './crews.js?v=8.6.2';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.6.2', date: '9 Dec', title: 'Light path, one tap away', items: ['The cloud map has a Light path button. It shows the side view of the sun, the cloud and you, starting from home.', 'Tap anywhere on the map to see the light path from there instead.'] },
   { v: '8.6.1', date: '9 Dec', title: 'Tidier hourly list', items: ['In Right now\'s hourly list, the rain amount now sits under the rain chance. It no longer runs into the wind.'] },
   { v: '8.6', date: '9 Dec', title: 'Spots, redone', items: ['Each spot is now a glass card with its own photo, its name and its next seven days.', 'Go days glow bright amber and maybe days are a deeper bronze. A dashed red edge still means the weather models disagree.', 'Today is underlined in amber in the row of days above the cards.', 'On Forecast, the Key under the week now shows the new 3D weather icons, and what the amber squares mean.'] },
   { v: '8.5', date: '9 Dec', title: 'A new briefing, Right now and share cards', items: ['The briefing has the new look. The spot\'s photo is bigger, and the score sits beside the name.', 'The plan is a glass card with a line of dots. The best moment glows amber so it\'s easy to find.', 'Compass, Sky view and Light dial are now three big buttons under On location.', 'Every sheet now has the glowing glass edge and the stormy sky behind it.', 'Right now opens with a big read of the conditions where you are, with 3D weather icons through the hourly forecast.', 'The welcome tour shows the real light band and cloud map.', 'Share cards have a new look to match: your photo in glowing glass, over the stormy sky.'] },

@@ -1,15 +1,15 @@
 // Tidelight: cloud map (7.9, redrawn for 8.0). Cloud over a zoomable map, hour by hour for four days.
 // Cloud is read for a grid of points across whatever's on screen and blended smoothly between them; 8.0
 // draws it from real cloud artwork seen from above (cloudsat.js), with rain as radar-style cells.
-import { esc, fmtTime, fmtDay, clamp } from './util.js?v=8.6.1';
-import { S } from './core.js?v=8.6.1';
-import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.6.1';
-import { openHereAt } from './here.js?v=8.6.1';
-import { openSpotDetail } from './spots.js?v=8.6.1';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.6.1';
-import { drawLightScene } from './lightscene.js?v=8.6.1';
-import { loadCloudArt, loadCloudTex, paintCloudsArt, paintRain } from './cloudsat.js?v=8.6.1';
-import { STORM_POINTS } from './storms.js?v=8.6.1';
+import { esc, fmtTime, fmtDay, clamp } from './util.js?v=8.6.2';
+import { S } from './core.js?v=8.6.2';
+import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.6.2';
+import { openHereAt } from './here.js?v=8.6.2';
+import { openSpotDetail } from './spots.js?v=8.6.2';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.6.2';
+import { drawLightScene } from './lightscene.js?v=8.6.2';
+import { loadCloudArt, loadCloudTex, paintCloudsArt, paintRain } from './cloudsat.js?v=8.6.2';
+import { STORM_POINTS } from './storms.js?v=8.6.2';
 
 const LAYERS = { low: [79, 209, 165], mid: [167, 139, 250], high: [96, 165, 250], total: [214, 220, 226] };   // the card's dots and bars
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total' };
@@ -30,7 +30,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=8.6.1').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=8.6.2').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };
@@ -51,6 +51,7 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
     </div>
     <p class="cm-status" aria-live="polite" hidden></p>
     <div class="cm-panel">
+      <button class="cm-lp" data-cm="light" aria-label="Show the light path: a side view of the sun, the cloud and you"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18h18"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M12 9V7M6.5 11.5 5 10M17.5 11.5 19 10"/><path d="M2.5 13.5c4-3.5 8-5 12.5-5" stroke-dasharray="1.6 2.4"/></svg><span>Light path</span></button>
       <div class="cm-time">
         <div><b class="cm-clock num" id="cmClock">–</b><small id="cmDay"></small></div>
         <div class="cm-steps">
@@ -141,6 +142,17 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
   map.on('zoomstart', () => { canvas.style.opacity = rainCanvas.style.opacity = '0'; });
   map.on('moveend', () => { canvas.style.transform = rainCanvas.style.transform = ''; canvas.style.opacity = rainCanvas.style.opacity = ''; cm.anchor = null; load(); });
   map.on('click', e => showPoint(e.latlng.lat, e.latlng.lng));
+  // The light path, without having to know you can tap the map: start from home, or the middle of the map.
+  el.querySelector('[data-cm="light"]').onclick = () => {
+    const h = S().settings.home, size = map.getSize();
+    const hp = h ? map.latLngToContainerPoint([h.lat, h.lon]) : null;
+    const onScreen = hp && hp.x >= 0 && hp.y >= 0 && hp.x <= size.x && hp.y <= size.y;
+    const at = onScreen ? { lat: h.lat, lng: h.lon } : map.getCenter();
+    showPoint(at.lat, at.lng);
+    try { localStorage.setItem('tidelight:lpSeen', '1'); } catch {}
+    el.querySelector('.cm-lp')?.classList.remove('new');
+  };
+  try { if (!localStorage.getItem('tidelight:lpSeen')) el.querySelector('.cm-lp').classList.add('new'); } catch {}
   window.addEventListener('resize', onResize);
   el.querySelector('[data-cm="close"]').focus();
   load();
@@ -682,6 +694,7 @@ function refreshCard() {
       <span class="cm-total" title="Total cloud"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 9.5a3.75 3.75 0 0 1 .25 7.5H7z"/></svg><b class="num">${s.at('total', t) ?? '–'}%</b><span class="sr-only">total cloud</span></span>
       <button class="cm-round" data-cm="cardclose" aria-label="Close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="cmLight">${lightPathHtml(cm.light)}</div>
+    <p class="cm-tap-hint">Tap anywhere on the map to see the light path from there.</p>
     <p class="cm-sub">Next 12 hours</p>
     <div class="cm-next" aria-hidden="true">${next}</div>
     <div class="cm-next-t" aria-hidden="true">${labels}</div>

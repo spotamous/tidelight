@@ -428,3 +428,15 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 .hr-rain:has(em) i { top: 1px; transform: none; }
 .hr-rain em { font-size: .7rem; line-height: 1; color: #8FB6F0; white-space: nowrap; }
 .hr-wind { min-width: 0; white-space: nowrap; }
+
+/* ---- Cloud map: the Light path button, floating above the time panel ---- */
+.cm-lp { position: absolute; right: 14px; top: -62px; display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 20px 0 16px; border-radius: 999px; font: 600 .98rem var(--sans); color: #2A1606; cursor: pointer;
+  background: var(--lg-amber-fill, linear-gradient(180deg, #FFD3A0, #F0A25A 60%, #DB8840)); border: 0;
+  box-shadow: var(--lg-amber-shadow, 0 0 24px rgba(240, 150, 70, .45)); transition: transform .12s ease; }
+.cm-lp:active { transform: scale(.96); }
+.cm-lp.new::after { content: ''; position: absolute; inset: -5px; border-radius: inherit; border: 2px solid rgba(255, 200, 140, .8); animation: lp-ping 1.8s ease-out infinite; pointer-events: none; }
+@keyframes lp-ping { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .cm-lp.new::after { animation: none; opacity: .6; } }
+:root[data-motion="reduced"] .cm-lp.new::after { animation: none; opacity: .6; }
+.cm:has(#cmCard:not([hidden])) .cm-lp { display: none; }
+.cm-tap-hint { margin: 6px 0 0; font-size: .8rem; color: #A9B0BF; }
