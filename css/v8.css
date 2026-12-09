@@ -440,3 +440,29 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 :root[data-motion="reduced"] .cm-lp.new::after { animation: none; opacity: .6; }
 .cm:has(#cmCard:not([hidden])) .cm-lp { display: none; }
 .cm-tap-hint { margin: 6px 0 0; font-size: .8rem; color: #A9B0BF; }
+
+/* =================== 8.6.3: Reading the band, in the new look =================== */
+.band-help[open] .bk { display: grid; gap: 12px; margin-top: 4px; padding: 16px; border-radius: 22px; }
+:root[data-theme="dark"] .band-help[open] .bk { background: var(--lg-fill) padding-box, var(--lg-rim) border-box; border: 1px solid transparent; box-shadow: var(--lg-shadow); }
+.bk-h { margin: 2px 0 -2px; font: 600 .72rem/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #C9CED8; }
+.bk-skies { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.bk-skies > span { display: grid; gap: 6px; font: 500 .78rem/1.2 var(--sans); color: #E6E1D9; text-align: center; }
+.bk-sw { display: block; height: 40px; border-radius: 12px; background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 4px 10px rgba(0, 0, 0, .35); }
+.bk-rows { display: grid; gap: 10px; }
+.bk-rows > span { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; align-items: center; }
+.bk-rows > span > span { display: grid; gap: 2px; font: 400 .84rem/1.35 var(--sans); color: #C9CED8; }
+.bk-rows b { font: 600 .9rem/1.2 var(--sans); color: #F2EEE8; }
+.bk-rows .bk-sw { width: 74px; height: 44px; }
+.bk-cloud { background: url('../img/v8/cloud-low.webp?v=1') 0 50% / 600% 100% no-repeat, url('../img/v8/sky-midday.jpg?v=1') center / cover; }
+.bk-rain { background: repeating-linear-gradient(103deg, rgba(205, 222, 255, 0) 0 7px, rgba(205, 222, 255, .55) 7px 8px), linear-gradient(rgba(26, 34, 52, .55), rgba(26, 34, 52, .55)), url('../img/v8/sky-midday.jpg?v=1') center / cover; background-size: 18px 22px, auto, cover; animation: bk-rain .6s linear infinite; }
+@keyframes bk-rain { to { background-position: -5px 22px, 0 0, center; } }
+.bk-sun { background: radial-gradient(circle at 50% 78%, #FFF3D6 0 5px, rgba(255, 190, 110, .85) 6px, rgba(255, 150, 70, .25) 18px, rgba(255, 150, 70, 0) 30px), url('../img/v8/sky-sunset.jpg?v=1') center / cover; }
+@media (prefers-reduced-motion: reduce) { .bk-rain { animation: none; } }
+:root[data-motion="reduced"] .bk-rain { animation: none; }
+.bk-orbs { display: flex; align-items: center; justify-content: center; gap: 3px; width: 74px; }
+.band-mark.bk-orb { position: relative; top: auto; left: auto; transform: none; width: 24px; height: 24px; font-size: .78rem; display: grid; place-items: center; flex: none; }
+.bk-more { position: relative; display: grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 99px; font: 600 .78rem var(--sans); }
+.bk-now { display: block; width: 2px; height: 34px; border-radius: 1px; background: #F2EEE8; box-shadow: 0 0 8px rgba(255, 255, 255, .7); position: relative; }
+.bk-now::before { content: ''; position: absolute; top: -4px; left: -4px; width: 10px; height: 10px; border-radius: 50%; background: #F2EEE8; box-shadow: 0 0 0 3px rgba(242, 238, 232, .25); }
+.bk-span { display: block; width: 64px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(255, 200, 120, 0), #FFC98F, rgba(255, 200, 120, 0)); box-shadow: 0 0 10px rgba(255, 180, 100, .8); }
+.bk-foot { margin: 0; font: 400 .84rem/1.45 var(--sans); color: #A9B0BF; }

@@ -1,10 +1,10 @@
 // Tidelight: storms on screen (7.8): the Storms view on the Forecast page, the banner that points to it,
 // and an area's full breakdown. The maths is in storms.js.
-import { esc, fmtTime, fmtDay } from './util.js?v=8.6.2';
-import { S, openSheet, ui } from './core.js?v=8.6.2';
-import { stormOutlook, bestArea, nearVictoria, STORM_DEFAULT_MIN, STORM_MODELS } from './storms.js?v=8.6.2';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.6.2';
-import { openNow } from './field.js?v=8.6.2';
+import { esc, fmtTime, fmtDay } from './util.js?v=8.6.3';
+import { S, openSheet, ui } from './core.js?v=8.6.3';
+import { stormOutlook, bestArea, nearVictoria, STORM_DEFAULT_MIN, STORM_MODELS } from './storms.js?v=8.6.3';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.6.3';
+import { openNow } from './field.js?v=8.6.3';
 
 export const BOLT_MARK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg>';
 const BOLT_ICON = BOLT_MARK.replace('width="14" height="14"', 'width="22" height="22"');

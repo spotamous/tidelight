@@ -1,21 +1,21 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.6.2';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.6.2';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.6.2';
-import { update } from './storage.js?v=8.6.2';
-import { unshareFromCrew, syncNow } from './sync.js?v=8.6.2';
-import { coverUrl } from './photos.js?v=8.6.2';
-import { fetchForecasts, fetchKp } from './api.js?v=8.6.2';
-import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.6.2';
-import { render } from './app.js?v=8.6.2';
-import { openSpotForm, openSpotDetail } from './spots.js?v=8.6.2';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.6.2';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.6.2';
-import { untilText } from './field.js?v=8.6.2';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=8.6.2';
-import { PIN_ICON, openHere } from './here.js?v=8.6.2';
-import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.6.2';
-import { loadBandArt, drawBand } from './band.js?v=8.6.2';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.6.3';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.6.3';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.6.3';
+import { update } from './storage.js?v=8.6.3';
+import { unshareFromCrew, syncNow } from './sync.js?v=8.6.3';
+import { coverUrl } from './photos.js?v=8.6.3';
+import { fetchForecasts, fetchKp } from './api.js?v=8.6.3';
+import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.6.3';
+import { render } from './app.js?v=8.6.3';
+import { openSpotForm, openSpotDetail } from './spots.js?v=8.6.3';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.6.3';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.6.3';
+import { untilText } from './field.js?v=8.6.3';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=8.6.3';
+import { PIN_ICON, openHere } from './here.js?v=8.6.3';
+import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.6.3';
+import { loadBandArt, drawBand } from './band.js?v=8.6.3';
 
 /* ================= forecast ================= */
 
@@ -542,11 +542,13 @@ const TYPE_MARK = {
 const typeMark = type => `<svg class="wk-t" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TYPE_MARK[type] || ''}</svg>`;
 // The quick row under the day's title: Right here, Cloud map, and Storms / Big seas where they apply.
 const CLOUDMAP_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M8.5 13.5a2.8 2.8 0 0 1 5.3-1.3 2.3 2.3 0 1 1 .9 4.3H9.3a1.6 1.6 0 0 1-.8-3z"/></svg>';
+const SKYVIEW_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
 function quickRow() {
   const big = s => s.replace(/width="1[45]" height="1[45]"/, 'width="20" height="20"');
   const items = [
     `<button class="qk" id="hereBtn" aria-label="Right here: forecast where you are, without saving a spot">${big(PIN_ICON)}<span>Right here</span></button>`,
     `<button class="qk" id="cloudBtn">${CLOUDMAP_ICON}<span>Cloud map</span></button>`,
+    `<button class="qk" id="skyViewBtn">${SKYVIEW_ICON}<span>Sky view</span></button>`,
     ...(showStorms() ? [`<button class="qk" data-weektype="storms">${big(BOLT_MARK)}<span>Storms</span></button>`] : []),
     ...(anySeas() ? [`<button class="qk" data-weektype="seas">${big(WAVE_MARK).replace('class="wk-t" ', '')}<span>Big seas</span></button>`] : []),
   ];
@@ -1109,10 +1111,25 @@ export async function renderForecast(v) {
       ${new Set(dayEvs.map(e => e.offset)).size > 1 ? `<p class="small muted band-tz">Your spots span time zones: every time is local to its spot, and the band shows ${esc(place.name || 'the chosen spot')}'s day.</p>` : ''}
       <details class="band-help">
         <summary>Reading the band</summary>
-        <div class="band-key">
-          <span><i style="background:${BAND.blue}"></i>Blue hour</span><span><i style="background:${BAND.golden}"></i>Golden hour</span><span><i style="background:${BAND.day}"></i>Daylight</span><span><i style="background:${BAND.night}"></i>Dark</span>${skyDay.cloud ? '<span><b class="key-icon sky-key-cloud" aria-hidden="true"></b>Cloud</span>' : ''}${skyDay.rain ? '<span><b class="key-icon sky-key-rain" aria-hidden="true"></b>Rain likely</span>' : ''}${spanTimes ? `<span><b class="key-span" aria-hidden="true"></b>Good light, ${spanTimes}</span>` : ''}
+        <div class="bk">
+          <p class="bk-h">The sky</p>
+          <div class="bk-skies">
+            ${[['night', 'Dark'], ['bluehour', 'Blue hour'], ['golden', 'Golden hour'], ['midday', 'Daylight']].map(([k, l]) => `<span><i class="bk-sw" style="background-image:url('img/v8/sky-${k}.jpg?v=1')"></i>${l}</span>`).join('')}
+          </div>
+          <div class="bk-rows">
+            <span><i class="bk-sw bk-cloud"></i><span><b>Cloud</b>Drawn at the hours it's forecast. It floats, it doesn't drift.</span></span>
+            <span><i class="bk-sw bk-rain"></i><span><b>Rain</b>A greyer sky, with rain falling through the wet hours.</span></span>
+            <span><i class="bk-sw bk-sun"></i><span><b>Sun and moon</b>They glow as they rise and set.</span></span>
+          </div>
+          <p class="bk-h">On the band</p>
+          <div class="bk-rows">
+            <span><i class="bk-orbs"><b class="band-mark hi bk-orb num">82</b><b class="band-mark mid bk-orb num">56</b><b class="band-mark bk-orb num">22</b></i><span><b>Best spot for each session</b>Amber glass is a go, 75 or more. Bronze is a maybe. Dark glass is a skip.</span></span>
+            <span><i class="bk-orbs"><b class="band-more bk-more">+2</b></i><span><b>More spots</b>Two more spots are scored for that session, further down.</span></span>
+            <span><i class="bk-orbs"><b class="bk-now"></b></i><span><b>Now</b>Where you are in the day.</span></span>
+            ${spanTimes ? `<span><i class="bk-orbs"><b class="bk-span"></b></i><span><b>Good light, ${spanTimes}</b>The glowing line under the band.</span></span>` : ''}
+          </div>
+          <p class="bk-foot">The band runs 3am to 3am.${sel ? ` Cloud and rain are drawn for ${esc(sel.spot.name)}.` : ''} Drag along it to see any hour.</p>
         </div>
-        <p>The band is the day's real light, 3am to 3am. Each circle is the best spot for that session, with its score; +2 means two more spots are scored for it below.${sel ? ` Cloud and rain are drawn for ${esc(sel.spot.name)}.` : ''} Drag along the band to see any hour.</p>
       </details>
     </figure>
     ${nextHoursHtml(placeData, band.marks, viewOff, ui.homeDay, sel)}
@@ -1169,6 +1186,9 @@ export async function renderForecast(v) {
   $('#hereBtn', v).onclick = () => openHere();
   prefetchCloud(sel?.spot ? [sel.spot] : []);   // get the cloud ready in the background: this session's spot and home
   $('#cloudBtn', v).onclick = () => openCloudMap({ t: sel?.t ?? null, lat: sel?.spot?.lat ?? null, lon: sel?.spot?.lon ?? null });
+  // Sky view: for the chosen session's spot and time, or right here, right now.
+  const svb = $('#skyViewBtn', v);
+  if (svb) svb.onclick = () => import('./skyar.js?v=8.6.3').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
   const re = $('#retryEmpty', v); if (re) re.onclick = () => refreshForecasts(re);
 }
 // Redraw the Forecast after a day or session change. Where View Transitions exist, the call slides
