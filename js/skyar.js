@@ -97,6 +97,30 @@ const MW_SPOTS = [
   { n: 'North America Nebula', g: [85.5, -1], kind: 'neb' },
   { n: 'Andromeda Galaxy', q: [10.68, 41.27], kind: 'gal' },
   { n: 'Galactic anticentre', g: [180, 0], kind: 'faint' },
+  // More night sky targets: nebulae, clusters, bright stars and the pole, for planning a frame
+  { n: 'Trifid Nebula', q: [270.6, -23.03], kind: 'neb' },
+  { n: 'Eagle Nebula', q: [274.7, -13.8], kind: 'neb' },
+  { n: 'Omega Centauri', q: [201.7, -47.48], kind: 'cluster' },
+  { n: '47 Tucanae', q: [6.02, -72.08], kind: 'cluster' },
+  { n: 'Jewel Box', q: [193.4, -60.37], kind: 'cluster' },
+  { n: 'Tarantula Nebula', q: [84.68, -69.1], kind: 'neb' },
+  { n: 'Orion Nebula', q: [83.82, -5.39], kind: 'neb' },
+  { n: 'Orion\'s Belt', q: [84.05, -1.2], kind: 'star' },
+  { n: 'Pleiades', q: [56.75, 24.12], kind: 'cluster' },
+  { n: 'Hyades, Aldebaran', q: [68.98, 16.51], kind: 'cluster' },
+  { n: 'Sirius', q: [101.29, -16.72], kind: 'star' },
+  { n: 'Canopus', q: [95.99, -52.7], kind: 'star' },
+  { n: 'Achernar', q: [24.43, -57.24], kind: 'star' },
+  { n: 'Fomalhaut', q: [344.41, -29.62], kind: 'star' },
+  { n: 'Arcturus', q: [213.92, 19.18], kind: 'star' },
+  { n: 'Vega', q: [279.23, 38.78], kind: 'star' },
+  { n: 'Altair', q: [297.7, 8.87], kind: 'star' },
+  { n: 'Betelgeuse', q: [88.79, 7.41], kind: 'star' },
+  { n: 'Rigel', q: [78.63, -8.2], kind: 'star' },
+  { n: 'Spica', q: [201.3, -11.16], kind: 'star' },
+  { n: 'Scorpius\' tail', q: [263.4, -37.1], kind: 'star' },
+  { n: 'Helix Nebula', q: [337.41, -20.84], kind: 'neb' },
+  { n: 'South celestial pole', q: [0, -89.99], kind: 'pole' },
 ];
 for (const sp of MW_SPOTS) { const e = sp.g ? galToEq(sp.g[0], sp.g[1]) : { ra: sp.q[0], dec: sp.q[1] }; sp.ra = e.ra; sp.dec = e.dec; }
 const COALSACK = galToEq(301, -1);
@@ -158,7 +182,7 @@ export async function openSkyAR(opts = {}) {
     <header class="sa-top">
       <button class="sa-btn round" data-sa="close" aria-label="Close Sky view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="sa-title"><b>Sky view</b><small class="sa-point" aria-live="off">–</small></div>
-      <button class="sa-btn" data-sa="layers" aria-expanded="false">Layers</button>
+      <button class="sa-btn sa-layers-btn" data-sa="layers" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16l9 4.5 9-4.5"/></svg><span>Layers</span></button>
     </header>
     <div class="sa-layers" hidden>
       <label><input type="checkbox" data-layer="sun" checked> Sun</label>
@@ -166,7 +190,7 @@ export async function openSkyAR(opts = {}) {
       <label><input type="checkbox" data-layer="mw" checked> Milky Way</label>
       <div class="sa-mwstyle" role="group" aria-label="Milky Way style"><button data-mwstyle="photo">Photo</button><button data-mwstyle="drawn">Drawn</button></div>
       <label class="sa-fov sa-mwop"><span>Milky Way strength <b class="num"><span data-mwopv></span>%</b></span><input type="range" min="15" max="100" step="5" data-mwop></label>
-      <label><input type="checkbox" data-layer="mwnames" checked> Milky Way names</label>
+      <label><input type="checkbox" data-layer="mwnames" checked> Night sky targets</label>
       <label><input type="checkbox" data-layer="grid" checked> Grid</label>
       <label class="sa-fov"><span>Lens field of view <b class="num"><span data-fovv></span>°</b></span><input type="range" min="40" max="110" step="1" data-fov></label>
       <p class="sa-hint" data-decl></p>
@@ -205,7 +229,7 @@ export async function openSkyAR(opts = {}) {
     root, q, video: q('.sa-video'), canvas: q('.sa-canvas'), ctx: q('.sa-canvas').getContext('2d'),
     lat: opts.lat ?? null, lon: opts.lon ?? null, place: opts.name || null,
     mwStyle: (() => { try { return localStorage.getItem('tidelight:arMwStyle') || 'photo'; } catch { return 'photo'; } })(),
-    mwOpacity: (() => { try { const v = Number(localStorage.getItem('tidelight:arMwOpacity')); return v > 0 && v <= 1 ? v : 0.7; } catch { return 0.7; } })(),
+    mwOpacity: (() => { try { const v = Number(localStorage.getItem('tidelight:arMwOpacity')); return v > 0 && v <= 1 ? v : 0.5; } catch { return 0.5; } })(),
     layers: { sun: true, moon: true, mw: true, mwnames: localStorage.getItem('tidelight:arMwNames') !== '0', grid: true, ...(opts.layers || {}) },
     focus: opts.focus || null,          // 'moon' | 'sun' | 'core': open looking for it
     fov: Number(localStorage.getItem('tidelight:arFov')) || LENS_FOV,
@@ -613,8 +637,9 @@ function draw() {
     g.stroke(); g.restore();
   };
   const label = (t, x, y, opt = {}) => {
-    g.save(); g.font = `${opt.weight || 600} ${opt.size || 12}px Manrope, system-ui, sans-serif`; g.textAlign = opt.align || 'left'; g.textBaseline = 'middle';
-    g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.55)'; g.strokeText(t, x, y); g.fillStyle = opt.color || '#F4EFE7'; g.fillText(t, x, y); g.restore();
+    // every name on the sky in the app's serif, with a soft dark glow behind it to read over stars
+    g.save(); g.font = `400 ${(opt.size || 12) + (opt.serif ? 0 : 3)}px "Instrument Serif", Georgia, serif`; g.textAlign = opt.align || 'left'; g.textBaseline = 'middle';
+    g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 6; g.lineWidth = 2.5; g.strokeStyle = 'rgba(0,0,0,.4)'; g.strokeText(t, x, y); g.fillStyle = opt.color || '#F4EFE7'; g.fillText(t, x, y); g.restore();
   };
   const hm = d => hhmm(d).replace(':00', '');
 
@@ -684,7 +709,7 @@ function draw() {
       const placed = [];
       const cq0 = proj(P.selCore.az, P.selCore.alt);   // the core's own label is drawn below: keep clear of it
       if (cq0 && inView(cq0)) placed.push({ l: cq0.x - 70, y: cq0.y - 26, w: 140 });
-      const ICON = { cloud: 'rgba(235,236,255,.95)', neb: '#FFB3C7', dark: 'rgba(160,165,200,.95)', star: '#FFE6B0', gal: '#C9F0FF', faint: 'rgba(210,215,255,.75)' };
+      const ICON = { cloud: 'rgba(235,236,255,.95)', neb: '#FFB3C7', dark: 'rgba(160,165,200,.95)', star: '#FFE6B0', gal: '#C9F0FF', faint: 'rgba(210,215,255,.75)', cluster: '#BFD7FF', pole: '#F5B77A' };
       for (const sp of P.mwSpots) {
         if (sp.alt < 2) continue;
         const q = proj(sp.az, sp.alt);
@@ -693,17 +718,19 @@ function draw() {
         g.save(); g.strokeStyle = col; g.lineWidth = 1.6; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 4;
         if (sp.kind === 'dark') { g.setLineDash([3, 3]); g.beginPath(); g.arc(q.x, q.y, 7, 0, Math.PI * 2); g.stroke(); }
         else if (sp.kind === 'star') { g.beginPath(); for (const [dx, dy] of [[0, -7], [0, 7], [-7, 0], [7, 0]]) { g.moveTo(q.x, q.y); g.lineTo(q.x + dx, q.y + dy); } g.stroke(); }
+        else if (sp.kind === 'cluster') { g.fillStyle = col; for (const [dx, dy] of [[0, 0], [-4, -3], [4, -2], [-2, 4], [3, 4]]) { g.beginPath(); g.arc(q.x + dx, q.y + dy, 1.4, 0, Math.PI * 2); g.fill(); } g.beginPath(); g.arc(q.x, q.y, 8, 0, Math.PI * 2); g.globalAlpha = .5; g.stroke(); }
+        else if (sp.kind === 'pole') { g.beginPath(); g.arc(q.x, q.y, 6, 0, Math.PI * 2); g.moveTo(q.x - 10, q.y); g.lineTo(q.x + 10, q.y); g.moveTo(q.x, q.y - 10); g.lineTo(q.x, q.y + 10); g.stroke(); }
         else { g.beginPath(); g.ellipse(q.x, q.y, sp.kind === 'gal' ? 9 : 7, sp.kind === 'gal' ? 5 : 7, sp.kind === 'gal' ? -0.5 : 0, 0, Math.PI * 2); g.stroke(); }
         g.restore();
         if (cq0 && Math.hypot(q.x - cq0.x, q.y - cq0.y) < 64) continue;   // right on the core: its label covers it
         // keep names from piling on top of each other: try the right, then the left, then below
-        g.save(); g.font = '600 11px Manrope, system-ui, sans-serif'; const tw = g.measureText(sp.n).width; g.restore();
+        g.save(); g.font = '400 14px "Instrument Serif", Georgia, serif'; const tw = g.measureText(sp.n).width; g.restore();
         const tries = [[q.x + 11, q.y - 10, 'left'], [q.x - 11, q.y - 10, 'right'], [q.x, q.y + 18, 'center']];
         const box = ([x, y, al]) => ({ l: al === 'left' ? x : al === 'right' ? x - tw : x - tw / 2, y });
         const free = tries.find(tr => { const b = box(tr); return b.l > 4 && b.l + tw < W - 4 && !placed.some(p => b.l < p.l + p.w + 6 && b.l + tw + 6 > p.l && Math.abs(b.y - p.y) < 15); });
         if (!free) continue;
         placed.push({ ...box(free), w: tw });
-        label(sp.n, free[0], free[1], { size: 11, color: col, weight: 600, align: free[2] });
+        label(sp.n, free[0], free[1], { size: 14, color: col, weight: 400, align: free[2], serif: true });
       }
     }
     const cpath = P.core.map(p => (p.alt > -2 ? proj(p.az, p.alt) : null));
@@ -788,6 +815,11 @@ function drawMoon(g, x, y, r, frac, ang) {
 }
 
 /* ---------- time panel ---------- */
+const CI = p => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const CHIP_ICON = l => /Moon/.test(l) ? CI('<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>')
+  : /Core/.test(l) ? CI('<path d="M3 15c5-6 13-8 18-7"/><circle cx="13" cy="10.5" r="2.4"/>')
+  : /Dark|First light/.test(l) ? CI('<path d="M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-1.9z"/>')
+  : CI('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>');
 function updateTimeUI() {
   if (!S) return;
   const d = selTime();
@@ -817,7 +849,7 @@ function updateTimeUI() {
   if (best && best.a > 5) ev.push([best.x, 'Core highest in the dark']);
   ev.sort((a, b) => a[0] - b[0]);
   const box = S.q('.sa-events');
-  box.innerHTML = ev.map(([x, l]) => `<button class="sa-chip" data-at="${x.getTime()}">${esc(l)} <b class="num">${hhmm(x)}</b></button>`).join('');
+  box.innerHTML = ev.map(([x, l]) => `<button class="sa-chip" data-at="${x.getTime()}">${CHIP_ICON(l)}${esc(l)} <b class="num">${hhmm(x)}</b></button>`).join('');
   box.onclick = onEventChip;
 }
 
