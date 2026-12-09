@@ -410,3 +410,14 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 .sg8 .sg-none { display: grid; place-items: center; color: var(--muted); border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
 @media (min-width: 700px) { .sg8 { --sgp: 26%; } .sg8 .sg-cell, .sg8 .sg-none { height: 56px; } }
 .sg8-name { min-width: 0; width: 100%; }
+
+/* ---- The week's Key: the 3D icons in a glass panel ---- */
+.wk-key[open] > p { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-top: 6px; padding: 14px 16px; border-radius: 20px; }
+:root[data-theme="dark"] .wk-key[open] > p { background: var(--lg-fill) padding-box, var(--lg-rim) border-box; border: 1px solid transparent; box-shadow: var(--lg-shadow); }
+.wk-key > p > span:first-child { grid-column: 1 / -1; color: #E6E1D9; }
+.wk-key-i { gap: 8px; white-space: normal; color: #E6E1D9; font-size: .82rem; }
+.wk-key-i .i3 { flex: none; width: 26px; height: 26px; }
+.wk-key-tones { grid-column: 1 / -1; display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .1); }
+.wk-key-tones span { display: flex; align-items: center; gap: 8px; color: #E6E1D9; }
+.wk-key-tones i { flex: none; width: 20px; height: 20px; border-radius: 7px; background: var(--v8-card); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.wk-key-tones i.go { background: var(--v8-amber); box-shadow: inset 0 0 0 1px var(--v8-amber-rim), var(--v8-amber-glow); }

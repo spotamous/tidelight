@@ -580,7 +580,8 @@ export function weekStrip(allEvs, offset) {
   const seg = weekFilter();
   return `${seg}<nav class="week" aria-label="Choose a day">${cells.join('')}</nav>
     <details class="wk-key"><summary>${only ? `Showing ${only}s only · ` : ''}Key</summary><p><span>The sky at each day's best ${only || 'session'}${only ? '' : ` (${typeMark('sunrise')}sunrise, ${typeMark('sunset')}sunset)`}</span>
-      <span class="wk-key-i">${G('<path d="M3 17.5h18M7.5 17.5a4.5 4.5 0 0 1 9 0"/><path d="M12 9.5V8M7.6 11.6l-1.1-1.1M16.4 11.6l1.1-1.1"/>')}Clear</span><span class="wk-key-i">${G('<path d="M3 17.5h18M7.5 17.5a4.5 4.5 0 0 1 9 0"/><path d="M4 7.5h7.5M14 5.5h6M9 11h9"/>')}High cloud</span><span class="wk-key-i">${G(`<path d="${G_CLOUD}"/>`)}Overcast</span><span class="wk-key-i">${G(`<path d="${G_CLOUD}" transform="translate(0 -3)"/><path d="M9 18.5l-1 2.5M12.5 18.5l-1 2.5M16 18.5l-1 2.5"/>`)}Rain</span><span class="wk-key-i">${G('<path d="M4 8.5h16M6 12.5h12M4 16.5h16"/>')}Fog</span></p></details>`;
+      ${[['sunset', 'Clear at sunrise or sunset'], ['sun', 'Clear'], ['partly', 'Some cloud'], ['overcast', 'Overcast'], ['fog', 'Fog'], ['rain', 'Rain'], ['storm', 'Storms'], ['night', 'Clear night'], ['night-partly', 'Some cloud at night'], ['night-cloud', 'Cloudy night'], ['night-rain', 'Rain at night']].map(([k, l]) => `<span class="wk-key-i">${icon3d(k, 26)}${l}</span>`).join('')}
+      <span class="wk-key-tones"><span><i class="go"></i>Amber square: 75 or more, worth going</span><span><i></i>Glass square: under 75</span></span></p></details>`;
 }
 // When to set the alarm: the leave time, less the time you need to get ready.
 export const alarmAt = e => e.leave - (S().settings.readyMin ?? 30) * 60;
