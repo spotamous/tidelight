@@ -8,8 +8,8 @@ const SKY = ['night', 'predawn', 'sunrise', 'morning', 'midday', 'golden', 'suns
 export function loadBandArt() {
   if (loading) return loading;
   const one = (k, f) => new Promise(r => { const i = new Image(); i.onload = () => { A[k] = i; r(); }; i.onerror = () => r(); i.src = BASE + f; });
-  loading = Promise.all([...SKY.map(k => one(k, `sky-${k}.jpg?v=1`)), one('sun', 'band-sun.png?v=1'), one('moon', 'band-moon.png?v=1'),
-    one('rain', 'band-rain.png?v=1'), one('low', 'cloud-low.webp?v=1'), one('mid', 'cloud-mid.webp?v=1'), one('high', 'cloud-high.webp?v=1')]);
+  loading = Promise.all([...SKY.map(k => one(k, `sky-${k}.jpg?v=1`)), one('sun', 'band-sun.webp?v=1'), one('moon', 'band-moon.webp?v=1'),
+    one('low', 'cloud-low.webp?v=1'), one('mid', 'cloud-mid.webp?v=1'), one('high', 'cloud-high.webp?v=1')]);
   return loading;
 }
 const rnd = (a, b = 0, c = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -81,7 +81,7 @@ export function drawBand(canvas, day, T = 0) {
         // cloud hovers and swells where the forecast puts it; it never drifts, so it never suggests weather moving through the day
         const x = X(h.t) + slot * ((j + 0.5) / n) + Math.sin(T * 0.35 + i * 1.7 + j * 2.3) * slot * 0.12;
         const w = slot * (k === 'high' ? 3.4 : 2.8) * (0.8 + 0.4 * rnd(i, j, k.length)) * (1 + 0.04 * Math.sin(T * 0.5 + i + j)), hh = w * SH[k][1] / SH[k][0];
-        const y = Hh * yb + (rnd(j, i, 7) - 0.5) * Hh * 0.12 + Math.sin(T * 0.6 + i + j) * 0.8;
+        const y = Hh * yb + (rnd(j, i, 7) - 0.5) * Hh * 0.12 + Math.sin(T * (0.42 + rnd(i, j, 9) * 0.25) + i * 1.3 + j * 2.1) * Hh * 0.035;   // a slow float up and down
         const col = tint(h.t);
         const key = k + col.join();
         let t2 = drawBand.cache?.[key];   // the cloud sheet tinted for this light, made once
@@ -99,15 +99,32 @@ export function drawBand(canvas, day, T = 0) {
       }
     });
   }
-  // rain: streaks falling through the wet hours
-  if (A.rain) day.hours.forEach(h => {
-    if (!(h.rain > 0.05)) return;
-    const x0 = X(h.t), w = slot, s = Hh * 1.4, off = (T * 60) % s;
-    ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, w, Hh); ctx.clip(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'screen';
-    ctx.fillStyle = `rgba(40,70,120,${0.35 * h.rain})`; ctx.fillRect(x0, 0, w, Hh);
-    for (let pass = 0; pass < 2; pass++) for (let y = -s + off; y < Hh; y += s) ctx.drawImage(A.rain, x0 - 4 - pass * 9, y + pass * s * 0.37, s * 0.6, s);
+  // rain: a grey, wet sky through each run of wet hours, with streaks falling through it
+  const wet = day.hours.map(h => (h.rain > 0.05 ? h.rain : 0));
+  for (let i = 0; i < wet.length; i++) {
+    if (!wet[i]) continue;
+    let j = i; while (j + 1 < wet.length && wet[j + 1]) j++;
+    const x0 = X(day.hours[i].t) - slot * 0.3, x1 = X(day.hours[j].t) + slot * 1.3, w = x1 - x0;
+    const g = ctx.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, 'rgba(26,34,52,0)');
+    for (let k = i; k <= j; k++) g.addColorStop(Math.min(0.999, Math.max(0.001, (X(day.hours[k].t) + slot * 0.5 - x0) / w)), `rgba(26,34,52,${0.55 * wet[k]})`);
+    g.addColorStop(1, 'rgba(26,34,52,0)');
+    ctx.fillStyle = g; ctx.fillRect(x0, 0, w, Hh);
+    ctx.save(); ctx.lineCap = 'round';
+    const n = Math.round(w * 0.55);
+    for (let d = 0; d < n; d++) {
+      const x = x0 + rnd(d, i, 3) * w, k = Math.min(j, Math.max(i, i + Math.floor((x - x0 - slot * 0.3) / slot))), r = wet[k] || wet[i];
+      if (rnd(d, i, 5) > 0.35 + 0.65 * r) continue;
+      const speed = 70 + rnd(d, i, 7) * 50, len = 6 + rnd(d, i, 9) * 7, span = Hh + len + 10;
+      const y = ((T * speed + rnd(d, i, 11) * span) % span) - len;
+      const edge = Math.min(1, (x - x0) / (slot * 0.6), (x1 - x) / (slot * 0.6));
+      ctx.strokeStyle = `rgba(205,222,255,${(0.25 + 0.45 * r) * Math.max(0, edge)})`;
+      ctx.lineWidth = 0.8 + rnd(d, i, 13) * 0.6;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - len * 0.18, y + len); ctx.stroke();
+    }
     ctx.restore();
-  });
+    i = j;
+  }
   // a soft vignette so the marks and labels read
   const v = ctx.createLinearGradient(0, 0, 0, Hh); v.addColorStop(0, 'rgba(8,12,22,.25)'); v.addColorStop(0.55, 'rgba(8,12,22,.08)'); v.addColorStop(1, 'rgba(8,12,22,.4)');
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, Hh);
