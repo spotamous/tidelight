@@ -1,25 +1,26 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=8.5';
-import { APP_VERSION } from './version.js?v=8.5';
-import { esc, toast, getPosition, uid } from './util.js?v=8.5';
-import { openSkyAR } from './skyar.js?v=8.5';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.5';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.5';
-import { searchPlaces, placeName } from './api.js?v=8.5';
-import { update } from './storage.js?v=8.5';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.5';
-import { render, setTab } from './app.js?v=8.5';
-import { openAligner, openTideWindows } from './planners.js?v=8.5';
-import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.5';
-import { loadBandArt, drawBand } from './band.js?v=8.5';
-import { PIN_ICON } from './here.js?v=8.5';
-import { loadCrew } from './crews.js?v=8.5';
+import { openAccuracy } from './accuracy.js?v=8.6';
+import { APP_VERSION } from './version.js?v=8.6';
+import { esc, toast, getPosition, uid } from './util.js?v=8.6';
+import { openSkyAR } from './skyar.js?v=8.6';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.6';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.6';
+import { searchPlaces, placeName } from './api.js?v=8.6';
+import { update } from './storage.js?v=8.6';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.6';
+import { render, setTab } from './app.js?v=8.6';
+import { openAligner, openTideWindows } from './planners.js?v=8.6';
+import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.6';
+import { loadBandArt, drawBand } from './band.js?v=8.6';
+import { PIN_ICON } from './here.js?v=8.6';
+import { loadCrew } from './crews.js?v=8.6';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.6', date: '9 Dec', title: 'Spots, redone', items: ['Each spot is now a glass card with its own photo, its name and its next seven days.', 'Go days glow bright amber and maybe days are a deeper bronze. A dashed red edge still means the weather models disagree.', 'Today is underlined in amber in the row of days above the cards.'] },
   { v: '8.5', date: '9 Dec', title: 'A new briefing, Right now and share cards', items: ['The briefing has the new look. The spot\'s photo is bigger, and the score sits beside the name.', 'The plan is a glass card with a line of dots. The best moment glows amber so it\'s easy to find.', 'Compass, Sky view and Light dial are now three big buttons under On location.', 'Every sheet now has the glowing glass edge and the stormy sky behind it.', 'Right now opens with a big read of the conditions where you are, with 3D weather icons through the hourly forecast.', 'The welcome tour shows the real light band and cloud map.', 'Share cards have a new look to match: your photo in glowing glass, over the stormy sky.'] },
   { v: '8.4', date: '9 Dec', title: 'A stormier sky, and rain on the band', items: ['The Daylight theme is gone. The new look is built for the dark, so Tidelight is now always dark.', 'If you had Daylight or Match my phone set, you\'ll see the dark theme. The Festive theme is still under You, Display.', 'A new stormy night sky with an amber glow sits behind every page.', 'The light band\'s rain falls again, and the sun and moon are back on it. Its clouds now float gently up and down.'] },
   { v: '8.3', date: '9 Dec', title: 'More weather icons, clearer map names', items: ['Nine new weather icons, so the icon matches the sky more closely.', 'Nights now show the moon behind light or heavy cloud, and rain after dark has its own icon.', 'Days tell apart a little cloud, mostly cloudy, thin high cloud and full overcast.', 'Fog, drizzle and wind of 35 km/h or more each have their own icon too.', 'On the cloud map, town names and your spots now sit on top of the cloud. You can always see where you\'re looking, even under heavy cloud.'] },

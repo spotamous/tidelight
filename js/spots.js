@@ -1,20 +1,20 @@
 // Tidelight: The Spots tab: your spot library, the map, search and the spot form.
-import { fmtWeekday, fmtDayDate, esc, cap, toast, uid, dayKey } from './util.js?v=8.5';
-import { coverUrl, deletePhotos, photoUrl, addPhotoFile } from './photos.js?v=8.5';
-import { huntsOf, HUNT_LABEL, HUNT_ORDER, huntWord } from './hunts.js?v=8.5';
-import { searchPlaces, fetchSpotForecast } from './api.js?v=8.5';
-import { DIFFICULTIES, evaluateSpot, spotFloor } from './scoring.js?v=8.5';
-import { readExif } from './ai.js?v=8.5';
-import { update } from './storage.js?v=8.5';
-import { SESSION_TYPES, SUN_ICON, TYPE_NAME, band, huntPhrase, nextDays, sessionWhen, skeleton, spotTile } from './forecast.js?v=8.5';
-import { $, $$, S, closeSheet, ensureForecasts, forecasts, hikeSummary, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.5';
-import { openScout } from './tools.js?v=8.5';
-import { render } from './app.js?v=8.5';
-import { alignmentText, openNow } from './field.js?v=8.5';
-import { openTideWindows, seasonView, wireSeason } from './planners.js?v=8.5';
-import { compass16, SEAS_TOPS, SEAS_DEFAULT_TOP } from './seas.js?v=8.5';
-import { afterSpotSave, seasSpotSection, wireSeasSpot } from './seasui.js?v=8.5';
-import { EXAMPLE_NOTE, PHOTO_CREDIT, addExamples, hasExamples, isExample, keepExample, removeExample, removeExamples } from './examples.js?v=8.5';
+import { fmtWeekday, fmtDayDate, esc, cap, toast, uid, dayKey } from './util.js?v=8.6';
+import { coverUrl, deletePhotos, photoUrl, addPhotoFile } from './photos.js?v=8.6';
+import { huntsOf, HUNT_LABEL, HUNT_ORDER, huntWord } from './hunts.js?v=8.6';
+import { searchPlaces, fetchSpotForecast } from './api.js?v=8.6';
+import { DIFFICULTIES, evaluateSpot, spotFloor } from './scoring.js?v=8.6';
+import { readExif } from './ai.js?v=8.6';
+import { update } from './storage.js?v=8.6';
+import { SESSION_TYPES, SUN_ICON, TYPE_NAME, band, huntPhrase, nextDays, sessionWhen, skeleton, spotTile } from './forecast.js?v=8.6';
+import { $, $$, S, closeSheet, ensureForecasts, forecasts, hikeSummary, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.6';
+import { openScout } from './tools.js?v=8.6';
+import { render } from './app.js?v=8.6';
+import { alignmentText, openNow } from './field.js?v=8.6';
+import { openTideWindows, seasonView, wireSeason } from './planners.js?v=8.6';
+import { compass16, SEAS_TOPS, SEAS_DEFAULT_TOP } from './seas.js?v=8.6';
+import { afterSpotSave, seasSpotSection, wireSeasSpot } from './seasui.js?v=8.6';
+import { EXAMPLE_NOTE, PHOTO_CREDIT, addExamples, hasExamples, isExample, keepExample, removeExample, removeExamples } from './examples.js?v=8.6';
 const COMPASS_POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'].map((n, i) => [`${n} (${i * 22.5}°)`, i * 22.5]);
 
 /* ================= spots ================= */
@@ -30,18 +30,25 @@ export function spotGrid(evs, st, offset) {
     const t = now + i * 86400;
     return { i, label: i === 0 ? 'Today' : fmtWeekday(t, offset).slice(0, 3), date: fmtDayDate(t, offset).split(' ')[1] || '' };
   });
-  return `<div class="sg-wrap"><table class="sg">
-    <caption class="sr-only">Best session score for each spot over the next 7 days</caption>
-    <thead><tr>${days.map(d => `<th scope="col"><span>${d.label}</span><small class="num">${esc(d.date)}</small></th>`).join('')}</tr></thead>
-    <tbody>${spots.map(sp => `<tr class="sg-name-row"><th colspan="7" scope="colgroup"><button class="sg-spot" data-spot="${sp.id}">${esc(sp.name)}${isExample(sp) ? ' <span class="ex-tag">Example</span>' : ''}</button></th></tr>
-      <tr>${days.map(d => {
-        const e = bestOf(sp.id, d.i);
-        if (!e) return '<td><span class="sg-none" aria-label="No session">–</span></td>';
-        return `<td><button class="sg-cell ${band(e.score)} ${unsure(e) ? 'unsure' : ''} ${S().plans.some(p => p.key === e.key) ? 'planned' : ''}" data-ev="${esc(e.key)}" aria-label="${esc(sp.name)}, ${esc(sessionName(e))}, score ${e.score}${unsure(e) ? ', models disagree' : ''}${e.access && !e.access.inside ? ', tide blocks access' : ''}${S().plans.some(p => p.key === e.key) ? ', planned' : ''}">
-          <b class="num">${e.score}</b><span class="sg-type" aria-hidden="true">${SUN_ICON[e.type]}</span>${e.access && !e.access.inside ? '<i class="mx-tide" aria-hidden="true"></i>' : ''}</button></td>`;
-      }).join('')}
-    </tr>`).join('')}</tbody>
-  </table></div>
+  const PIN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>';
+  const GO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>';
+  // Each spot is a glass card: its photo on the left, then its seven days. The day labels sit above, lined up with the squares.
+  return `<div class="sg8">
+    <div class="sg8-days" aria-hidden="true"><i></i><div class="sg8-dayrow">${days.map(d => `<span class="${d.i === 0 ? 'on' : ''}">${esc(d.label)}<b class="num">${esc(d.date)}</b></span>`).join('')}</div></div>
+    <ul class="sg8-list" aria-label="Best session score for each spot over the next 7 days">${spots.map(sp => `<li class="sg8-card">
+      <button class="sg8-photo" data-spot="${sp.id}" tabindex="-1" aria-hidden="true">${coverUrl(sp) ? `<img src="${coverUrl(sp)}" alt="" loading="lazy">` : spotTile(sp, 'sg8-tile')}</button>
+      <div class="sg8-main">
+        <button class="sg8-name" data-spot="${sp.id}">${PIN}<span>${esc(sp.name)}${isExample(sp) ? ' <span class="ex-tag">Example</span>' : ''}</span>${GO}</button>
+        <div class="sg8-row" role="group" aria-label="${esc(sp.name)}, next 7 days">${days.map(d => {
+          const e = bestOf(sp.id, d.i);
+          if (!e) return '<span class="sg-none" aria-label="No session">–</span>';
+          const planned = S().plans.some(p => p.key === e.key);
+          return `<button class="sg-cell ${band(e.score)} ${unsure(e) ? 'unsure' : ''} ${planned ? 'planned' : ''}" data-ev="${esc(e.key)}" aria-label="${esc(d.label)}: ${esc(sessionName(e))}, score ${e.score}${unsure(e) ? ', models disagree' : ''}${e.access && !e.access.inside ? ', tide blocks access' : ''}${planned ? ', planned' : ''}">
+          <b class="num">${e.score}</b><span class="sg-type" aria-hidden="true">${SUN_ICON[e.type]}</span>${e.access && !e.access.inside ? '<i class="mx-tide" aria-hidden="true"></i>' : ''}</button>`;
+        }).join('')}</div>
+      </div>
+    </li>`).join('')}</ul>
+  </div>
   <p class="sg-legend"><span><i class="b4"></i>75+ go</span><span><i class="b3"></i>50–74 maybe</span><span><i class="b1"></i>Under 50 skip</span><span><i class="plan-key"></i>Planned</span>${evs.some(unsure) ? '<span><i class="unsure-key"></i>Models disagree</span>' : ''}${evs.some(e => e.access && !e.access.inside) ? '<span><i class="tide-key"></i>Tide blocks access</span>' : ''}</p>`;
 }
 export function spotRow(sp) {
@@ -57,7 +64,7 @@ export async function renderSpots(v) {
   const st = S();
   v.innerHTML = `
     <h1 class="page-title">Spots</h1>
-    ${st.spots.length ? `<p class="page-lede">Your spots against the next 7 days. Each square is that day's best session; tap it for the briefing.</p>
+    ${st.spots.length ? `<p class="page-lede">Your spots over the next 7 days. Each square is that day's best session. Tap it for the briefing.</p>
     <section id="spotGrid" aria-live="off">${skeleton('week', 'Scoring your spots…')}</section>` : '<p class="page-lede">Add the places you shoot. Tidelight scores every session there for the next 7 days.</p>'}
     <h2 class="sec-title">${st.spots.length ? 'Your spots' : 'Add a spot'}</h2>
     <form class="search" id="placeSearch" role="search">

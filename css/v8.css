@@ -378,3 +378,35 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 .now-main .i3 { width: 30px; height: 30px; }
 .now-main .num { font: 400 1.2rem var(--serif); }
 .radar { height: 320px; overflow: hidden; }
+
+/* =================== 8.6: Spots, as photo cards =================== */
+.sg8 { --sgp: 30%; margin-top: 8px; }
+.sg8-days { display: grid; grid-template-columns: var(--sgp) minmax(0, 1fr); padding: 0 1px; margin-bottom: 12px; }
+.sg8-dayrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-left: -18px; padding-right: 10px; }
+.sg8-days span { display: grid; justify-items: center; gap: 4px; position: relative; padding-bottom: 8px; font: 600 .66rem/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: #C9CED8; white-space: nowrap; }
+.sg8-days span b { font: 500 .9rem/1 var(--sans); letter-spacing: 0; color: #E6E1D9; }
+.sg8-days span.on { color: var(--caramel); }
+.sg8-days span.on::after { content: ''; position: absolute; bottom: 0; left: 12%; right: 12%; height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--caramel), transparent); box-shadow: 0 0 8px rgba(255, 170, 90, .8); }
+.sg8-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.sg8-card { position: relative; display: grid; grid-template-columns: var(--sgp) minmax(0, 1fr); min-height: 104px; border-radius: 24px; overflow: hidden; }
+:root[data-theme="dark"] .sg8-card { background: var(--lg-fill) padding-box, var(--lg-rim) border-box; border: 1px solid transparent; box-shadow: var(--lg-shadow); }
+.sg8-photo { position: relative; display: block; padding: 0; border: 0; background: #0B101B; cursor: pointer; }
+.sg8-photo img, .sg8-photo .sg8-tile { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: grid; place-items: center; }
+.sg8-photo .sg8-tile svg { width: 40%; height: 40%; color: rgba(255, 255, 255, .85); }
+.sg8-tile.tile { background: linear-gradient(150deg, var(--ta), var(--tb)); }
+.sg8-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 20, 33, 0) 45%, rgba(14, 20, 33, .92)); }
+.sg8-main { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 8px; padding: 10px 10px 12px 0; margin-left: -18px; position: relative; z-index: 1; }
+.sg8-name { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 2px 0 4px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.sg8-name > span { flex: 1; min-width: 0; font: 400 1.35rem/1.1 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+.sg8-name > svg { flex: none; color: #E6E1D9; }
+.sg8-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.sg8 .sg-cell, .sg8 .sg-none { width: 100%; height: 50px; border-radius: 12px; animation: none; }
+.sg8 .sg-cell b { font: 400 1.2rem/1 var(--serif); }
+.sg8 .sg-type svg { width: 12px; height: 12px; }
+:root[data-theme="dark"] .sg8 .sg-cell.b1 { background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02)), rgba(14, 20, 33, .7); color: #E6E1D9; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .1); }
+:root[data-theme="dark"] .sg8 .sg-cell.b3 { background: linear-gradient(180deg, #8A6440, #5E4129); color: #FBEBD8; box-shadow: inset 0 1px 0 rgba(255, 220, 180, .3), inset 0 0 0 1px rgba(240, 169, 98, .35), 0 4px 10px rgba(0, 0, 0, .35); }
+:root[data-theme="dark"] .sg8 .sg-cell.b4 { background: linear-gradient(180deg, #FFD3A0, #EFA25A); color: #2A1606; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 4px rgba(150, 70, 10, .3), 0 0 16px rgba(240, 150, 70, .5); }
+.sg8 .sg-cell.unsure { outline: 2px dashed #F07A6A; outline-offset: -3px; }
+.sg8 .sg-none { display: grid; place-items: center; color: var(--muted); border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+@media (min-width: 700px) { .sg8 { --sgp: 26%; } .sg8 .sg-cell, .sg8 .sg-none { height: 56px; } }
+.sg8-name { min-width: 0; width: 100%; }
