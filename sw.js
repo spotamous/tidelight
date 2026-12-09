@@ -3,7 +3,7 @@
 // - Forecast, tide and aurora data: network first, falling back to the last saved copy.
 // - Map tiles you've viewed are kept for offline use; live radar is never cached.
 // Bump VERSION with each release (matches APP_VERSION in js/version.js).
-const VERSION = '8.0';
+const VERSION = '8.0.1';
 const SHELL = `tidelight-shell-${VERSION}`;
 const DATA = 'tidelight-data';
 const TILES = 'tidelight-tiles';
@@ -83,7 +83,7 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (matches(url.hostname, DATA_HOSTS)) { event.respondWith(networkFirst(req, DATA, 8000)); return; }
-  if (url.hostname === 'tile.openstreetmap.org' || url.hostname.endsWith('.basemaps.cartocdn.com')) { event.respondWith(cacheFirst(req, TILES, MAX_TILES)); return; }
+  if (url.hostname === 'tile.openstreetmap.org') { event.respondWith(cacheFirst(req, TILES, MAX_TILES)); return; }
   if (matches(url.hostname, LIB_HOSTS)) { event.respondWith(cacheFirst(req, SHELL)); return; }
 });
 

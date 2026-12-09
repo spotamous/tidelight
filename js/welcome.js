@@ -1,24 +1,25 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=8.0';
-import { APP_VERSION } from './version.js?v=8.0';
-import { esc, toast, getPosition, uid } from './util.js?v=8.0';
-import { openSkyAR } from './skyar.js?v=8.0';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.0';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.0';
-import { searchPlaces, placeName } from './api.js?v=8.0';
-import { update } from './storage.js?v=8.0';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.0';
-import { render, setTab } from './app.js?v=8.0';
-import { openAligner, openTideWindows } from './planners.js?v=8.0';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.0';
-import { PIN_ICON } from './here.js?v=8.0';
-import { loadCrew } from './crews.js?v=8.0';
+import { openAccuracy } from './accuracy.js?v=8.0.1';
+import { APP_VERSION } from './version.js?v=8.0.1';
+import { esc, toast, getPosition, uid } from './util.js?v=8.0.1';
+import { openSkyAR } from './skyar.js?v=8.0.1';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.0.1';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.0.1';
+import { searchPlaces, placeName } from './api.js?v=8.0.1';
+import { update } from './storage.js?v=8.0.1';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.0.1';
+import { render, setTab } from './app.js?v=8.0.1';
+import { openAligner, openTideWindows } from './planners.js?v=8.0.1';
+import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.0.1';
+import { PIN_ICON } from './here.js?v=8.0.1';
+import { loadCrew } from './crews.js?v=8.0.1';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.0.1', date: '9 Dec', title: 'Cloud map fix and a cleaner top', items: ['The big sky picture at the top of Forecast is gone. It showed the same picture for every place.', 'The temperature, wind, high and low, sunrise and sunset now sit in the spot card, with that spot\'s own photo above.', 'The cloud map\'s base map shows properly again. The "API key required" marks are gone.', 'Land and sea now sit in a dark navy, so the clouds and rain stand out.'] },
   { v: '8.0', date: '9 Dec', title: 'A new look', items: [
     'Tidelight has a new look. Real painted skies, glass cards and an amber glow for the best light.',
     'The top of the Forecast now shows the conditions where you\'re looking: the temperature, the sky, the day\'s high and low, and sunrise and sunset.',

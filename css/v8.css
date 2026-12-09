@@ -24,37 +24,24 @@
 }
 :root[data-theme="dark"] body { background: radial-gradient(120% 50% at 80% 0%, rgba(60, 70, 120, .18), transparent 60%), var(--ground); }
 
-/* ---- The header picture: a painted sky behind the top of the Forecast ---- */
-.v8-hero { display: none; }
-:root[data-page="forecast"] .v8-hero {
-  display: block; position: absolute; left: 0; right: 0; top: 0; z-index: 0; pointer-events: none;
-  height: calc(560px + env(safe-area-inset-top));
-  background: #0B101B center top / cover no-repeat;
-  -webkit-mask-image: linear-gradient(#000 52%, transparent); mask-image: linear-gradient(#000 52%, transparent);
-  transition: background-image .6s ease;
-}
-:root[data-page="forecast"] .v8-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(8, 12, 22, .25), rgba(8, 12, 22, .1) 30%, rgba(11, 16, 27, .65) 75%, #0B101B); }
-:root[data-theme="light"] .v8-hero { opacity: .35; }
 main { position: relative; z-index: 1; }
-:root[data-page="forecast"] .topbar::before { background: linear-gradient(to bottom, rgba(8, 12, 22, .55), rgba(8, 12, 22, 0)); }
 
-/* ---- Conditions at the top of the Forecast ---- */
-.v8-now { margin: 4px 0 18px; color: #F7F3EC; text-shadow: 0 2px 14px rgba(0, 0, 0, .55); }
-.v8-place { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; font: 400 1.4rem/1.2 var(--serif); }
-.v8-place small { font: 500 .85rem var(--sans); color: #D6D0C6; margin-left: 4px; }
-.v8-now-row { display: flex; align-items: center; gap: 14px; }
-.v8-temp { font: 400 5.4rem/.9 var(--serif); letter-spacing: -.02em; }
-.v8-cond { flex: 1; display: grid; gap: 1px; min-width: 0; }
-.v8-cond > span { font: 400 1.35rem/1.1 var(--serif); }
-.v8-cond small { font: 500 .84rem var(--sans); color: #D6D0C6; }
-.v8-hl { display: grid; gap: 6px; text-align: right; font: 400 1.25rem/1 var(--serif); }
-.v8-hl small { font: 600 .78rem var(--sans); color: #D6D0C6; margin-right: 2px; }
-.v8-sun { display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; padding: 9px 0; border-radius: 18px; background: rgba(10, 14, 26, .45); border: 1px solid rgba(255, 255, 255, .12); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); text-shadow: none; }
-.v8-sun > span { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.v8-sun > span + span { border-left: 1px solid rgba(255, 255, 255, .14); }
-.v8-sun span span { display: grid; }
-.v8-sun small { font: 500 .78rem var(--sans); color: #D6D0C6; }
-.v8-sun b { font: 400 1.3rem/1.1 var(--serif); }
+/* ---- Conditions, inside the spot card ---- */
+.card-now { display: grid; gap: 10px; margin: 0 0 14px; padding: 12px 14px; border-radius: 20px; background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .09); }
+.cn-main { display: flex; align-items: center; gap: 10px; }
+.cn-temp { font: 400 3rem/.9 var(--serif); letter-spacing: -.02em; }
+.cn-cond { display: grid; gap: 1px; min-width: 0; }
+.cn-cond > span { font: 400 1.15rem/1.15 var(--serif); }
+.cn-cond small { font: 500 .78rem var(--sans); color: var(--muted, #A9A49B); }
+.cn-cond small:first-child { font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: .66rem; }
+.cn-sun { display: grid; grid-template-columns: 1fr 1fr; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.cn-sun > span { display: flex; align-items: center; gap: 9px; }
+.cn-sun > span + span { padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, .08); }
+.cn-sun span span { display: grid; }
+.cn-sun small { font: 500 .74rem var(--sans); color: var(--muted, #A9A49B); }
+.cn-sun b { font: 400 1.1rem/1.1 var(--serif); }
+:root[data-theme="light"] .card-now { background: rgba(0, 0, 0, .035); border-color: rgba(0, 0, 0, .08); }
+:root[data-theme="light"] .cn-sun, :root[data-theme="light"] .cn-sun > span + span { border-color: rgba(0, 0, 0, .08); }
 .i3 { display: block; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .35)); }
 
 /* ---- Filters and the week ---- */
@@ -154,8 +141,7 @@ html[data-motion="reduced"] .band-now::before { animation: none; }
 .bf-sky.art::after { background: linear-gradient(rgba(10, 14, 24, .3), rgba(10, 14, 24, 0) 35%, rgba(17, 24, 39, .2) 70%, var(--surface)), var(--photo) center top / cover no-repeat; }
 
 /* ---- Cloud map ---- */
-.v8-tiles { filter: brightness(1.25) sepia(.35) hue-rotate(175deg) saturate(2.2) contrast(1.05); }
-.v8-labels { opacity: .7; }
+.v8-tiles { filter: grayscale(1) invert(1) contrast(.7) sepia(1) hue-rotate(185deg) saturate(2) brightness(.6); }
 .cm-rain { z-index: 449 !important; mix-blend-mode: screen; }
 :root[data-theme="dark"] .cm-layers button { background: rgba(16, 22, 36, .78); border-color: rgba(255, 255, 255, .16); color: #E6E1D9; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 :root[data-theme="dark"] .cm-layers button.on { background: var(--v8-amber); border-color: var(--v8-amber-rim); box-shadow: var(--v8-amber-glow); color: #FFF4E6; }
@@ -171,5 +157,4 @@ html[data-motion="reduced"] .band-now::before { animation: none; }
 @media (min-width: 1000px) {
   .home-grid { grid-template-areas: "head head" "call band" "call hours" "call others" "call foot"; grid-template-rows: auto auto auto auto 1fr; }
   .home-grid > .v8-hours { grid-area: hours; }
-  .v8-now { max-width: 640px; }
 }

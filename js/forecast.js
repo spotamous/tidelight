@@ -1,21 +1,21 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.0';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.0';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.0';
-import { update } from './storage.js?v=8.0';
-import { unshareFromCrew, syncNow } from './sync.js?v=8.0';
-import { coverUrl } from './photos.js?v=8.0';
-import { fetchForecasts, fetchKp } from './api.js?v=8.0';
-import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.0';
-import { render } from './app.js?v=8.0';
-import { openSpotForm, openSpotDetail } from './spots.js?v=8.0';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.0';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.0';
-import { untilText } from './field.js?v=8.0';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=8.0';
-import { PIN_ICON, openHere } from './here.js?v=8.0';
-import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.0';
-import { loadBandArt, drawBand } from './band.js?v=8.0';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.0.1';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.0.1';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.0.1';
+import { update } from './storage.js?v=8.0.1';
+import { unshareFromCrew, syncNow } from './sync.js?v=8.0.1';
+import { coverUrl } from './photos.js?v=8.0.1';
+import { fetchForecasts, fetchKp } from './api.js?v=8.0.1';
+import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.0.1';
+import { render } from './app.js?v=8.0.1';
+import { openSpotForm, openSpotDetail } from './spots.js?v=8.0.1';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.0.1';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.0.1';
+import { untilText } from './field.js?v=8.0.1';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=8.0.1';
+import { PIN_ICON, openHere } from './here.js?v=8.0.1';
+import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.0.1';
+import { loadBandArt, drawBand } from './band.js?v=8.0.1';
 
 /* ================= forecast ================= */
 
@@ -715,7 +715,7 @@ export function avatar(name, size = 28) {
 }
 export const avatarStack = (names, size) => `<span class="avatars">${names.map(n => avatar(n, size)).join('')}</span>`;
 // The call: one session, painted in its own light, with the times that matter and one thing to do.
-export function callCard(e, nav = null) {
+export function callCard(e, nav = null, nowHtml = '') {
   const photo = coverUrl(e.spot);
   const planned = S().plans.some(p => p.key === e.key);
   const going = crewGoing(e);
@@ -752,6 +752,7 @@ export function callCard(e, nav = null) {
       </div>
     </div>
     <div class="call-body">
+      ${nowHtml}
       <dl class="call-times">${times.map(([k, val]) => `<div><dt>${k}</dt><dd class="num">${val}</dd></div>`).join('')}</dl>
       <p class="call-live num" id="liveLeave">${esc(liveLine(e))}</p>
       <p class="call-why">${esc(whySentence(e))}</p>
@@ -917,16 +918,15 @@ function conditionsHtml(place, data, marks, off, dayIdx, sel) {
   const day = data.hours.filter(x => x.t >= marks.nightEnd - 2 * 3600 && x.t <= marks.night + 2 * 3600 && x.temp != null);
   const hi = day.length ? Math.round(Math.max(...day.map(x => x.temp))) : null, lo = day.length ? Math.round(Math.min(...day.map(x => x.temp))) : null;
   const wind = h.wind != null ? `Wind ${Math.round(h.wind)} km/h` : '';
-  return `<section class="v8-now" aria-label="Conditions ${dayIdx === 0 ? 'now' : 'for the session'} at ${esc(place.name || 'this spot')}">
-    <p class="v8-place"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>${esc(place.name || 'Home')}${dayIdx === 0 ? '' : `<small>at ${esc(fmtTime(t, off))}</small>`}</p>
-    <div class="v8-now-row">
-      <b class="v8-temp num">${Math.round(h.temp)}°</b>
-      <span class="v8-cond">${icon3d(w.icon, 44)}<span>${esc(w.word)}</span><small>${esc(wind)}</small></span>
-      ${hi != null ? `<span class="v8-hl num"><span><small>H</small> ${hi}°</span><span><small>L</small> ${lo}°</span></span>` : ''}
+  const when = dayIdx === 0 ? 'Now' : `At ${fmtTime(t, off)}`;
+  return `<section class="card-now" aria-label="Conditions ${dayIdx === 0 ? 'now' : 'for the session'} at ${esc(place.name || 'this spot')}">
+    <div class="cn-main">
+      <b class="cn-temp num">${Math.round(h.temp)}°</b>${icon3d(w.icon, 40)}
+      <span class="cn-cond"><small>${esc(when)}</small><span>${esc(w.word)}</span><small>${esc([wind, hi != null ? `H ${hi}° L ${lo}°` : ''].filter(Boolean).join(' · '))}</small></span>
     </div>
-    <div class="v8-sun">
-      <span>${icon3d('sunset', 30)}<span><small>Sunrise</small><b class="num">${esc(fmtTime(marks.sunrise, off))}</b></span></span>
-      <span>${icon3d('sunset', 30)}<span><small>Sunset</small><b class="num">${esc(fmtTime(marks.sunset, off))}</b></span></span>
+    <div class="cn-sun">
+      <span>${icon3d('sunset', 26)}<span><small>Sunrise</small><b class="num">${esc(fmtTime(marks.sunrise, off))}</b></span></span>
+      <span>${icon3d('sunset', 26)}<span><small>Sunset</small><b class="num">${esc(fmtTime(marks.sunset, off))}</b></span></span>
     </div>
   </section>`;
 }
@@ -1075,12 +1075,12 @@ export async function renderForecast(v) {
   }
 
   const placeData = forecasts[(view?.spot || place)?.id];
-  const hero = $('.v8-hero');
-  if (hero) hero.style.backgroundImage = `url('${heroUrl(heroFor(band.marks, ui.homeDay === 0 ? now : (sel?.t ?? now)))}')`;
+  const nowSpot = sel?.spot || view?.spot || place;
+  const nowMarks = nowSpot === place ? band.marks : lightBand(w0, nowSpot).marks;   // that spot's own sunrise and sunset
+  const nowHtml = conditionsHtml(nowSpot, forecasts[nowSpot?.id], nowMarks, viewOff, ui.homeDay, sel);
   const skyDay = bandDay(view, w0, band.marks, place);
   v.innerHTML = `
     ${forecastAlerts(st, failed)}
-    ${conditionsHtml(view?.spot || place, placeData, band.marks, viewOff, ui.homeDay, sel)}
     ${weekStrip(evs, viewOff)}
     ${seasBanner()}
     <div id="stormSlot">${stormsBanner()}</div>
@@ -1090,9 +1090,9 @@ export async function renderForecast(v) {
       <p class="updated ${stale ? 'stale' : ''}">${navigator.onLine ? `${stale ? `Updating, saved ${savedAgo()}` : `Updated ${savedAgo()}`} ` : `Offline, saved ${savedAgo()} `}<button class="link-btn" id="refreshLink">Refresh</button></p>
       ${quickRow()}
     </header>
-    ${sel ? callCard(sel, { index: order.findIndex(e => e.key === sel.key), total: order.length })
-      : noData ? `<section class="call-empty"><p>No forecast to show yet.</p><p class="small muted">Tidelight shows nothing rather than guess. Try again in a minute.</p><button class="btn primary" id="retryEmpty">Try again</button></section>`
-      : `<section class="call-empty"><p>${ui.homeDay === 0 ? (ui.weekType !== 'all' ? `Today's ${ui.weekType} is done.` : "Today's light is done.") : ui.weekType !== 'all' ? `No ${ui.weekType}s on this day.` : 'No sessions on this day.'}</p>${nextWithLight != null ? `<button class="btn" data-day="${nextWithLight}">Show ${nextWithLight === 1 ? 'tomorrow' : esc(fmtWeekday(now + nextWithLight * 86400, offset))}</button>` : ''}</section>`}
+    ${sel ? callCard(sel, { index: order.findIndex(e => e.key === sel.key), total: order.length }, nowHtml)
+      : noData ? `${nowHtml}<section class="call-empty"><p>No forecast to show yet.</p><p class="small muted">Tidelight shows nothing rather than guess. Try again in a minute.</p><button class="btn primary" id="retryEmpty">Try again</button></section>`
+      : `${nowHtml}<section class="call-empty"><p>${ui.homeDay === 0 ? (ui.weekType !== 'all' ? `Today's ${ui.weekType} is done.` : "Today's light is done.") : ui.weekType !== 'all' ? `No ${ui.weekType}s on this day.` : 'No sessions on this day.'}</p>${nextWithLight != null ? `<button class="btn" data-day="${nextWithLight}">Show ${nextWithLight === 1 ? 'tomorrow' : esc(fmtWeekday(now + nextWithLight * 86400, offset))}</button>` : ''}</section>`}
     <figure class="band-wrap">
       <div class="band ${bandRevealed ? '' : 'reveal'}" style="background:${band.gradient}" tabindex="0" role="slider"
         aria-label="${esc(dayName)}'s light, 3am to 3am. Drag, or use the arrow keys, to see conditions at any time." aria-valuemin="0" aria-valuemax="1440" aria-valuenow="0">
