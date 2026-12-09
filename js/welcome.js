@@ -1,24 +1,33 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=7.10';
-import { APP_VERSION } from './version.js?v=7.10';
-import { esc, toast, getPosition, uid } from './util.js?v=7.10';
-import { openSkyAR } from './skyar.js?v=7.10';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=7.10';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=7.10';
-import { searchPlaces, placeName } from './api.js?v=7.10';
-import { update } from './storage.js?v=7.10';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=7.10';
-import { render, setTab } from './app.js?v=7.10';
-import { openAligner, openTideWindows } from './planners.js?v=7.10';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=7.10';
-import { PIN_ICON } from './here.js?v=7.10';
-import { loadCrew } from './crews.js?v=7.10';
+import { openAccuracy } from './accuracy.js?v=8.0';
+import { APP_VERSION } from './version.js?v=8.0';
+import { esc, toast, getPosition, uid } from './util.js?v=8.0';
+import { openSkyAR } from './skyar.js?v=8.0';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.0';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.0';
+import { searchPlaces, placeName } from './api.js?v=8.0';
+import { update } from './storage.js?v=8.0';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.0';
+import { render, setTab } from './app.js?v=8.0';
+import { openAligner, openTideWindows } from './planners.js?v=8.0';
+import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.0';
+import { PIN_ICON } from './here.js?v=8.0';
+import { loadCrew } from './crews.js?v=8.0';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.0', date: '9 Dec', title: 'A new look', items: [
+    'Tidelight has a new look. Real painted skies, glass cards and an amber glow for the best light.',
+    'The top of the Forecast now shows the conditions where you\'re looking: the temperature, the sky, the day\'s high and low, and sunrise and sunset.',
+    'The light band is now drawn from real sky colours, from starry night through dawn, golden hour and sunset. Forecast cloud hovers where it\'s due, rain falls in the wet hours and the moon shows at night.',
+    'Weather icons are now 3D, and a new Next hours row shows the temperature and sky hour by hour. Golden and blue hours glow amber.',
+    'The best session\'s card now shows the spot\'s own photo, with how much high, mid and low cloud is about.',
+    'The cloud map shows cloud as it looks from above, over a dark map. Thin cloud breaks into patches and thick cloud shows whole. Rain now shows too, light to heavy.',
+    'The side view in the cloud map now shows the curve of the earth at dusk, a photographer on the rock, and the cloud decks lit by the setting sun.',
+  ] },
   { v: '7.10', date: '9 Dec', title: 'See the light reach the clouds', items: [
     'Tap a point on the cloud map for a new side view. It shows you on your hill, the curve of the earth, and the low, mid and high cloud forecast towards the sun and away from it.',
     'The sunlight is drawn as a straight line to the cloud above you. Clouds the sun can reach glow gold or rose. Clouds it can\'t reach stay grey.',

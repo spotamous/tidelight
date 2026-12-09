@@ -1,6 +1,6 @@
 // Free, keyless data from Open-Meteo (https://open-meteo.com). Personal / non-commercial use.
-import { nearestIndex, tideInfo } from './scoring.js?v=7.10';
-import { huntsOf, DAY_HUNTS } from './hunts.js?v=7.10';
+import { nearestIndex, tideInfo } from './scoring.js?v=8.0';
+import { huntsOf, DAY_HUNTS } from './hunts.js?v=8.0';
 
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 const MARINE = 'https://marine-api.open-meteo.com/v1/marine';
@@ -688,17 +688,17 @@ export async function fetchCloudPoints(points, model = 'best_match', { onBatch =
   let i = 0, failed = 0, lastErr = null;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const one = async b => {
-    const q = { ...coords(b.map(p => ({ lat: p.lat.toFixed(2), lon: p.lon.toFixed(2) }))), hourly: 'cloud_cover_low,cloud_cover_mid,cloud_cover_high', timeformat: 'unixtime', forecast_days: 4 };
+    const q = { ...coords(b.map(p => ({ lat: p.lat.toFixed(2), lon: p.lon.toFixed(2) }))), hourly: 'cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation', timeformat: 'unixtime', forecast_days: 4 };
     if (model !== 'best_match') q.models = model;
     for (let attempt = 0; ; attempt++) {
       try {
         const a = asList(await getJSON(`${FORECAST}?${qs(q)}`, 20000), b.length);
         a.forEach((x, k) => {
           const H = x.hourly || {}, f = n => H[n] || H[`${n}_${model}`] || [];
-          const low = f('cloud_cover_low'), mid = f('cloud_cover_mid'), high = f('cloud_cover_high');
+          const low = f('cloud_cover_low'), mid = f('cloud_cover_mid'), high = f('cloud_cover_high'), rain = f('precipitation');
           // Total cloud worked out from the three layers (as if they overlap at random), saving a quarter of the download.
           const total = low.map((l, i) => (l == null && mid[i] == null && high[i] == null ? null : Math.round(100 * (1 - (1 - (l ?? 0) / 100) * (1 - (mid[i] ?? 0) / 100) * (1 - (high[i] ?? 0) / 100)))));
-          cloudPts.set(`${model}|${b[k].lat.toFixed(2)}|${b[k].lon.toFixed(2)}`, { at: Date.now(), v: { time: H.time || [], low, mid, high, total } });
+          cloudPts.set(`${model}|${b[k].lat.toFixed(2)}|${b[k].lon.toFixed(2)}`, { at: Date.now(), v: { time: H.time || [], low, mid, high, total, rain } });
         });
         saveCloudCache();
         onBatch?.();

@@ -1,17 +1,17 @@
 // Tidelight: The Plans tab: upcoming, crew and history views, gear lists, alarms and rating a shoot.
-import { update } from './storage.js?v=7.10';
-import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast } from './util.js?v=7.10';
-import { gearFor } from './gear.js?v=7.10';
-import { currentUser, unshareFromCrew } from './sync.js?v=7.10';
-import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=7.10';
-import { fetchHistorical } from './api.js?v=7.10';
-import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=7.10';
-import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=7.10';
-import { TYPE_NAME, whyLine } from './forecast.js?v=7.10';
-import { untilText } from './field.js?v=7.10';
-import { render, setTab } from './app.js?v=7.10';
-import { snap } from './records.js?v=7.10';
-import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=7.10';
+import { update } from './storage.js?v=8.0';
+import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast } from './util.js?v=8.0';
+import { gearFor } from './gear.js?v=8.0';
+import { currentUser, unshareFromCrew } from './sync.js?v=8.0';
+import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.0';
+import { fetchHistorical } from './api.js?v=8.0';
+import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.0';
+import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.0';
+import { TYPE_NAME, whyLine } from './forecast.js?v=8.0';
+import { untilText } from './field.js?v=8.0';
+import { render, setTab } from './app.js?v=8.0';
+import { snap } from './records.js?v=8.0';
+import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.0';
 
 /* ================= plans ================= */
 

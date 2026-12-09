@@ -1,15 +1,16 @@
-// Tidelight: cloud map (7.9). Low, mid and high cloud painted over a zoomable map, hour by hour for
-// four days. Cloud is read for a grid of points across whatever's on screen, blended smoothly between
-// neighbouring points, with a hard cut-off under 15% so cloud banks keep clear edges (no blur).
-import { esc, fmtTime, fmtDay, clamp } from './util.js?v=7.10';
-import { S } from './core.js?v=7.10';
-import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=7.10';
-import { openHereAt } from './here.js?v=7.10';
-import { openSpotDetail } from './spots.js?v=7.10';
-import { compass16, COMPASS_NAME } from './seas.js?v=7.10';
-import { drawLightScene } from './lightscene.js?v=7.10';
+// Tidelight: cloud map (7.9, redrawn for 8.0). Cloud over a zoomable map, hour by hour for four days.
+// Cloud is read for a grid of points across whatever's on screen and blended smoothly between them; 8.0
+// draws it from real cloud artwork seen from above (cloudsat.js), with rain as radar-style cells.
+import { esc, fmtTime, fmtDay, clamp } from './util.js?v=8.0';
+import { S } from './core.js?v=8.0';
+import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.0';
+import { openHereAt } from './here.js?v=8.0';
+import { openSpotDetail } from './spots.js?v=8.0';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.0';
+import { drawLightScene } from './lightscene.js?v=8.0';
+import { loadCloudArt, loadCloudTex, paintCloudsArt, paintRain } from './cloudsat.js?v=8.0';
 
-const LAYERS = { low: [94, 143, 168], mid: [217, 160, 102], high: [237, 227, 255], total: [214, 220, 226] };
+const LAYERS = { low: [79, 209, 165], mid: [167, 139, 250], high: [96, 165, 250], total: [214, 220, 226] };   // the card's dots and bars
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total' };
 const CUT = 15;   // under this much cover, draw nothing: keeps edges sharp and the clear sky clear
 const alphaOf = v => (v == null || v < CUT ? 0 : 0.26 + 0.5 * ((v - CUT) / (100 - CUT)));
@@ -28,7 +29,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=7.10').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=8.0').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };
@@ -44,7 +45,7 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
       <label class="cm-model"><span class="sr-only">Weather model</span><select data-cm="model">${CLOUD_MODELS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
     </div>
     <div class="cm-layers" role="group" aria-label="Cloud layers">
-      ${['low', 'mid', 'high'].map(k => `<button data-layer="${k}"><i style="background:rgb(${LAYERS[k]})"></i>${LABEL[k]}</button>`).join('')}
+      ${['low', 'mid', 'high'].map(k => `<button data-layer="${k}">${LABEL[k]}</button>`).join('')}
       <button data-layer="total">Total</button>
     </div>
     <p class="cm-status" aria-live="polite" hidden></p>
@@ -59,7 +60,7 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
       </div>
       <div class="cm-track"><div class="cm-sun" id="cmSun" aria-hidden="true"></div><input type="range" id="cmRange" min="0" max="0" value="0" aria-label="Forecast hour"></div>
       <div class="cm-days" id="cmDays" aria-hidden="true"></div>
-      <p class="cm-key">Colour shows the height of the cloud. Stronger colour means thicker cloud. Ticks mark sunrise and sunset.</p>
+      <p class="cm-key"><span class="cm-key-c"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 18.5h9.8a4.2 4.2 0 0 0 .6-8.4 5.8 5.8 0 0 0-11.2-1.2A4.8 4.8 0 0 0 7.5 18.5z"/></svg>Cloud</span><span class="cm-key-r"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6l-3 12M13 6l-3 12M18 6l-3 12"/></svg>Rain</span><span>Light</span><i class="cm-key-bar" aria-hidden="true"></i><span>Heavy</span></p><p class="cm-key cm-key-note">Thin cloud breaks into patches; thick cloud shows whole. Ticks mark sunrise and sunset.</p>
     </div>
     <div class="cm-card" id="cmCard" hidden></div>`;
   document.body.appendChild(el);
@@ -67,14 +68,18 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
 
   const map = window.L.map(el.querySelector('#cmMap'), { zoomControl: false, attributionControl: false, minZoom: 4, maxZoom: 11 }).setView([c.lat, c.lon], zoom || 7);
   window.L.control.attribution({ position: 'topright', prefix: false }).addTo(map);
-  window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 11, className: 'base-tiles', attribution: '&copy; OpenStreetMap · Cloud: Open-Meteo' }).addTo(map);
+  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', { maxZoom: 11, subdomains: 'abcd', className: 'v8-tiles', attribution: '&copy; OpenStreetMap &copy; CARTO · Cloud: Open-Meteo' }).addTo(map);
+  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', { maxZoom: 11, subdomains: 'abcd', className: 'v8-labels', pane: 'shadowPane' }).addTo(map);
+  const rainCanvas = document.createElement('canvas');
+  rainCanvas.className = 'cm-canvas cm-rain';
+  map.getContainer().appendChild(rainCanvas);
   const canvas = document.createElement('canvas');
   canvas.className = 'cm-canvas';
   map.getContainer().appendChild(canvas);
   st.spots.forEach(sp => window.L.circleMarker([sp.lat, sp.lon], { radius: 6, color: '#0F1111', weight: 2, fillColor: '#D9A066', fillOpacity: 1 })
     .bindTooltip(esc(sp.name), { permanent: map.getZoom() >= 7, direction: 'right', className: 'cm-tip', offset: [6, 0] }).addTo(map));
 
-  cm = { el, map, canvas, model: pref('model', 'best_match'), layers: pref('layers', { low: true, mid: true, high: true, total: false }), want: t, times: [], idx: 0, grid: null, play: null, anchor: null, seq: 0 };
+  cm = { el, map, canvas, rainCanvas, model: pref('model', 'best_match'), layers: pref('layers', { low: true, mid: true, high: true, total: false }), want: t, times: [], idx: 0, grid: null, play: null, anchor: null, seq: 0 };
   el.querySelector('[data-cm="model"]').value = cm.model;
   drawLayerButtons();
 
@@ -95,13 +100,14 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
 
   // While panning, slide the painted layer along; repaint when the map settles.
   map.on('movestart', () => { cm.anchor = cm.anchor || { ll: map.containerPointToLatLng([0, 0]) }; });
-  map.on('move', () => { if (!cm.anchor) return; const p = map.latLngToContainerPoint(cm.anchor.ll); canvas.style.transform = `translate(${p.x}px, ${p.y}px)`; });
-  map.on('zoomstart', () => { canvas.style.opacity = '0'; });
-  map.on('moveend', () => { canvas.style.transform = ''; canvas.style.opacity = ''; cm.anchor = null; load(); });
+  map.on('move', () => { if (!cm.anchor) return; const p = map.latLngToContainerPoint(cm.anchor.ll); canvas.style.transform = rainCanvas.style.transform = `translate(${p.x}px, ${p.y}px)`; });
+  map.on('zoomstart', () => { canvas.style.opacity = rainCanvas.style.opacity = '0'; });
+  map.on('moveend', () => { canvas.style.transform = rainCanvas.style.transform = ''; canvas.style.opacity = rainCanvas.style.opacity = ''; cm.anchor = null; load(); });
   map.on('click', e => showPoint(e.latlng.lat, e.latlng.lng));
   window.addEventListener('resize', onResize);
   el.querySelector('[data-cm="close"]').focus();
   load();
+  Promise.all([loadCloudArt(), loadCloudTex()]).then(() => paint());
 }
 function onResize() { if (cm) { cm.map.invalidateSize(); paint(); } }
 export function closeCloudMap() {
@@ -285,7 +291,7 @@ function coarseAt(k, lat, lon, t) {
   if (!c) return null;
   const r = (c.lats[0] - lat) / c.step, q = (lon - c.lons[0]) / c.step, r0 = Math.floor(r), q0 = Math.floor(q);
   if (r0 < 0 || q0 < 0 || r0 >= c.lats.length - 1 || q0 >= c.lons.length - 1) return null;
-  const v = (i, j) => { const p = cloudPoint(cm.model, c.lats[i], c.lons[j]); const x = p ? p.time.indexOf(t) : -1; return x >= 0 ? p[k][x] : null; };
+  const v = (i, j) => { const p = cloudPoint(cm.model, c.lats[i], c.lons[j]); const x = p ? p.time.indexOf(t) : -1; return x >= 0 ? (p[k] ? p[k][x] : 0) : null; };
   const a = v(r0, q0), b = v(r0, q0 + 1), cc = v(r0 + 1, q0), d = v(r0 + 1, q0 + 1);
   if (a == null || b == null || cc == null || d == null) return null;
   const fr = r - r0, fq = q - q0;
@@ -293,13 +299,13 @@ function coarseAt(k, lat, lon, t) {
 }
 function valuesAt(t) {
   // One 2D array per layer for the hour, rows north→south, columns west→east.
-  const g = cm.grid, out = { low: [], mid: [], high: [], total: [] };
+  const g = cm.grid, out = { low: [], mid: [], high: [], total: [], rain: [] };
   for (const la of g.lats) {
-    const rows = { low: [], mid: [], high: [], total: [] };
+    const rows = { low: [], mid: [], high: [], total: [], rain: [] };
     for (const lo of g.lons) {
       const p = cloudPoint(cm.model, la, lo);
       const i = p ? p.time.indexOf(t) : -1;
-      for (const k in rows) rows[k].push(i >= 0 ? p[k][i] : coarseAt(k, la, lo, t));
+      for (const k in rows) rows[k].push(i >= 0 ? (p[k] ? p[k][i] : 0) : coarseAt(k, la, lo, t));
     }
     for (const k in out) out[k].push(rows[k]);
   }
@@ -322,55 +328,48 @@ function axis(f, n) {
 }
 function paint() {
   if (!cm || !cm.grid || !cm.times.length) return;
-  const map = cm.map, size = map.getSize(), canvas = cm.canvas;
-  const sc = Math.min(1.5, window.devicePixelRatio || 1);
-  const W = Math.round(size.x * sc), H = Math.round(size.y * sc);
-  canvas.width = W; canvas.height = H;
-  canvas.style.width = `${size.x}px`; canvas.style.height = `${size.y}px`;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(W, H), px = img.data;
+  const map = cm.map, size = map.getSize(), canvas = cm.canvas, rainC = cm.rainCanvas;
+  for (const c of [canvas, rainC]) { c.style.width = `${size.x}px`; c.style.height = `${size.y}px`; }
+  // The forecast, sampled on a screen grid every few pixels (smooth curves through the model's points).
+  const STEP = 8, gw = Math.ceil(size.x / STEP) + 1, gh = Math.ceil(size.y / STEP) + 1;
   const g = cm.grid, V = valuesAt(cm.times[cm.idx]);
   const b = map.getBounds(), yN = mercY(b.getNorth()), yS = mercY(b.getSouth()), w = b.getWest(), e = b.getEast();
   const lat0 = g.lats[0], lon0 = g.lons[0], step = g.step, nr = g.lats.length, nc = g.lons.length;
-  const colF = new Float32Array(W), rowF = new Float32Array(H);
-  for (let x = 0; x < W; x++) colF[x] = ((w + (e - w) * (x + 0.5) / W) - lon0) / step;
-  for (let y = 0; y < H; y++) rowF[y] = (lat0 - latOfY(yN + (yS - yN) * (y + 0.5) / H)) / step;
+  const colF = new Float32Array(gw), rowF = new Float32Array(gh);
+  for (let x = 0; x < gw; x++) colF[x] = ((w + (e - w) * Math.min(1, x * STEP / size.x)) - lon0) / step;
+  for (let y = 0; y < gh; y++) rowF[y] = (lat0 - latOfY(yN + (yS - yN) * Math.min(1, y * STEP / size.y))) / step;
   const CX = axis(colF, nc), RY = axis(rowF, nr);
-  const order = cm.layers.total ? ['total'] : ['low', 'mid', 'high'].filter(k => cm.layers[k]);
-  const sample = (A, ry, cx) => {
-    let s = 0;
-    for (let a = 0; a < 4; a++) {
-      const row = A[ry.idx[a]];
-      let rs = 0;
-      for (let q = 0; q < 4; q++) { const v = row[cx.idx[q]]; if (v == null) return bilin(A, ry, cx); rs += v * cx.w[q]; }
-      s += rs * ry.w[a];
-    }
-    return s < 0 ? 0 : s > 100 ? 100 : s;
-  };
   const bilin = (A, ry, cx) => {
     const r0 = A[ry.i], r1 = A[ry.i + 1], a = r0[cx.i], b2 = r0[cx.i + 1], c2 = r1[cx.i], d = r1[cx.i + 1];
     if (a == null || b2 == null || c2 == null || d == null) return null;
     return (a * (1 - cx.t) + b2 * cx.t) * (1 - ry.t) + (c2 * (1 - cx.t) + d * cx.t) * ry.t;
   };
-  for (let y = 0; y < H; y++) {
-    const ry = RY[y];
-    if (!ry) continue;
-    for (let x = 0; x < W; x++) {
-      const cx = CX[x];
-      if (!cx) continue;
-      let R = 0, G = 0, B = 0, A = 0;
-      for (const k of order) {
-        const a = alphaOf(sample(V[k], ry, cx));
-        if (!a) continue;
-        const [cr, cg, cb] = LAYERS[k];
-        R = cr * a + R * (1 - a); G = cg * a + G * (1 - a); B = cb * a + B * (1 - a); A = a + A * (1 - a);
-      }
-      if (!A) continue;
-      const o = (y * W + x) * 4;
-      px[o] = R / A; px[o + 1] = G / A; px[o + 2] = B / A; px[o + 3] = A * 255;
+  const sample = (A, ry, cx) => {
+    let s = 0;
+    for (let q = 0; q < 4; q++) {
+      const row = A[ry.idx[q]];
+      let rs = 0;
+      for (let r = 0; r < 4; r++) { const v = row[cx.idx[r]]; if (v == null) return bilin(A, ry, cx); rs += v * cx.w[r]; }
+      s += rs * ry.w[q];
+    }
+    return s;
+  };
+  const show = cm.layers.total ? { low: true, mid: true, high: true } : cm.layers;
+  const grid = { gw, gh, low: new Float32Array(gw * gh), mid: new Float32Array(gw * gh), high: new Float32Array(gw * gh), rain: new Float32Array(gw * gh) };
+  for (let y = 0; y < gh; y++) {
+    const ry = RY[y]; if (!ry) continue;
+    for (let x = 0; x < gw; x++) {
+      const cx = CX[x]; if (!cx) continue;
+      const i = y * gw + x;
+      for (const k of ['low', 'mid', 'high']) if (show[k]) { const v = sample(V[k], ry, cx); grid[k][i] = v == null ? 0 : clamp(v / 100, 0, 1); }
+      const r = bilin(V.rain, ry, cx); grid.rain[i] = r == null ? 0 : clamp(r / 4, 0, 1);   // 4 mm an hour is heavy
     }
   }
-  ctx.putImageData(img, 0, 0);
+  // The map's top-left corner in world pixels, so the cloud artwork stays fixed to the ground as you pan.
+  const Wz = 256 * 2 ** map.getZoom(), px = { x: (w + 180) / 360 * Wz, y: (0.5 - yN / (2 * Math.PI)) * Wz }, zoom = 2 ** (map.getZoom() - 7);
+  // Drawn at one pixel per screen point: soft cloud needs no more, and it keeps the hour slider quick.
+  paintRain(rainC, grid, { dpr: 1 });
+  paintCloudsArt(canvas, grid, { dpr: 1, ox: px.x, oy: px.y, zoom });
 }
 
 /* ---------- the light path (7.9.8) ---------- */

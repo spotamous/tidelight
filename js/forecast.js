@@ -1,20 +1,21 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=7.10';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=7.10';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=7.10';
-import { update } from './storage.js?v=7.10';
-import { unshareFromCrew, syncNow } from './sync.js?v=7.10';
-import { coverUrl } from './photos.js?v=7.10';
-import { fetchForecasts, fetchKp } from './api.js?v=7.10';
-import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=7.10';
-import { render } from './app.js?v=7.10';
-import { openSpotForm, openSpotDetail } from './spots.js?v=7.10';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=7.10';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=7.10';
-import { untilText } from './field.js?v=7.10';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=7.10';
-import { PIN_ICON, openHere } from './here.js?v=7.10';
-import { openCloudMap, prefetchCloud } from './cloudmap.js?v=7.10';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.0';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.0';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.0';
+import { update } from './storage.js?v=8.0';
+import { unshareFromCrew, syncNow } from './sync.js?v=8.0';
+import { coverUrl } from './photos.js?v=8.0';
+import { fetchForecasts, fetchKp } from './api.js?v=8.0';
+import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.0';
+import { render } from './app.js?v=8.0';
+import { openSpotForm, openSpotDetail } from './spots.js?v=8.0';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.0';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.0';
+import { untilText } from './field.js?v=8.0';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=8.0';
+import { PIN_ICON, openHere } from './here.js?v=8.0';
+import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.0';
+import { loadBandArt, drawBand } from './band.js?v=8.0';
 
 /* ================= forecast ================= */
 
@@ -490,17 +491,44 @@ export function skyNow(e) {
   return { kind: 'clear', word: night ? 'Clear night' : 'Clear' };
 }
 export function skyGlyph(e) {
+  return icon3d(skyIconKind(e));
+}
+// 8.0: the weather as a small 3D picture (from the icon artwork) rather than a line drawing.
+export function skyIconKind(e) {
   const { kind } = skyNow(e);
   const golden = e.type === 'sunrise' || e.type === 'sunset';
   const night = e.type === 'night' || skyClass(e) === 'sky-night';
-  const sun = night ? G_MOON : golden ? '<path d="M3 17.5h18M7.5 17.5a4.5 4.5 0 0 1 9 0"/><path d="M12 9.5V8M7.6 11.6l-1.1-1.1M16.4 11.6l1.1-1.1"/>' : G_SUN;
-  if (kind === 'rain') return G(`<path d="${G_CLOUD}" transform="translate(0 -3)"/><path d="M9 18.5l-1 2.5M12.5 18.5l-1 2.5M16 18.5l-1 2.5"/>`);
-  if (kind === 'fog') return G('<path d="M4 8.5h16M6 12.5h12M4 16.5h16"/>');
-  if (kind === 'cloudy') return G(`<path d="${G_CLOUD}"/>`);
-  if (kind === 'canvas') return G(golden ? '<path d="M3 17.5h18M7.5 17.5a4.5 4.5 0 0 1 9 0"/><path d="M4 7.5h7.5M14 5.5h6M9 11h9"/>' : `<g transform="translate(-2.4 -2.4) scale(.8)">${sun}</g><path d="M11 15.5h9M13.5 19h6"/>`);
-  if (kind === 'part') return G(`<g transform="translate(-2.4 -2.4) scale(.8)">${sun}</g><path d="${G_CLOUD_SM}"/>`);
-  return G(night ? `${G_MOON}<path d="M18.5 4.5v2M17.5 5.5h2"/>` : sun);
+  if (kind === 'rain') return (e.hour?.cape ?? 0) >= 800 || (e.hour?.code ?? 0) >= 95 ? 'storm' : 'rain';
+  if (kind === 'fog' || kind === 'cloudy') return 'cloud';
+  if (night) return 'night';
+  if (kind === 'canvas') return golden ? 'sunset' : 'partly';
+  if (kind === 'part') return 'partly';
+  return golden ? 'sunset' : 'sun';
 }
+export const icon3d = (k, size = 34) => `<img class="i3" src="img/v8/i3-${k}.webp?v=1" alt="" width="${size}" height="${size}" decoding="async">`;
+// The weather at one forecast hour, as a word and an icon kind.
+export function hourWeather(h, dark) {
+  if (!h) return { word: '–', icon: 'cloud' };
+  const low = h.low ?? 0, mid = h.mid ?? 0, high = h.high ?? 0, total = h.total ?? Math.max(low, mid, high), code = h.code ?? 0;
+  if (code >= 95) return { word: 'Thunderstorms', icon: 'storm' };
+  if ((h.precip ?? 0) >= 0.3 || (h.pp ?? 0) >= 60 || code >= 61) return { word: 'Showers', icon: 'rain' };
+  if (code === 45 || code === 48 || (h.vis != null && h.vis < 1500)) return { word: 'Fog', icon: 'cloud' };
+  if (total >= 88) return { word: 'Overcast', icon: 'cloud' };
+  if (total >= 60) return { word: 'Mostly cloudy', icon: dark ? 'cloud' : 'partly' };
+  if (total >= 30) return { word: 'Broken cloud', icon: dark ? 'night' : 'partly' };
+  if (total >= 12) return { word: 'Mostly clear', icon: dark ? 'night' : 'sun' };
+  return { word: dark ? 'Clear night' : 'Clear', icon: dark ? 'night' : 'sun' };
+}
+// The header picture for a moment: dawn, sunset or night (the artwork, 8.0).
+export function heroFor(marks, t) {
+  if (!marks) return 'sunset';
+  if (t < marks.nightEnd || t > marks.night) return 'night';
+  if (t < (marks.gEnd + marks.gStart) / 2) return 'dawn';
+  return 'sunset';
+}
+export const heroUrl = k => new URL(`img/v8/hero-${k}.jpg?v=1`, document.baseURI).href;   // absolute: it is also used inside CSS custom properties
+export const heroOfEvent = e => (e.type === 'night' ? 'night' : e.type === 'sunrise' ? 'dawn' : 'sunset');
+
 // A tiny mark for the session type, so each day's score says what it's for.
 const TYPE_MARK = {
   sunrise: '<path d="M3 18h18M7.5 18a4.5 4.5 0 0 1 9 0"/><path d="M12 11V4.5M9 7.5l3-3 3 3"/>',
@@ -703,10 +731,10 @@ export function callCard(e, nav = null) {
   if (pk && Math.abs(pk - e.t) > 45 * 60) times.push([`${HUNT_LABEL[e.topHunt]} peak`, fmtTime(pk, o)]);
   const score = `<span class="num" data-count="${e.score}">${e.score}</span>`;
   return `<article class="call ${slideFrom ? `slide-${slideFrom}` : ''}" aria-labelledby="callVerdict">
-    <div class="call-sky ${photo ? 'has-photo' : skyClass(e)}" data-ev="${esc(e.key)}" style="${photo ? `background-image:url('${photo}')` : `--sky:${skyOf(e)}`}">
+    <div class="call-sky has-photo ${photo ? '' : 'art'}" data-ev="${esc(e.key)}" style="background-image:url('${photo || heroUrl(heroOfEvent(e))}')">
       ${e.spot?.example && photo ? '<span class="call-credit">Photo: Tyson Waldron</span>' : ''}
       <div class="call-top">
-        <h2 class="call-verdict" id="callVerdict">${esc(huntPhrase(e))}</h2>
+        <h2 class="call-verdict" id="callVerdict"><small class="call-eyebrow">Light outlook</small>${esc(huntPhrase(e))}</h2>
         ${lab
           ? `<button class="call-score" data-lab="${esc(e.key)}" aria-label="Score ${e.score} out of 100. Try other weather">${score}<small>Try other weather</small></button>`
           : `<p class="call-score" role="img" aria-label="Score ${e.score} out of 100">${score}</p>`}
@@ -727,12 +755,19 @@ export function callCard(e, nav = null) {
       <dl class="call-times">${times.map(([k, val]) => `<div><dt>${k}</dt><dd class="num">${val}</dd></div>`).join('')}</dl>
       <p class="call-live num" id="liveLeave">${esc(liveLine(e))}</p>
       <p class="call-why">${esc(whySentence(e))}</p>
+      ${layerBars(e.hour)}
       ${e.topHunt === 'colour' && e.confidence ? `<p class="note conf-${e.confidence.level}">${{ high: 'The weather models agree.', medium: 'The weather models roughly agree.', low: 'The weather models disagree, so treat this as a maybe.' }[e.confidence.level]}</p>` : ''}
       ${e.access && !e.access.inside ? '<p class="note conf-low">The tide blocks access for this session.</p>' : ''}
       ${going.length ? `<p class="note crew">${avatarStack(going, 22)}${esc(goingText(going))}.</p>` : ''}
       <div class="call-actions">${planned ? commitPanel(e) : `<button class="btn primary" data-plan="${esc(e.key)}">Plan this shoot</button><button class="btn" data-ev="${esc(e.key)}">Briefing</button>`}</div>
     </div>
   </article>`;
+}
+// Cloud at each height for the session: three glowing bars (8.0).
+export function layerBars(h) {
+  if (!h || h.low == null) return '';
+  const row = (k, name, km, v) => `<div class="lb-row lb-${k}"><span class="lb-name"><i aria-hidden="true"></i>${name} <small>${km}</small></span><span class="lb-bar" aria-hidden="true"><b style="width:${Math.round(v ?? 0)}%"></b></span><b class="lb-v num">${Math.round(v ?? 0)}%</b></div>`;
+  return `<div class="layer-bars" role="group" aria-label="Cloud at each height">${row('high', 'High', '8–12 km', h.high)}${row('mid', 'Mid', '3–8 km', h.mid)}${row('low', 'Low', '0–3 km', h.low)}</div>`;
 }
 /* ---------- scrubbing the light band ---------- */
 export function phaseAt(marks, t) {
@@ -867,6 +902,89 @@ export function layoutBandMarks() {
   }
 }
 window.addEventListener('resize', () => { if (ui.tab === 'forecast') layoutBandMarks(); });
+
+/* ---------- 8.0: the header, the next hours and the light band's sky ---------- */
+// What it's like at the place you're looking at: now (today) or at the session (other days), with the day's
+// high and low and its sunrise and sunset.
+function conditionsHtml(place, data, marks, off, dayIdx, sel) {
+  if (!data?.hours?.length) return '';
+  const now = Date.now() / 1000;
+  const t = dayIdx === 0 ? now : (sel?.t ?? marks.sunrise + 6 * 3600);
+  const i = nearestIndex(data.hours, t), h = i >= 0 ? data.hours[i] : null;
+  if (!h || h.temp == null) return '';
+  const dark = t < marks.dawn || t > marks.dusk;
+  const w = hourWeather(h, dark);
+  const day = data.hours.filter(x => x.t >= marks.nightEnd - 2 * 3600 && x.t <= marks.night + 2 * 3600 && x.temp != null);
+  const hi = day.length ? Math.round(Math.max(...day.map(x => x.temp))) : null, lo = day.length ? Math.round(Math.min(...day.map(x => x.temp))) : null;
+  const wind = h.wind != null ? `Wind ${Math.round(h.wind)} km/h` : '';
+  return `<section class="v8-now" aria-label="Conditions ${dayIdx === 0 ? 'now' : 'for the session'} at ${esc(place.name || 'this spot')}">
+    <p class="v8-place"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>${esc(place.name || 'Home')}${dayIdx === 0 ? '' : `<small>at ${esc(fmtTime(t, off))}</small>`}</p>
+    <div class="v8-now-row">
+      <b class="v8-temp num">${Math.round(h.temp)}°</b>
+      <span class="v8-cond">${icon3d(w.icon, 44)}<span>${esc(w.word)}</span><small>${esc(wind)}</small></span>
+      ${hi != null ? `<span class="v8-hl num"><span><small>H</small> ${hi}°</span><span><small>L</small> ${lo}°</span></span>` : ''}
+    </div>
+    <div class="v8-sun">
+      <span>${icon3d('sunset', 30)}<span><small>Sunrise</small><b class="num">${esc(fmtTime(marks.sunrise, off))}</b></span></span>
+      <span>${icon3d('sunset', 30)}<span><small>Sunset</small><b class="num">${esc(fmtTime(marks.sunset, off))}</b></span></span>
+    </div>
+  </section>`;
+}
+// The next hours at the place: today from now, other days from a little before the session.
+function nextHoursHtml(data, marks, off, dayIdx, sel) {
+  if (!data?.hours?.length) return '';
+  const now = Date.now() / 1000;
+  const from = dayIdx === 0 ? now - 1800 : (sel ? sel.t - 4 * 3600 : marks.sunrise);
+  const list = data.hours.filter(h => h.t >= from).slice(0, 10);
+  if (list.length < 3) return '';
+  const golden = t => (t >= marks.dawn - 1800 && t <= marks.gEnd) || (t >= marks.gStart - 1800 && t <= marks.dusk + 1800);
+  const cells = list.map((h, i) => {
+    const dark = h.t < marks.dawn || h.t > marks.dusk, w = hourWeather(h, dark);
+    const label = dayIdx === 0 && i === 0 ? 'Now' : fmtTime(h.t, off).replace(':00', '');
+    return `<li class="nh ${golden(h.t) ? 'gold' : ''}"><span class="nh-t">${esc(label)}</span>${icon3d(w.icon, 34)}<b class="num">${h.temp != null ? `${Math.round(h.temp)}°` : '–'}</b><span class="sr-only">${esc(w.word)}</span></li>`;
+  }).join('');
+  return `<section class="v8-hours" aria-labelledby="nhTitle"><h2 id="nhTitle">${dayIdx === 0 ? 'Next hours' : 'Around the session'}</h2><ol class="nh-row">${cells}</ol></section>`;
+}
+// The forecast's hours as the light band's sky (times in ms, cover 0–1).
+function bandDay(e, w0, marks, place) {
+  const data = e && forecasts[e.spot.id];
+  const cl = x => Math.max(0, Math.min(1, x));
+  const hours = [];
+  for (let k = 0; k < 24; k++) {
+    const t = w0 + k * 3600;
+    const i = data ? nearestIndex(data.hours, t + 1800) : -1, h = i >= 0 ? data.hours[i] : null;
+    hours.push({ t: t * 1000, low: (h?.low ?? 0) / 100, mid: (h?.mid ?? 0) / 100, high: (h?.high ?? 0) / 100, rain: h ? cl(((h.pp ?? 0) - 35) / 40) * (h.precip > 0.1 ? 1 : 0.6) : 0 });
+  }
+  let moon = null;
+  const SC = window.SunCalc;
+  if (SC && place && SC.getMoonPosition) {
+    let best = 0.12;
+    for (let t = marks.night; t < w0 + 86400; t += 1800) { const p = SC.getMoonPosition(new Date(t * 1000), place.lat, place.lon); if (p.altitude > best) { best = p.altitude; moon = t * 1000; } }
+    for (let t = w0; t < marks.nightEnd; t += 1800) { const p = SC.getMoonPosition(new Date(t * 1000), place.lat, place.lon); if (p.altitude > best) { best = p.altitude; moon = t * 1000; } }
+  }
+  return { from: w0 * 1000, sunrise: marks.sunrise * 1000, sunset: marks.sunset * 1000, moon, hours,
+    cloud: hours.some(h => Math.max(h.low, h.mid, h.high) >= 0.25), rain: hours.some(h => h.rain > 0.1) };
+}
+// Draw the band's sky, and keep it gently moving while it's on screen (stars, hovering cloud, rain).
+let bandAnim = 0;
+function runBand(day) {
+  cancelAnimationFrame(bandAnim);
+  const cv = $('.band-cv');
+  if (!cv) return;
+  loadBandArt().then(() => {
+    if (!cv.isConnected) return;
+    if (!motionOK()) { drawBand(cv, day, 0); return; }
+    const t0 = performance.now();
+    let last = 0;
+    const tick = now => {
+      if (!cv.isConnected) return;
+      if (!document.hidden && now - last > 50) { last = now; drawBand(cv, day, (now - t0) / 1000); }
+      bandAnim = requestAnimationFrame(tick);
+    };
+    bandAnim = requestAnimationFrame(tick);
+  });
+}
+
 export async function renderForecast(v) {
   const st = S();
   if (!st.spots.length) return emptySpots(v);
@@ -924,7 +1042,7 @@ export async function renderForecast(v) {
     if (hasSpan) spanTimes = `${fmtTime(H.from, e.offset).replace(':00', '')}–${fmtTime(H.to, e.offset).replace(':00', '')}`;
     const span = hasSpan ? `<span class="band-span" style="left:${at(H.from, e.offset)}%; width:${Math.max(1, at(H.to, e.offset) - at(H.from, e.offset))}%"><b class="span-label">Good light ${spanTimes}</b></span>` : '';
     const more = counts[e.type] > 1 ? `<span class="band-more" aria-hidden="true">+${counts[e.type] - 1}</span>` : '';
-    return `${span}<span class="band-pin" style="left:${at(e.t, e.offset)}%" aria-hidden="true"></span><button class="band-mark ${e.key === ui.homeSel ? 'on' : ''} ${plannedKeys.has(e.key) ? 'planned' : ''}" data-pos="${at(e.t, e.offset)}" style="left:${at(e.t, e.offset)}%; --i:${mi}; --fill:${bandFill(e.score)}; --ink:${bandInk(e.score)}" data-sel="${esc(e.key)}"
+    return `${span}<span class="band-pin" style="left:${at(e.t, e.offset)}%" aria-hidden="true"></span><button class="band-mark ${e.key === ui.homeSel ? 'on' : ''} ${plannedKeys.has(e.key) ? 'planned' : ''} ${e.score >= 80 ? 'hi' : e.score >= 50 ? 'mid' : 'lo'}" data-pos="${at(e.t, e.offset)}" style="left:${at(e.t, e.offset)}%; --i:${mi}; --fill:${bandFill(e.score)}; --ink:${bandInk(e.score)}" data-sel="${esc(e.key)}"
       aria-label="${TYPE_NAME[e.type]} at ${esc(e.spot.name)}, ${sessionWhen(e)}, score ${e.score}${counts[e.type] > 1 ? `, best of ${counts[e.type]} spots` : ''}${plannedKeys.has(e.key) ? ', planned' : ''}">${e.score}${more}</button>`;
   }).join('');
   const ticks = [[w0 + 3 * 3600, '6am'], [w0 + 9 * 3600, 'Noon'], [w0 + 15 * 3600, '6pm'], [w0 + 21 * 3600, 'Midnight']]
@@ -956,8 +1074,13 @@ export async function renderForecast(v) {
     return;
   }
 
+  const placeData = forecasts[(view?.spot || place)?.id];
+  const hero = $('.v8-hero');
+  if (hero) hero.style.backgroundImage = `url('${heroUrl(heroFor(band.marks, ui.homeDay === 0 ? now : (sel?.t ?? now)))}')`;
+  const skyDay = bandDay(view, w0, band.marks, place);
   v.innerHTML = `
     ${forecastAlerts(st, failed)}
+    ${conditionsHtml(view?.spot || place, placeData, band.marks, viewOff, ui.homeDay, sel)}
     ${weekStrip(evs, viewOff)}
     ${seasBanner()}
     <div id="stormSlot">${stormsBanner()}</div>
@@ -973,7 +1096,7 @@ export async function renderForecast(v) {
     <figure class="band-wrap">
       <div class="band ${bandRevealed ? '' : 'reveal'}" style="background:${band.gradient}" tabindex="0" role="slider"
         aria-label="${esc(dayName)}'s light, 3am to 3am. Drag, or use the arrow keys, to see conditions at any time." aria-valuemin="0" aria-valuemax="1440" aria-valuenow="0">
-        ${bandSky(view, w0, band.marks)}
+        <canvas class="band-cv" aria-hidden="true"></canvas>
         ${nowLine}${markers}
         <span class="scrub-line" id="scrubLine" hidden></span>
         <div class="scrub" id="scrub" hidden></div>
@@ -983,11 +1106,12 @@ export async function renderForecast(v) {
       <details class="band-help">
         <summary>Reading the band</summary>
         <div class="band-key">
-          <span><i style="background:${BAND.blue}"></i>Blue hour</span><span><i style="background:${BAND.golden}"></i>Golden hour</span><span><i style="background:${BAND.day}"></i>Daylight</span><span><i style="background:${BAND.night}"></i>Dark</span>${bandSky.last?.cloud ? '<span><b class="key-icon sky-key-cloud" aria-hidden="true"></b>Cloud</span>' : ''}${bandSky.last?.rain ? '<span><b class="key-icon sky-key-rain" aria-hidden="true"></b>Rain likely</span>' : ''}${spanTimes ? `<span><b class="key-span" aria-hidden="true"></b>Good light, ${spanTimes}</span>` : ''}
+          <span><i style="background:${BAND.blue}"></i>Blue hour</span><span><i style="background:${BAND.golden}"></i>Golden hour</span><span><i style="background:${BAND.day}"></i>Daylight</span><span><i style="background:${BAND.night}"></i>Dark</span>${skyDay.cloud ? '<span><b class="key-icon sky-key-cloud" aria-hidden="true"></b>Cloud</span>' : ''}${skyDay.rain ? '<span><b class="key-icon sky-key-rain" aria-hidden="true"></b>Rain likely</span>' : ''}${spanTimes ? `<span><b class="key-span" aria-hidden="true"></b>Good light, ${spanTimes}</span>` : ''}
         </div>
         <p>The band is the day's real light, 3am to 3am. Each circle is the best spot for that session, with its score; +2 means two more spots are scored for it below.${sel ? ` Cloud and rain are drawn for ${esc(sel.spot.name)}.` : ''} Drag along the band to see any hour.</p>
       </details>
     </figure>
+    ${nextHoursHtml(placeData, band.marks, viewOff, ui.homeDay, sel)}
     ${others.length ? `<section class="others" aria-labelledby="othersTitle">
       <h2 class="others-title" id="othersTitle">${ui.weekType !== 'all' ? `Other ${ui.weekType}s` : 'Also'} ${ui.homeDay === 0 ? 'today' : ui.homeDay === 1 ? 'tomorrow' : `on ${esc(weekday)}`}</h2>
       ${others.map((e, oi) => `<button class="other-row" style="--i:${oi}" data-sel="${esc(e.key)}">
@@ -1013,6 +1137,7 @@ export async function renderForecast(v) {
     if (lv && sel) { const txt = liveLine(sel); if (lv.textContent !== txt) lv.textContent = txt; }
   }, 15000);
   layoutBandMarks();
+  runBand(skyDay);
   wireScrub(v, w0, band.marks, sel);
   const pickDay = d => {
     if (d < 0 || d > 6 || d === ui.homeDay) return;

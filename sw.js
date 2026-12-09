@@ -3,7 +3,7 @@
 // - Forecast, tide and aurora data: network first, falling back to the last saved copy.
 // - Map tiles you've viewed are kept for offline use; live radar is never cached.
 // Bump VERSION with each release (matches APP_VERSION in js/version.js).
-const VERSION = '7.10';
+const VERSION = '8.0';
 const SHELL = `tidelight-shell-${VERSION}`;
 const DATA = 'tidelight-data';
 const TILES = 'tidelight-tiles';
@@ -12,8 +12,8 @@ const MAX_TILES = 600;
 // The whole app, saved as soon as an update installs, so it all works offline even if you never
 // reopened it on a connection. Add new js/ files here (the release check in README catches a missing one).
 const CODE = ['app', 'core', 'forecast', 'event', 'crews', 'plans', 'spots', 'field', 'here', 'planners', 'tools', 'you', 'welcome',
-  'records', 'accuracy', 'report', 'version', 'skyar', 'seas', 'seasui', 'storms', 'stormsui', 'cloudmap', 'lightscene', 'examples', 'stormcheck', 'ideas', 'api', 'scoring', 'hunts', 'storage', 'sync', 'photos', 'gear', 'ai', 'util', 'config'];
-const STYLES = ['styles', 'glass', 'daylight', 'festive'];
+  'records', 'accuracy', 'report', 'version', 'skyar', 'seas', 'seasui', 'storms', 'stormsui', 'cloudmap', 'lightscene', 'sky3d', 'cloudsat', 'band', 'examples', 'stormcheck', 'ideas', 'api', 'scoring', 'hunts', 'storage', 'sync', 'photos', 'gear', 'ai', 'util', 'config'];
+const STYLES = ['styles', 'glass', 'daylight', 'festive', 'v8'];
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg?v=2', './icons/icon-180.png?v=2', './icons/icon-192.png?v=2',
   ...CODE.map(f => `./js/${f}.js?v=${VERSION}`), ...STYLES.map(f => `./css/${f}.css?v=${VERSION}`)];
 const DATA_HOSTS = ['open-meteo.com', 'services.swpc.noaa.gov', 'api.rainviewer.com'];
@@ -83,7 +83,7 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (matches(url.hostname, DATA_HOSTS)) { event.respondWith(networkFirst(req, DATA, 8000)); return; }
-  if (url.hostname === 'tile.openstreetmap.org') { event.respondWith(cacheFirst(req, TILES, MAX_TILES)); return; }
+  if (url.hostname === 'tile.openstreetmap.org' || url.hostname.endsWith('.basemaps.cartocdn.com')) { event.respondWith(cacheFirst(req, TILES, MAX_TILES)); return; }
   if (matches(url.hostname, LIB_HOSTS)) { event.respondWith(cacheFirst(req, SHELL)); return; }
 });
 
