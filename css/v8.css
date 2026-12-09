@@ -181,7 +181,7 @@ html[data-motion="reduced"] .band-now::before { animation: none; }
   -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
 }
 :root[data-theme="dark"] .tabbar {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)) padding-box, linear-gradient(rgba(16, 22, 36, .72), rgba(16, 22, 36, .72)) padding-box, var(--lg-rim) border-box;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)) padding-box, linear-gradient(rgba(16, 22, 36, .94), rgba(16, 22, 36, .94)) padding-box, var(--lg-rim) border-box;
   border: 1px solid transparent;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 20px 40px -10px rgba(0, 0, 0, .7);
   -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
@@ -241,3 +241,40 @@ html[data-motion="reduced"] .band-now::before { animation: none; }
 :root[data-theme="dark"] .rate-block { padding: 16px 16px 6px; border-radius: 22px; }
 :root[data-theme="dark"] .rate-block .rate-row:last-child { border-bottom: 0; }
 :root[data-theme="dark"] .day-pills button.on { background: var(--lg-amber-fill) !important; color: #2A1606 !important; box-shadow: var(--lg-amber-shadow) !important; }
+
+/* =================== 8.2: glowing glass =================== */
+/* The rim catches amber light at the top-right and bottom-left, like low sun on a glass edge,
+   and spills a soft glow outside those corners. Everything that uses --lg-rim picks this up. */
+:root[data-theme="dark"] {
+  --lg-rim: conic-gradient(from 0deg, rgba(255, 236, 214, .22) 0deg, rgba(255, 196, 128, .95) 28deg, rgba(255, 184, 110, .55) 52deg, rgba(255, 255, 255, .1) 88deg, rgba(255, 255, 255, .06) 140deg, rgba(240, 160, 84, .7) 192deg, rgba(255, 190, 118, .95) 222deg, rgba(255, 255, 255, .08) 268deg, rgba(255, 255, 255, .14) 320deg, rgba(255, 236, 214, .22) 360deg);
+  --lg-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), inset 0 0 22px rgba(120, 150, 200, .05),
+    16px -14px 28px -20px rgba(255, 170, 90, .7), -16px 14px 28px -20px rgba(255, 170, 90, .7), 0 20px 40px -16px rgba(0, 0, 0, .75);
+}
+:root[data-theme="dark"] body { background: var(--ground); }
+/* The rim is painted under the whole card, so the fill must be nearly solid or the rim's colours show through. */
+:root[data-theme="dark"] { --lg-fill: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .01) 42%, rgba(255, 255, 255, .025)), linear-gradient(180deg, rgba(20, 27, 44, .95), rgba(11, 16, 27, .96)); }
+:root[data-theme="dark"] body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url('../img/v8/bg-smoke.jpg?v=1') center top / cover no-repeat, var(--ground); }
+:root[data-theme="dark"] :is(.brand, .now-btn) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 12px -10px 22px -16px rgba(255, 170, 90, .75), -12px 10px 22px -16px rgba(255, 170, 90, .75), 0 10px 24px -10px rgba(0, 0, 0, .6); }
+:root[data-theme="dark"] .tabbar { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 18px -12px 30px -22px rgba(255, 170, 90, .75), -18px 12px 30px -22px rgba(255, 170, 90, .75), 0 20px 40px -10px rgba(0, 0, 0, .7); }
+:root[data-theme="dark"] .btn:not(.primary) { background: var(--lg-fill) padding-box, var(--lg-rim) border-box; border: 1px solid transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 10px -8px 18px -14px rgba(255, 170, 90, .7), -10px 8px 18px -14px rgba(255, 170, 90, .7); }
+:root[data-theme="dark"] .btn.primary { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(120, 60, 10, .3), 0 0 0 1px rgba(255, 210, 160, .7), 0 0 24px rgba(240, 150, 70, .5), 0 10px 24px -8px rgba(0, 0, 0, .5); }
+:root[data-theme="dark"] .tabbar button.active, :root[data-theme="dark"] .tab-ind { text-shadow: 0 0 12px rgba(255, 170, 90, .5); }
+
+/* ---- Big seas ---- */
+.seas-view { gap: 26px; }
+.seas-top h1 { margin: 0; font: 400 2.6rem/1.05 var(--serif); }
+.seas-top p { margin: 4px 0 0; color: #C9CED8; font-size: 1.02rem; }
+.seas-spot { gap: 10px; }
+.seas-spot .ss-head { gap: 0; }
+.seas-spot .ss-name { font-size: 2.1rem; }
+.seas-spot .ss-head .muted { font-size: 1rem; color: #C9CED8; }
+.seas-spot .ss-none { padding: 0 6px; font-size: 1.02rem; line-height: 1.4; color: #DCDCE0; }
+.seas-spot .ss-none b { color: var(--caramel); font-weight: 700; }
+:root[data-theme="dark"] .seas-chart { padding: 34px 16px 10px; border-radius: 24px; background: var(--lg-fill) padding-box, var(--lg-rim) border-box; border: 1px solid transparent; box-shadow: var(--lg-shadow); }
+.seas-chart svg { height: 96px; border: 0 !important; border-radius: 0; background: none !important; overflow: visible; }
+.seas-chart .sc-line { stroke: #D6E6FF; stroke-width: 2; filter: drop-shadow(0 0 4px rgba(150, 190, 255, .9)); }
+.seas-chart .sc-thr { stroke: #F5A957; stroke-width: 1.6; stroke-dasharray: 6 5; filter: drop-shadow(0 0 3px rgba(255, 170, 90, .7)); }
+.seas-chart .sc-dot { fill: #FFD3A0; filter: drop-shadow(0 0 6px rgba(255, 170, 90, .9)); }
+.seas-chart .sc-thr-label { right: 2px; background: none !important; font: 600 .82rem var(--sans); color: #F5A957; text-shadow: 0 0 10px rgba(255, 170, 90, .5); }
+.seas-chart .sc-days { justify-content: space-around; margin-top: 0; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .14); font-size: .85rem; color: #DCDCE0; }
+.seas-chart .sc-days .on { color: var(--caramel); }

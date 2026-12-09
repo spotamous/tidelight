@@ -1,10 +1,10 @@
 // Tidelight: big seas on screen (7.5): the Big seas view on the Forecast page, the banner that points to
 // it, the spot's history check, and planning a big-seas shoot. The maths is in seas.js.
-import { esc, fmtTime, fmtDay, toast, uid } from './util.js?v=8.1';
-import { update } from './storage.js?v=8.1';
-import { driveMinutes, hikeMinutes } from './scoring.js?v=8.1';
-import { S, forecasts } from './core.js?v=8.1';
-import { seasForSpots, seasOn, seasReady, seasWhen, seasSwell, seasLightLine, seasNotes, compass16, COMPASS_NAME, thresholdOf, buildClimate, SEAS_DEFAULT_TOP } from './seas.js?v=8.1';
+import { esc, fmtTime, fmtDay, toast, uid } from './util.js?v=8.2';
+import { update } from './storage.js?v=8.2';
+import { driveMinutes, hikeMinutes } from './scoring.js?v=8.2';
+import { S, forecasts } from './core.js?v=8.2';
+import { seasForSpots, seasOn, seasReady, seasWhen, seasSwell, seasLightLine, seasNotes, compass16, COMPASS_NAME, thresholdOf, buildClimate, SEAS_DEFAULT_TOP } from './seas.js?v=8.2';
 
 const WAVE_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16c2 0 2-1.5 4-1.5S8 16 10 16s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M3 12c1.5-4 5-7 9-7 2.5 0 4 1.5 4 3.5S14.5 11 13 11c-1.2 0-2-.8-2-1.8"/><path d="M2 20c2 0 2-1.5 4-1.5S8 20 10 20s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/></svg>';
 export const anySeas = () => S().spots.some(seasReady);
@@ -41,13 +41,21 @@ function chart(x) {
   const W = 350, Hh = 110, top = Math.max(1.4, ...days.map(d => d.ratio)) * 1.08;
   const xAt = i => (i + 0.5) * (W / days.length), yAt = r => Hh - 8 - (Math.min(r, top) / top) * (Hh - 20);
   const pts = days.map((d, i) => [xAt(i), yAt(d.ratio)]);
-  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  // A smooth curve through the days (Catmull-Rom), not straight segments.
+  const P = i => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  const line = pts.map((p, i) => {
+    if (!i) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+    const a = P(i - 2), b = P(i - 1), d = P(i + 1);
+    const c1 = [b[0] + (p[0] - a[0]) / 6, b[1] + (p[1] - a[1]) / 6], c2 = [p[0] - (d[0] - b[0]) / 6, p[1] - (d[1] - b[1]) / 6];
+    return `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  }).join(' ');
   const ty = yAt(1);
   const big = days.findIndex(d => d.ratio >= 1);
   const label = big >= 0 ? `Swell power crosses the top-${x.spot.seas.top ?? SEAS_DEFAULT_TOP} line on ${fmtDay(days[big].t, x.offset)}` : `Swell power stays below the top-${x.spot.seas.top ?? SEAS_DEFAULT_TOP} line this week`;
   return `<figure class="seas-chart"><div class="sc-plot">
     <svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(label)}" preserveAspectRatio="none">
-      <path d="${line} L${pts[pts.length - 1][0].toFixed(1)} ${Hh} L${pts[0][0].toFixed(1)} ${Hh} Z" class="sc-fill"/>
+      <defs><linearGradient id="scf-${esc(x.spot.id)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FA6D9" stop-opacity=".42"/><stop offset="1" stop-color="#2A3E60" stop-opacity=".12"/></linearGradient></defs>
+      <path d="${line} L${pts[pts.length - 1][0].toFixed(1)} ${Hh} L${pts[0][0].toFixed(1)} ${Hh} Z" class="sc-fill" fill="url(#scf-${esc(x.spot.id)})"/>
       <path d="${line}" class="sc-line"/>
       <line x1="0" x2="${W}" y1="${ty.toFixed(1)}" y2="${ty.toFixed(1)}" class="sc-thr"/>
       ${pts.map((p, i) => days[i].ratio >= 1 ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5" class="sc-dot"/>` : '').join('')}
@@ -81,18 +89,20 @@ function card(e) {
     </div>
   </article>`;
 }
+const dayWord = d => (/^(Today|Tomorrow)$/.test(d) ? d.toLowerCase() : d);   // "is today", not "is Today"
 export function seasView() {
   const list = seas.list;
   const safety = `<div class="seas-safety" role="note"><b>Stay back.</b> Waves up to twice the forecast height are normal in seas like these. Keep well away from cliff edges, rock platforms and the beach, and check the Bureau of Meteorology's warnings before you go.</div>`;
   if (!list.length) return `<section class="call-empty"><p>No spots with Big seas on yet.</p><p class="small muted">Turn it on for a coastal spot under Edit spot → Coast and tide.</p></section>`;
   return `<div class="seas-view">
+    <header class="seas-top"><h1>Big seas</h1><p>Major swell potential for your coast spots.</p></header>
     ${list.map(x => {
       if (x.error) return `<section class="seas-spot"><h2 class="ss-name">${esc(x.spot.name)}</h2><p class="muted">${esc(x.error)}</p></section>`;
       const peak = [...(x.days || [])].sort((a, b) => b.ratio - a.ratio)[0];
       return `<section class="seas-spot">
         <div class="ss-head"><h2 class="ss-name">${esc(x.spot.name)}</h2><span class="small muted">Faces ${esc(COMPASS_NAME[compass16(x.clim.facing)] || '')}</span></div>
         ${chart(x)}
-        ${x.events.length ? x.events.map(card).join('') : `<p class="ss-none">No big seas in the next week.${peak ? ` The biggest is ${esc(fmtDay(peak.t, x.offset))}, at ${Math.round(peak.ratio * 100)}% of a top-${x.spot.seas.top ?? SEAS_DEFAULT_TOP} swell.` : ''}</p>`}
+        ${x.events.length ? x.events.map(card).join('') : `<p class="ss-none">No big seas in the next week.${peak ? ` The biggest is ${esc(dayWord(fmtDay(peak.t, x.offset)))}, at <b class="num">${Math.round(peak.ratio * 100)}%</b> of a top-${x.spot.seas.top ?? SEAS_DEFAULT_TOP} swell.` : ''}</p>`}
       </section>`;
     }).join('')}
     ${safety}
