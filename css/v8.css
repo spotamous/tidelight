@@ -158,3 +158,86 @@ html[data-motion="reduced"] .band-now::before { animation: none; }
   .home-grid { grid-template-areas: "head head" "call band" "call hours" "call others" "call foot"; grid-template-rows: auto auto auto auto 1fr; }
   .home-grid > .v8-hours { grid-area: hours; }
 }
+
+/* =================== 8.1: liquid glass =================== */
+/* One recipe for every card: a smoked-glass fill, a light rim that catches the top edge and
+   warms to amber at the bottom, a soft inner glow and a deep shadow. Dark theme only. */
+:root[data-theme="dark"] {
+  --lg-fill: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .012) 42%, rgba(255, 255, 255, .03)), linear-gradient(180deg, rgba(22, 30, 48, .66), rgba(12, 17, 29, .76));
+  --lg-rim: linear-gradient(170deg, rgba(255, 255, 255, .36), rgba(255, 255, 255, .08) 26%, rgba(255, 255, 255, .04) 62%, rgba(240, 169, 98, .38));
+  --lg-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -10px 18px -16px rgba(240, 160, 90, .35), 0 18px 38px -14px rgba(0, 0, 0, .7);
+  --lg-amber-fill: linear-gradient(180deg, #FFD3A0, #F0A25A 60%, #DB8840);
+  --lg-amber-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -3px 8px rgba(150, 70, 10, .35), 0 0 0 1px rgba(255, 200, 140, .6), 0 0 26px rgba(240, 150, 70, .45), 0 12px 26px -10px rgba(0, 0, 0, .6);
+}
+:root[data-theme="dark"] :is(.call, .call-empty, .quick-row .qk, .v8-hours, .others, .panel, .seas-banner, .seas-card, .seas-safety, .storm-days button:not(.on), .storm-map, .storm-card, .storm-how, .next-up, .alert, .wk-filter, .cm-card) {
+  background: var(--lg-fill) padding-box, var(--lg-rim) border-box;
+  border: 1px solid transparent;
+  box-shadow: var(--lg-shadow);
+}
+:root[data-theme="dark"] :is(.brand, .now-btn) {
+  background: var(--lg-fill) padding-box, var(--lg-rim) border-box;
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 10px 24px -10px rgba(0, 0, 0, .6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+}
+:root[data-theme="dark"] .tabbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)) padding-box, linear-gradient(rgba(16, 22, 36, .72), rgba(16, 22, 36, .72)) padding-box, var(--lg-rim) border-box;
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 20px 40px -10px rgba(0, 0, 0, .7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+}
+:root[data-theme="dark"] .card-now { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+:root[data-theme="dark"] .storm-card.top { background: linear-gradient(180deg, rgba(240, 169, 98, .14), rgba(240, 169, 98, .03)) padding-box, var(--lg-fill) padding-box, linear-gradient(170deg, rgba(255, 214, 166, .8), rgba(240, 169, 98, .3) 40%, rgba(240, 169, 98, .7)) border-box; }
+
+/* ---- Storms ---- */
+.storm-head .eyebrow { color: var(--caramel); letter-spacing: .02em; text-transform: none; font-size: .95rem; }
+.storm-head h1 { font: 400 2.5rem/1.05 var(--serif); letter-spacing: -.01em; }
+.storm-head h1 em { display: block; color: var(--caramel); font-style: italic; }
+.storm-head p.muted { font-size: 1.02rem; }
+.storm-days { gap: 10px; }
+.storm-days button { min-height: 58px; border-radius: 18px; font: 500 .95rem/1.15 var(--sans); gap: 3px; transition: transform var(--t-press, .12s) ease; }
+.storm-days button:active { transform: scale(.97); }
+.storm-days button .num { font: 500 1.05rem var(--sans); color: var(--text); }
+:root[data-theme="dark"] .storm-days button.on { background: var(--lg-amber-fill); border: 0; color: #2A1606; box-shadow: var(--lg-amber-shadow); }
+:root[data-theme="dark"] .storm-days button.on .num { color: #2A1606; font-weight: 700; }
+.storm-map { padding: 16px 14px 14px; border-radius: 26px; }
+.storm-map .sm-land { fill: url(#sm-fill); }
+.storm-map .sm-tex { opacity: 1; }
+.storm-map svg { overflow: visible; }
+.storm-map .sm-rim { fill: none; stroke: #F0A962; stroke-width: 1.2; stroke-linejoin: round; }
+.storm-map .sm-rim-glow { fill: none; stroke: #F0A962; stroke-width: 3.5; opacity: .5; }
+.storm-map .sm-cells { mix-blend-mode: screen; }
+.storm-map .sm-arrows path { stroke: #DCE6F7; stroke-width: 1.1; stroke-dasharray: 3 3; fill: none; opacity: .8; }
+.storm-map .sm-home { fill: none; stroke: var(--caramel); stroke-width: 2.6; filter: drop-shadow(0 0 3px rgba(240, 160, 80, .8)); }
+.storm-map .sm-home-t { fill: var(--caramel); font: 600 12px var(--sans); }
+.storm-map figcaption { display: flex; align-items: center; gap: 10px; margin: 10px 4px 0; font-size: .82rem; color: #C9CED8; }
+.sm-key { flex: none; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #F4F8FF 0, rgba(160, 185, 230, .6) 35%, rgba(93, 118, 168, 0) 70%); }
+:root[data-theme="light"] .storm-map .sm-land { fill: #DCE2EA; }
+:root[data-theme="light"] .storm-map .sm-cells { mix-blend-mode: multiply; }
+.storm-list-head { margin-top: 6px; }
+.storm-list-head h2 { margin: 0; font: 400 1.6rem var(--serif); color: var(--caramel); }
+.storm-list-head .muted { font-size: .92rem; }
+.storm-list { gap: 12px; }
+.storm-card { gap: 0; padding: 16px 16px 16px 6px; border-radius: 22px; }
+.storm-card .st-score { width: 66px; padding-right: 6px; margin-right: 14px; border-right: 1px solid rgba(255, 255, 255, .12); font: 400 2.3rem/1 var(--serif); color: #E9E4DC; }
+.storm-card .st-score.hot, .storm-card .st-score.warm { color: #FFD6A6; text-shadow: 0 0 18px rgba(255, 170, 90, .45); }
+.storm-card .st-name { font: 600 1.08rem/1.25 var(--sans); }
+.storm-card .st-name small { font: 400 .95rem var(--sans); }
+.storm-card .st-line { font-size: .92rem; color: #C9CED8; }
+.storm-card .st-go { flex: none; margin-left: 10px; color: #E9E4DC; }
+:root[data-theme="dark"] .st-tag { background: rgba(240, 169, 98, .14); box-shadow: inset 0 0 0 1px rgba(240, 169, 98, .3); }
+:root[data-theme="dark"] .st-tag.dim, :root[data-theme="dark"] .st-tag.plain { background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.storm-how, .seas-safety { border-radius: 20px; }
+
+/* ---- Glass groups on Plans, Tools and You ---- */
+:root[data-theme="dark"] :is(.you-list, .tool-list, .rate-block, .day-pills) {
+  background: var(--lg-fill) padding-box, var(--lg-rim) border-box;
+  border: 1px solid transparent;
+  box-shadow: var(--lg-shadow);
+}
+:root[data-theme="dark"] :is(.you-list, .tool-list) { padding: 0 16px; border-radius: 22px; margin-bottom: 8px; }
+:root[data-theme="dark"] :is(.you-list, .tool-list) > :last-child { border-bottom: 0; }
+:root[data-theme="dark"] :is(.you-row, .tool-row) { border-bottom-color: rgba(255, 255, 255, .08); }
+:root[data-theme="dark"] .rate-block { padding: 16px 16px 6px; border-radius: 22px; }
+:root[data-theme="dark"] .rate-block .rate-row:last-child { border-bottom: 0; }
+:root[data-theme="dark"] .day-pills button.on { background: var(--lg-amber-fill); color: #2A1606; box-shadow: var(--lg-amber-shadow); }

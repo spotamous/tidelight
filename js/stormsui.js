@@ -1,10 +1,10 @@
 // Tidelight: storms on screen (7.8): the Storms view on the Forecast page, the banner that points to it,
 // and an area's full breakdown. The maths is in storms.js.
-import { esc, fmtTime, fmtDay } from './util.js?v=8.0.1';
-import { S, openSheet, ui } from './core.js?v=8.0.1';
-import { stormOutlook, bestArea, nearVictoria, STORM_DEFAULT_MIN, STORM_MODELS } from './storms.js?v=8.0.1';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.0.1';
-import { openNow } from './field.js?v=8.0.1';
+import { esc, fmtTime, fmtDay } from './util.js?v=8.1';
+import { S, openSheet, ui } from './core.js?v=8.1';
+import { stormOutlook, bestArea, nearVictoria, STORM_DEFAULT_MIN, STORM_MODELS } from './storms.js?v=8.1';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.1';
+import { openNow } from './field.js?v=8.1';
 
 export const BOLT_MARK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg>';
 const BOLT_ICON = BOLT_MARK.replace('width="14" height="14"', 'width="22" height="22"');
@@ -55,34 +55,39 @@ const px = (lat, lon) => [(lon - 140.85) * 37, (-lat - 33.9) * 45];
 function map(day) {
   const areas = day.areas;
   const home = S().settings.home;
+  // Storm cells: soft blue-white glows, brighter and bigger for stronger storms.
   const glows = [...areas].reverse().map(a => {
     if (a.score < 15) return '';
-    const [x, y] = px(a.lat, a.lon), r = 16 + a.score * 0.42;
-    return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(0)}" fill="url(#sg-${tone(a.score)})"/>`;
+    const [x, y] = px(a.lat, a.lon), r = 12 + a.score * 0.3, o = 0.45 + 0.55 * Math.min(1, a.score / 70);
+    return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(0)}" fill="url(#sg-cell)" opacity="${o.toFixed(2)}"/>`;
   }).join('');
-  const arrows = areas.filter(a => a.score >= 35 && a.ing?.moveTo != null).slice(0, 4).map(a => {
-    const [x, y] = px(a.lat, a.lon), r = a.ing.moveTo * Math.PI / 180, L = 15;
-    return `<path d="M${(x - Math.sin(r) * L).toFixed(0)} ${(y + Math.cos(r) * L).toFixed(0)} L${(x + Math.sin(r) * L).toFixed(0)} ${(y - Math.cos(r) * L).toFixed(0)}"/>`;
+  const arrows = areas.filter(a => a.score >= 15 && a.ing?.moveTo != null).slice(0, 4).map(a => {
+    const [x, y] = px(a.lat, a.lon), r = a.ing.moveTo * Math.PI / 180;
+    const dx = Math.sin(r), dy = -Math.cos(r);
+    return `<path d="M${(x + dx * 9).toFixed(1)} ${(y + dy * 9).toFixed(1)} Q${(x + dx * 22 - dy * 3).toFixed(1)} ${(y + dy * 22 + dx * 3).toFixed(1)} ${(x + dx * 34).toFixed(1)} ${(y + dy * 34).toFixed(1)}"/>`;
   }).join('');
-  const labels = areas.filter(a => a.score >= 25).slice(0, 4).map(a => { const [x, y] = px(a.lat, a.lon); return `<text x="${(x + 6).toFixed(0)}" y="${(y + 22).toFixed(0)}">${esc(a.town)}</text>`; }).join('');
-  const hm = home && nearVictoria(home) ? (() => { const [x, y] = px(home.lat, home.lon); return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="5" class="sm-home"/><text x="${(x + 9).toFixed(0)}" y="${(y + 4).toFixed(0)}" class="sm-home-t">Home</text>`; })() : '';
+  const hm = home && nearVictoria(home) ? (() => { const [x, y] = px(home.lat, home.lon); return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="5.5" class="sm-home"/><text x="${(x + 11).toFixed(0)}" y="${(y + 4.5).toFixed(0)}" class="sm-home-t">Home</text>`; })() : '';
   const top = areas[0];
   const label = top && top.score >= 25 ? `Map of Victoria. Strongest storms in the ${top.name}, around ${top.town}.` : 'Map of Victoria. No strong storms forecast.';
   return `<figure class="storm-map">
-    <svg viewBox="0 0 342 243" role="img" aria-label="${esc(label)}">
+    <svg viewBox="-6 -6 354 248" role="img" aria-label="${esc(label)}">
       <defs>
-        <radialGradient id="sg-hot"><stop offset="0" stop-color="#F3C38E" stop-opacity="0.95"/><stop offset="0.45" stop-color="#D9A066" stop-opacity="0.55"/><stop offset="1" stop-color="#D9A066" stop-opacity="0"/></radialGradient>
-        <radialGradient id="sg-warm"><stop offset="0" stop-color="#D9A066" stop-opacity="0.7"/><stop offset="1" stop-color="#D9A066" stop-opacity="0"/></radialGradient>
-        <radialGradient id="sg-cool"><stop offset="0" stop-color="#9DADB1" stop-opacity="0.45"/><stop offset="1" stop-color="#9DADB1" stop-opacity="0"/></radialGradient>
-        <marker id="sm-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ECE8E1"/></marker>
+        <radialGradient id="sg-cell"><stop offset="0" stop-color="#F4F8FF" stop-opacity="0.95"/><stop offset="0.22" stop-color="#C9D8F2" stop-opacity="0.7"/><stop offset="0.55" stop-color="#7F98C8" stop-opacity="0.28"/><stop offset="1" stop-color="#5D76A8" stop-opacity="0"/></radialGradient>
+        <linearGradient id="sm-fill" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#1A2436"/><stop offset="1" stop-color="#0E1522"/></linearGradient>
+        <clipPath id="sm-clip"><path d="${VIC}"/></clipPath>
+        <filter id="sm-tex" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.07" numOctaves="5" seed="11"/><feColorMatrix values="0 0 0 0 0.36  0 0 0 0 0.43  0 0 0 0 0.56  0.6 0.4 0.2 0 -0.66"/></filter>
+        <filter id="sm-glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter>
+        <marker id="sm-ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L9 5L0 9z" fill="#DCE6F7"/></marker>
       </defs>
       <path d="${VIC}" class="sm-land"/>
-      ${glows}
+      <g clip-path="url(#sm-clip)"><rect x="0" y="0" width="342" height="240" filter="url(#sm-tex)" class="sm-tex"/></g>
+      <path d="${VIC}" class="sm-rim-glow" filter="url(#sm-glow)"/>
+      <path d="${VIC}" class="sm-rim"/>
+      <g class="sm-cells">${glows}</g>
       <g class="sm-arrows" marker-end="url(#sm-ar)">${arrows}</g>
-      <g class="sm-labels">${labels}</g>
       ${hm}
     </svg>
-    <figcaption>Brighter means stronger storms. Arrows show which way the cells drift.</figcaption>
+    <figcaption><i class="sm-key" aria-hidden="true"></i>Brighter means stronger storms. Arrows show which way the cells drift.</figcaption>
   </figure>`;
 }
 
@@ -96,7 +101,7 @@ function areaCard(a, i) {
       <span class="st-line">${esc(a.label)}${a.win && a.score >= 25 ? ` · ${esc(winText(a))}` : ''}</span>
       ${a.score >= 25 ? `<span class="st-tags">${tags}${drive}</span>` : ''}
     </span>
-    <span class="sb-go" aria-hidden="true">›</span>
+    <svg class="st-go" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>
   </button>`;
 }
 
@@ -131,7 +136,7 @@ export function stormsView() {
       ${days.map((x, i) => { const b = bestArea(x, p) || x.areas[0]; return `<button class="${i === ui.stormDay ? 'on' : ''}" aria-pressed="${i === ui.stormDay}" data-stormday="${i}">${esc(shortDay(x, i))}<span class="num ${tone(b?.score || 0)}">${b?.score ?? '–'}</span></button>`; }).join('')}
     </div>
     ${map(d)}
-    <div class="storm-list-head"><h2 class="eyebrow">Where to head</h2><span class="small muted">Ranked for evening light</span></div>
+    <div class="storm-list-head"><h2>Where to head</h2><span class="small muted">Ranked for evening light</span></div>
     <div class="storm-list">${d.areas.map(areaCard).join('')}</div>
     <p class="small muted storm-foot">${ok.length} of ${storms.models.length} weather models read (${esc(ok.map(m => m.name).join(', '))}), updated ${updated} min ago. <button class="link-btn" data-stormrefresh>Refresh</button></p>
     <details class="storm-how">
