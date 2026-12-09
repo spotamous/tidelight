@@ -9,6 +9,7 @@ import { openSpotDetail } from './spots.js?v=8.3';
 import { compass16, COMPASS_NAME } from './seas.js?v=8.3';
 import { drawLightScene } from './lightscene.js?v=8.3';
 import { loadCloudArt, loadCloudTex, paintCloudsArt, paintRain } from './cloudsat.js?v=8.3';
+import { STORM_POINTS } from './storms.js?v=8.3';
 
 const LAYERS = { low: [79, 209, 165], mid: [167, 139, 250], high: [96, 165, 250], total: [214, 220, 226] };   // the card's dots and bars
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total' };
@@ -75,8 +76,45 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
   const canvas = document.createElement('canvas');
   canvas.className = 'cm-canvas';
   map.getContainer().appendChild(canvas);
-  st.spots.forEach(sp => window.L.circleMarker([sp.lat, sp.lon], { radius: 6, color: '#0F1111', weight: 2, fillColor: '#D9A066', fillOpacity: 1 })
-    .bindTooltip(esc(sp.name), { permanent: map.getZoom() >= 7, direction: 'right', className: 'cm-tip', offset: [6, 0] }).addTo(map));
+  // Place names sit above the cloud (Leaflet's own labels sit under it), so you can always tell where you're looking.
+  const labels = document.createElement('div');
+  labels.className = 'cm-labels';
+  labels.setAttribute('aria-hidden', 'true');
+  map.getContainer().appendChild(labels);
+  const places = [
+    ...st.spots.map(sp => ({ name: sp.name, lat: sp.lat, lon: sp.lon, spot: true })),
+    ...[...STORM_POINTS, ...EXTRA_TOWNS].filter(p => !st.spots.some(sp => Math.abs(sp.lat - p.lat) < 0.05 && Math.abs(sp.lon - p.lon) < 0.05))
+      .map(p => ({ ...p, big: BIG_TOWNS.has(p.name) })),
+  ];
+  labels.innerHTML = places.map((p, i) => `<span class="cm-lab ${p.spot ? 'spot' : p.big ? 'big' : ''}" data-i="${i}">${p.spot ? '<i></i>' : ''}${esc(p.name)}</span>`).join('');
+  const labEls = [...labels.children];
+  const widths = labEls.map(el => el.offsetWidth || 0);
+  // Your spots first, then the big towns, then the rest. A label that would sit on top of one already
+  // placed tries the other side of its dot, and a town that still doesn't fit is left out.
+  const order = places.map((p, i) => i).sort((i, j) => (places[j].spot - places[i].spot) || (places[j].big - places[i].big));
+  const placeLabels = () => {
+    const z = map.getZoom(), size = map.getSize(), taken = [];
+    const hits = r => taken.some(q => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h);
+    for (const i of order) {
+      const p = places[i], el = labEls[i];
+      const show = p.spot || (p.big ? z >= 5 : z >= 7);
+      const pt = show ? map.latLngToContainerPoint([p.lat, p.lon]) : null;
+      if (!pt || pt.x < -80 || pt.y < -20 || pt.x > size.x + 20 || pt.y > size.y + 20) { el.hidden = true; continue; }
+      const w = widths[i] || (widths[i] = (el.hidden = false, el.offsetWidth)), h = p.spot ? 22 : 16;
+      // Beside the dot on the right, then the left; spots may also step up or down to stay readable.
+      const tries = [[0, 0, 'r'], [0, 0, 'l'], ...(p.spot ? [[0, -h - 2, 'r'], [0, h + 2, 'r'], [0, -h - 2, 'l'], [0, h + 2, 'l']] : [])];
+      const box = ([, dy, sd]) => ({ x: sd === 'r' ? pt.x - 8 : pt.x - w + 6, y: pt.y - h / 2 + dy, w: w + 4, h });
+      const pick = tries.find(t => !hits(box(t))) || (p.spot ? tries[0] : null);
+      if (!pick) { el.hidden = true; continue; }
+      const b = box(pick);
+      taken.push(b);
+      el.hidden = false;
+      el.classList.toggle('left', pick[2] === 'l');
+      el.style.transform = `translate(${Math.round(pick[2] === 'r' ? pt.x : pt.x - w + 6)}px, ${Math.round(pt.y + pick[1])}px)`;
+    }
+  };
+  map.on('move zoom zoomend resize viewreset', placeLabels);
+  placeLabels();
 
   cm = { el, map, canvas, rainCanvas, model: pref('model', 'best_match'), layers: pref('layers', { low: true, mid: true, high: true, total: false }), want: t, times: [], idx: 0, grid: null, play: null, anchor: null, seq: 0 };
   el.querySelector('[data-cm="model"]').value = cm.model;
@@ -325,6 +363,13 @@ function axis(f, n) {
     return { idx, w, i, t: v - i };
   });
 }
+const BIG_TOWNS = new Set(['Melbourne', 'Geelong', 'Ballarat', 'Bendigo', 'Mildura', 'Warrnambool', 'Shepparton', 'Traralgon', 'Horsham', 'Wodonga', 'Sale', 'Bairnsdale', 'Hamilton', 'Portland']);
+const EXTRA_TOWNS = [
+  { name: 'Portland', lat: -38.34, lon: 141.6 }, { name: 'Port Campbell', lat: -38.62, lon: 142.99 }, { name: 'Apollo Bay', lat: -38.76, lon: 143.67 },
+  { name: 'Lorne', lat: -38.54, lon: 143.97 }, { name: 'Cowes', lat: -38.45, lon: 145.24 }, { name: 'Halls Gap', lat: -37.14, lon: 142.52 },
+  { name: 'Daylesford', lat: -37.35, lon: 144.14 }, { name: 'Mansfield', lat: -37.05, lon: 146.08 }, { name: 'Bright', lat: -36.73, lon: 146.96 },
+  { name: 'Marysville', lat: -37.51, lon: 145.75 }, { name: 'Lakes Entrance', lat: -37.88, lon: 147.98 }, { name: 'Mount Gambier', lat: -37.83, lon: 140.78 },
+];
 function paint() {
   if (!cm || !cm.grid || !cm.times.length) return;
   const map = cm.map, size = map.getSize(), canvas = cm.canvas, rainC = cm.rainCanvas;

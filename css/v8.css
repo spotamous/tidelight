@@ -278,3 +278,16 @@ html[data-motion="reduced"] .band-now::before { animation: none; }
 .seas-chart .sc-thr-label { right: 2px; background: none !important; font: 600 .82rem var(--sans); color: #F5A957; text-shadow: 0 0 10px rgba(255, 170, 90, .5); }
 .seas-chart .sc-days { justify-content: space-around; margin-top: 0; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .14); font-size: .85rem; color: #DCDCE0; }
 .seas-chart .sc-days .on { color: var(--caramel); }
+
+/* ---- Cloud map: place names above the cloud ---- */
+.cm-labels { position: absolute; inset: 0; z-index: 460; pointer-events: none; overflow: hidden; }
+.cm-lab { position: absolute; left: 0; top: 0; margin: -7px 0 0 -3px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  font: 600 11px/1 var(--sans); color: #F2EEE8; letter-spacing: .01em;
+  text-shadow: 0 0 3px rgba(8, 12, 22, 1), 0 0 6px rgba(8, 12, 22, .95), 0 1px 10px rgba(8, 12, 22, .9); }
+.cm-lab::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: #F2EEE8; box-shadow: 0 0 0 1.5px rgba(8, 12, 22, .9); }
+.cm-lab.big { font-size: 12.5px; font-weight: 700; }
+.cm-lab.spot { margin: -10px 0 0 -8px; padding: 3px 8px 3px 4px; border-radius: 99px; background: rgba(11, 16, 27, .82); box-shadow: inset 0 0 0 1px rgba(240, 169, 98, .55), 0 2px 8px rgba(0, 0, 0, .5); font-size: 12px; color: #FFE6C8; text-shadow: none; }
+.cm-lab.spot::before { display: none; }
+.cm-lab.spot i { width: 9px; height: 9px; border-radius: 50%; background: #F0A962; box-shadow: 0 0 0 2px #0B101B, 0 0 8px rgba(240, 169, 98, .9); }
+.cm-lab.left { flex-direction: row-reverse; }
+.cm-lab.spot.left { padding: 3px 4px 3px 8px; }
