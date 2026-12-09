@@ -9,7 +9,7 @@ import { coverUrl } from './photos.js?v=8.5';
 import { $, $$, forecasts, indexEvents, offsetFor, openSheet, placeTz, S, ui, verdict } from './core.js?v=8.5';
 import { moonSvg } from './tools.js?v=8.5';
 import { pickPlace } from './here.js?v=8.5';
-import { G, TYPE_NAME, horizonScene, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.5';
+import { G, TYPE_NAME, heroOfEvent, heroUrl, horizonScene, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.5';
 import { openEvent } from './event.js?v=8.5';
 
 /* ================= moon planner ================= */
@@ -446,59 +446,69 @@ export async function shareCardBlob(e) {
   const g = c.getContext('2d');
   try { await Promise.all([document.fonts.load('400 120px "Instrument Serif"'), document.fonts.load('italic 400 60px "Instrument Serif"'), document.fonts.load('600 30px Manrope'), document.fonts.load('700 30px Manrope')]); } catch {}
   const SERIF = '"Instrument Serif", Georgia, serif', SANS = 'Manrope, Helvetica, Arial, sans-serif';
-  // the sky: colours from the session's own sky gradient
-  const cols = (skyOf(e).match(/#[0-9a-f]{6}/gi) || ['#1A2233', '#C98A55']);
-  const sky = g.createLinearGradient(0, 0, 0, H * 0.62);
-  cols.forEach((col, i) => sky.addColorStop(i / Math.max(1, cols.length - 1), col));
-  g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  const photo = coverUrl(e.spot);
-  const drawCover = (im, h) => { const s = Math.max(W / im.width, h / im.height); g.drawImage(im, (W - im.width * s) / 2, (h - im.height * s) / 2, im.width * s, im.height * s); };
-  try {
-    if (photo) drawCover(await loadImg(photo), H * 0.66);
-    else {
-      const svg = horizonScene(e).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Math.round(H * 0.66)}" `);
-      drawCover(await loadImg(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`), H * 0.66);
-    }
-  } catch {}
-  // fade into the panel
-  const fade = g.createLinearGradient(0, H * 0.38, 0, H * 0.7);
-  fade.addColorStop(0, 'rgba(12,14,16,0)'); fade.addColorStop(1, 'rgba(12,14,16,1)');
-  g.fillStyle = fade; g.fillRect(0, 0, W, H); g.fillStyle = '#0C0E10'; g.fillRect(0, H * 0.7, W, H * 0.3);
-  const top = g.createLinearGradient(0, 0, 0, 220); top.addColorStop(0, 'rgba(0,0,0,.45)'); top.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = top; g.fillRect(0, 0, W, 220);
-  const o = e.offset;
+  const o = e.offset, h = e.hour || {};
   const text = (t, x, y, font, color, align = 'left') => { g.font = font; g.fillStyle = color; g.textAlign = align; g.fillText(t, x, y); };
-  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 18;
-  text('TIDELIGHT', 72, 110, `700 30px ${SANS}`, '#F2DFC6');
-  g.letterSpacing = '0px';
-  text(`${TYPE_NAME[e.type]} · ${fmtDay(e.t, o)} ${fmtDayDate(e.t, o)}`, W - 72, 110, `600 30px ${SANS}`, '#F4EFE7', 'right');
-  g.shadowBlur = 0;
-  // score and verdict
-  const P = H * 0.62;
-  g.font = `400 200px ${SERIF}`;
-  const scoreW = g.measureText(String(e.score)).width;
-  text(String(e.score), W - 72, P + 70, `400 200px ${SERIF}`, e.score >= 75 ? '#E2AA6E' : '#F4EFE7', 'right');
-  // Verdict and spot name shrink to fit beside the score.
-  const room = W - 144 - scoreW - 36;
-  const fit = (t, size, style) => { let px = size; g.font = `${style} ${px}px ${SERIF}`; while (g.measureText(t).width > room && px > 34) { px -= 2; g.font = `${style} ${px}px ${SERIF}`; } return `${style} ${px}px ${SERIF}`; };
-  text(huntPhrase(e), 72, P + 24, fit(huntPhrase(e), 76, 'italic 400'), '#F4EFE7');
-  text(e.spot.name, 72, P + 112, fit(e.spot.name, 64, '400'), '#F4EFE7');
-  // facts
-  const facts = [['Be there', fmtTime(e.t - ((e.type === 'sunrise' ? 30 : 15) * 60), o)], [cap(TYPE_NAME[e.type]), fmtTime(e.t, o)]];
-  const h = e.hour || {};
-  facts.push(['Cloud', `${Math.round(h.high ?? 0)}/${Math.round(h.mid ?? 0)}/${Math.round(h.low ?? 0)}%`]);
-  if (e.tide) facts.push(['Tide', `${Math.round(e.tide.pos * 100)}%, ${e.tide.rising ? 'rising' : 'falling'}`]);
-  const cw = (W - 144) / facts.length;
-  facts.forEach(([k, v], i) => {
-    text(k.toUpperCase(), 72 + i * cw, P + 210, `700 24px ${SANS}`, '#9DA3A3');
-    // shrink a value that would run into the next column
-    let px = facts.length > 3 ? 36 : 40; g.font = `600 ${px}px ${SANS}`;
-    while (g.measureText(v).width > cw - 18 && px > 24) { px -= 2; g.font = `600 ${px}px ${SANS}`; }
-    text(v, 72 + i * cw, P + 262, `600 ${px}px ${SANS}`, '#F4EFE7');
+  const rr = (x, y, w, hh, r) => { g.beginPath(); g.roundRect(x, y, w, hh, r); };
+  const cover = (im, x, y, w, hh, fy = 0.4) => { const s = Math.max(w / im.width, hh / im.height); g.drawImage(im, x + (w - im.width * s) / 2, y + (hh - im.height * s) * fy, im.width * s, im.height * s); };
+  // The glowing glass rim: light at the top-right and bottom-left corners, as in the app.
+  const rim = (x, y, w, hh, r) => {
+    const cg = g.createConicGradient(-Math.PI / 2, x + w / 2, y + hh / 2);
+    [[0, 'rgba(255,236,214,.25)'], [.08, 'rgba(255,196,128,.95)'], [.15, 'rgba(255,184,110,.5)'], [.25, 'rgba(255,255,255,.1)'], [.5, 'rgba(255,255,255,.06)'], [.55, 'rgba(240,160,84,.7)'], [.62, 'rgba(255,190,118,.95)'], [.75, 'rgba(255,255,255,.08)'], [1, 'rgba(255,236,214,.25)']].forEach(([s, col]) => cg.addColorStop(s, col));
+    g.save(); g.shadowColor = 'rgba(255,170,90,.45)'; g.shadowBlur = 30; rr(x, y, w, hh, r); g.strokeStyle = cg; g.lineWidth = 2.5; g.stroke(); g.restore();
+  };
+  // the stormy sky behind everything
+  g.fillStyle = '#0B101B'; g.fillRect(0, 0, W, H);
+  try { const bg = await loadImg(new URL('img/v8/bg-sky.jpg?v=1', document.baseURI).href); g.globalAlpha = 0.85; cover(bg, 0, 0, W, H, 0); g.globalAlpha = 1; } catch {}
+  const shade = g.createLinearGradient(0, 0, 0, H); shade.addColorStop(0, 'rgba(11,16,27,.25)'); shade.addColorStop(0.6, 'rgba(11,16,27,.6)'); shade.addColorStop(1, 'rgba(11,16,27,.85)');
+  g.fillStyle = shade; g.fillRect(0, 0, W, H);
+  // header
+  text('Tidelight', 72, 112, `400 54px ${SERIF}`, '#F4EFE7');
+  text(`${TYPE_NAME[e.type]} · ${fmtDay(e.t, o)} ${fmtDayDate(e.t, o)}`, W - 72, 106, `600 28px ${SANS}`, '#E6E1D9', 'right');
+  // the photo, in a glass frame
+  const px = 56, py = 160, pw = W - 112, ph = 600, pr = 44;
+  g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 50; g.shadowOffsetY = 24; rr(px, py, pw, ph, pr); g.fillStyle = '#0B101B'; g.fill(); g.restore();
+  g.save(); rr(px, py, pw, ph, pr); g.clip();
+  try { cover(await loadImg(coverUrl(e.spot) || heroUrl(heroOfEvent(e))), px, py, pw, ph); } catch {}
+  const pf = g.createLinearGradient(0, py, 0, py + ph); pf.addColorStop(0, 'rgba(11,16,27,.35)'); pf.addColorStop(0.25, 'rgba(11,16,27,0)'); pf.addColorStop(0.7, 'rgba(11,16,27,0)'); pf.addColorStop(1, 'rgba(11,16,27,.55)');
+  g.fillStyle = pf; g.fillRect(px, py, pw, ph);
+  // cloud chips on the photo
+  let cx = px + 32;
+  [['High', h.high], ['Mid', h.mid], ['Low', h.low]].forEach(([k, v]) => {
+    const label = `${k} ${Math.round(v ?? 0)}%`; g.font = `600 28px ${SANS}`; const w = g.measureText(label).width + 44;
+    rr(cx, py + 30, w, 54, 27); g.fillStyle = 'rgba(11,16,27,.62)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.5; g.stroke();
+    text(label, cx + 22, py + 67, `600 28px ${SANS}`, '#F4EFE7'); cx += w + 14;
   });
-  g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(72, P + 160, W - 144, 2);
-  text('Cloud high / mid / low', 72, H - 96, `600 24px ${SANS}`, '#6F7576');
-  text('Planned with Tidelight', W - 72, H - 96, `600 24px ${SANS}`, '#C98A55', 'right');
+  g.restore();
+  rim(px, py, pw, ph, pr);
+  // name, when and the score
+  const Y = py + ph + 110;
+  g.font = `400 150px ${SERIF}`;
+  const scoreW = g.measureText(String(e.score)).width;
+  g.save(); g.shadowColor = 'rgba(255,170,90,.55)'; g.shadowBlur = 40;
+  text(String(e.score), W - 72, Y + 18, `400 150px ${SERIF}`, e.score >= 50 ? '#F5B77A' : '#E9E4DC', 'right'); g.restore();
+  text('Score', W - 72 - scoreW / 2, Y + 64, `500 28px ${SANS}`, '#C9CED8', 'center');
+  const room = W - 144 - scoreW - 40;
+  const fit = (t, size, style, fam = SERIF) => { let p = size; g.font = `${style} ${p}px ${fam}`; while (g.measureText(t).width > room && p > 34) { p -= 2; g.font = `${style} ${p}px ${fam}`; } return g.font; };
+  text(e.spot.name, 72, Y - 6, fit(e.spot.name, 84, '400'), '#F4EFE7');
+  const when = `${cap(TYPE_NAME[e.type])} at ${fmtTime(e.t, o)}`;
+  text(when, 72, Y + 50, fit(when, 34, '500', SANS), '#C9CED8');
+  text(huntPhrase(e), 72, Y + 140, fit(huntPhrase(e), 60, 'italic 400'), '#F0A962');
+  // facts, in a glass card
+  const facts = [['Be there', fmtTime(e.t - ((e.type === 'sunrise' ? 30 : 15) * 60), o)], [cap(TYPE_NAME[e.type]), fmtTime(e.t, o)]];
+  if (e.tide) facts.push(['Tide', `${Math.round(e.tide.pos * 100)}% ${e.tide.rising ? 'rising' : 'falling'}`]);
+  else if (h.wind != null) facts.push(['Wind', `${Math.round(h.wind)} km/h`]);
+  const fy = Y + 200, fh = 150, fx = 56, fw = W - 112;
+  rr(fx, fy, fw, fh, 34); g.fillStyle = 'rgba(14,20,34,.82)'; g.fill();
+  rim(fx, fy, fw, fh, 34);
+  const cw = fw / facts.length;
+  facts.forEach(([k, v], i) => {
+    const x = fx + i * cw + 36;
+    if (i) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(fx + i * cw, fy + 30, 2, fh - 60); }
+    text(k.toUpperCase(), x, fy + 58, `700 22px ${SANS}`, '#A9B0BF');
+    let p = 42; g.font = `400 ${p}px ${SERIF}`; while (g.measureText(v).width > cw - 54 && p > 26) { p -= 2; g.font = `400 ${p}px ${SERIF}`; }
+    text(v, x, fy + 112, `400 ${p}px ${SERIF}`, '#F4EFE7');
+  });
+  text('Planned with Tidelight', W / 2, H - 40, `600 26px ${SANS}`, '#F0A962', 'center');
   return new Promise(res => c.toBlob(res, 'image/png'));
 }
 export async function openShareCard(e) {

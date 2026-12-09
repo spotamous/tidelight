@@ -5,7 +5,7 @@ import { nearestIndex, tideInfo } from './scoring.js?v=8.5';
 import { coverUrl } from './photos.js?v=8.5';
 import { HUNT_LABEL, huntWord } from './hunts.js?v=8.5';
 import { $, $$, BEHIND_SHEET, closeSheet, eventIndex, forecasts, openSheet, placeTz, S, sessionName, ui } from './core.js?v=8.5';
-import { TYPE_NAME, spotTile } from './forecast.js?v=8.5';
+import { TYPE_NAME, spotTile, hourWeather, icon3d } from './forecast.js?v=8.5';
 import { syncAgo } from './you.js?v=8.5';
 import { openExposure } from './tools.js?v=8.5';
 import { QUICK, dueToAsk, markAsked, openQuickRate } from './accuracy.js?v=8.5';
@@ -63,9 +63,9 @@ export function hourlyChart(fc) {
   const label = (i, txt, above) => `<text x="${Math.min(W - 14, Math.max(14, i * bw + bw / 2))}" y="${ty(hs[i].temp) + (above ? -6 : 14)}" text-anchor="middle" font-size="10" fill="var(--text)">${txt}</text>`;
   return `<figure class="hourly-chart">
     <svg viewBox="0 0 ${W} 118" role="img" aria-label="Next 24 hours: rain chance bars and temperature line, ${Math.round(tMin)} to ${Math.round(tMax)} degrees">
-      ${hs.map((h, i) => `<rect x="${(i * bw + 1).toFixed(1)}" y="${(base - (h.pp ?? 0) * 0.3).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${((h.pp ?? 0) * 0.3).toFixed(1)}" rx="1.5" fill="var(--slate)" fill-opacity="${h.precip >= 0.3 ? 0.9 : 0.45}"/>`).join('')}
+      ${hs.map((h, i) => `<rect x="${(i * bw + 1).toFixed(1)}" y="${(base - (h.pp ?? 0) * 0.3).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${((h.pp ?? 0) * 0.3).toFixed(1)}" rx="1.5" fill="#6FA8FF" fill-opacity="${h.precip >= 0.3 ? 0.9 : 0.45}"/>`).join('')}
       <line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>
-      <path d="${line}" fill="none" stroke="var(--caramel)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="${line}" fill="none" stroke="#F5B77A" stroke-width="2.2" stroke-linejoin="round" style="filter: drop-shadow(0 0 4px rgba(255,170,90,.8))"/>
       ${label(hiI, `${Math.round(tMax)}°`, true)}${loI !== hiI ? label(loI, `${Math.round(tMin)}°`, false) : ''}
       ${hs.map((h, i) => i % 3 === 0 ? `<text x="${i === 0 ? 1 : (i * bw + bw / 2).toFixed(1)}" y="110" text-anchor="${i === 0 ? 'start' : 'middle'}" font-size="9.5" fill="var(--muted)">${i === 0 ? 'Now' : fmtTime(h.t, o).replace(':00', '')}</text>` : '').join('')}
     </svg>
@@ -81,7 +81,7 @@ export function hourlyRows(fc, count) {
     if (dayChange) rows.push(`<div class="hr-day">${fmtDay(h.t, o)}</div>`);
     rows.push(`<div class="hr-row">
       <span class="hr-time num">${i === 0 ? 'Now' : fmtTime(h.t, o).replace(':00', '')}</span>
-      <span class="hr-icon" title="${esc(WEATHER_TEXT(h.code))}">${WX_ICON(h.code, h.day)}</span>
+      <span class="hr-icon" title="${esc(WEATHER_TEXT(h.code))}">${icon3d(hourWeather({ ...h, total: h.cloud }, !h.day).icon, 30)}</span>
       <span class="hr-temp num">${h.temp != null ? Math.round(h.temp) + '°' : '–'}</span>
       <span class="hr-rain"><i style="width:${Math.round(h.pp ?? 0)}%"></i><b class="num">${Math.round(h.pp ?? 0)}%</b>${h.precip >= 0.1 ? `<em class="num">${h.precip.toFixed(1)}mm</em>` : ''}</span>
       <span class="hr-wind num"><svg viewBox="0 0 24 24" width="13" height="13" style="transform:rotate(${(h.dir ?? 0) + 180}deg)" aria-hidden="true"><path d="M12 3l5 9h-3.5v9h-3v-9H7z" fill="currentColor"/></svg>${Math.round(h.wind ?? 0)}${h.gust ? `<small>–${Math.round(h.gust)}</small>` : ''}</span>
@@ -90,6 +90,27 @@ export function hourlyRows(fc, count) {
     fc.suns.filter(s => s.t >= h.t && s.t < next).forEach(s => rows.push(`<div class="hr-sun"><span class="num">${fmtTime(s.t, o)}</span><span>${s.kind.charAt(0).toUpperCase() + s.kind.slice(1)}</span></div>`));
   });
   return `<div class="hr-head"><span>Time</span><span></span><span>Temp</span><span>Rain</span><span>Wind km/h</span><span>Cloud</span></div>${rows.join('')}`;
+}
+// The conditions at the chosen place right now, drawn like the Forecast's: a big temperature and a 3D sky.
+function nowHero(fc, place) {
+  const h = fc.hours[0];
+  if (!h) return `<div class="hourly-where" id="hourlyWhere">${esc(place.name || 'Your location')}</div>`;
+  const w = hourWeather({ ...h, total: h.cloud }, !h.day);
+  const day = fc.hours.slice(0, 24).map(x => x.temp).filter(v => v != null);
+  const hi = day.length ? Math.round(Math.max(...day)) : null, lo = day.length ? Math.round(Math.min(...day)) : null;
+  return `<section class="now-hero" aria-label="Conditions now">
+    <p class="hourly-where" id="hourlyWhere">${esc(place.name || (place.kind === 'here' ? 'Your location' : 'Selected place'))}</p>
+    <div class="nh-main">
+      <b class="nh-temp num">${h.temp != null ? Math.round(h.temp) : '–'}°</b>
+      ${icon3d(w.icon, 58)}
+      <span class="nh-cond"><span>${esc(w.word)}</span><small>${[h.wind != null ? `Wind ${Math.round(h.wind)}${h.gust ? `–${Math.round(h.gust)}` : ''} km/h` : '', hi != null ? `H ${hi}° L ${lo}°` : ''].filter(Boolean).join(' · ')}</small></span>
+    </div>
+    <dl class="nh-stats">
+      <div><dt>Rain</dt><dd class="num">${Math.round(h.pp ?? 0)}%</dd></div>
+      <div><dt>Cloud</dt><dd class="num">${h.cloud != null ? Math.round(h.cloud) + '%' : '–'}</dd></div>
+      ${(() => { const sn = fc.suns.find(x => x.t > Date.now() / 1000); return sn ? `<div><dt>${esc(cap(sn.kind))}</dt><dd class="num">${esc(fmtTime(sn.t, fc.offset))}</dd></div>` : ''; })()}
+    </dl>
+  </section>`;
 }
 export async function loadHourly(place) {
   const box = $('#hourly');
@@ -111,7 +132,7 @@ export async function loadHourly(place) {
     let count = 24;
     const draw = () => {
       $('#hourly').innerHTML = `
-        <div class="hourly-where" id="hourlyWhere">${esc(place.name || (place.kind === 'here' ? 'Your location' : 'Selected place'))}</div>
+        ${nowHero(fc, place)}
         <p class="hourly-summary">${esc(hourlySummary(fc))}</p>
         ${hourlyChart(fc)}
         <div class="hr-list">${hourlyRows(fc, count)}</div>
@@ -146,9 +167,9 @@ export async function openNow(start) {
     <div id="hourlyResults" class="results" hidden></div>
     <div id="hourly"></div>
 
-    <h3 class="sec">At your spots now</h3>
-    <div id="nowSpots">${st.spots.length ? '<p class="loading">Checking your spots…</p>' : '<p class="muted">Add spots to see conditions at each one.</p>'}</div>
-    <h3 class="sec">Rain radar</h3>
+    <h3 class="sec bf-sec"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg><span>At your spots now</span></h3>
+    <div id="nowSpots" class="now-spots">${st.spots.length ? '<p class="loading">Checking your spots…</p>' : '<p class="muted">Add spots to see conditions at each one.</p>'}</div>
+    <h3 class="sec bf-sec"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></svg><span>Rain radar</span></h3>
     <div id="radar" class="radar"></div>
     <div class="radar-bar"><span id="radarTime" class="num"></span><button class="btn ghost small-btn" id="radarPlay" hidden>Pause</button></div>
     <div class="row">
@@ -209,7 +230,7 @@ export async function openNow(start) {
         ${coverUrl(sp) ? `<img class="spot-thumb" src="${coverUrl(sp)}" alt="">` : spotTile(sp, 'spot-thumb')}
         <div class="spot-text">
           <div class="ev-title">${esc(sp.name)}</div>
-          <div class="now-main"><strong>${WEATHER_TEXT(c.code)}</strong><span class="num">${c.temp != null ? Math.round(c.temp) + '°C' : ''}</span></div>
+          <div class="now-main">${icon3d(hourWeather(c, (() => { const sc = window.SunCalc?.getTimes(new Date(), sp.lat, sp.lon); return sc ? (Date.now() < sc.dawn || Date.now() > sc.dusk) : false; })()).icon, 30)}<strong>${WEATHER_TEXT(c.code)}</strong><span class="num">${c.temp != null ? Math.round(c.temp) + '°' : ''}</span></div>
           <div class="ev-sub">
             <span>Cloud ${Math.round(c.low ?? 0)}/${Math.round(c.mid ?? 0)}/${Math.round(c.high ?? 0)}%</span>
             <span>Wind ${Math.round(c.wind ?? 0)}${c.gust ? `–${Math.round(c.gust)}` : ''} km/h</span>
@@ -229,7 +250,7 @@ export async function openNow(start) {
     if (!$('#radar')) return;
     const c = (nowPlace.kind === 'search' && nowPlace.lat != null ? nowPlace : null) || st.settings.home || st.spots[0] || { lat: -37.8, lon: 145 };
     radarMap = window.L.map('radar', { zoomControl: false, attributionControl: true }).setView([c.lat, c.lon], 7);
-    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, className: 'base-tiles', attribution: '&copy; OpenStreetMap &copy; RainViewer' }).addTo(radarMap);
+    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, className: 'v8-tiles', attribution: '&copy; OpenStreetMap &copy; RainViewer' }).addTo(radarMap);
     const layers = frames.map(f => window.L.tileLayer(f.url, { opacity: 0, maxNativeZoom: 7, maxZoom: 12, zIndex: 5 }).addTo(radarMap));
     st.spots.forEach(sp => window.L.circleMarker([sp.lat, sp.lon], { radius: 5, color: '#0F1111', weight: 2, fillColor: '#D9A066', fillOpacity: 1 }).addTo(radarMap).bindTooltip(sp.name));
     let i = layers.length - 1, playing = true;

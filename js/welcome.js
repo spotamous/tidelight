@@ -10,7 +10,8 @@ import { update } from './storage.js?v=8.5';
 import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.5';
 import { render, setTab } from './app.js?v=8.5';
 import { openAligner, openTideWindows } from './planners.js?v=8.5';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.5';
+import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.5';
+import { loadBandArt, drawBand } from './band.js?v=8.5';
 import { PIN_ICON } from './here.js?v=8.5';
 import { loadCrew } from './crews.js?v=8.5';
 
@@ -19,7 +20,7 @@ import { loadCrew } from './crews.js?v=8.5';
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
-  { v: '8.5', date: '9 Dec', title: 'A new briefing', items: ['The briefing has the new look. The spot\'s photo is bigger, and the score sits beside the name.', 'The plan is a glass card with a line of dots. The best moment glows amber so it\'s easy to find.', 'Compass, Sky view and Light dial are now three big buttons under On location.', 'Every sheet now has the glowing glass edge and the stormy sky behind it.'] },
+  { v: '8.5', date: '9 Dec', title: 'A new briefing, Right now and share cards', items: ['The briefing has the new look. The spot\'s photo is bigger, and the score sits beside the name.', 'The plan is a glass card with a line of dots. The best moment glows amber so it\'s easy to find.', 'Compass, Sky view and Light dial are now three big buttons under On location.', 'Every sheet now has the glowing glass edge and the stormy sky behind it.', 'Right now opens with a big read of the conditions where you are, with 3D weather icons through the hourly forecast.', 'The welcome tour shows the real light band and cloud map.', 'Share cards have a new look to match: your photo in glowing glass, over the stormy sky.'] },
   { v: '8.4', date: '9 Dec', title: 'A stormier sky, and rain on the band', items: ['The Daylight theme is gone. The new look is built for the dark, so Tidelight is now always dark.', 'If you had Daylight or Match my phone set, you\'ll see the dark theme. The Festive theme is still under You, Display.', 'A new stormy night sky with an amber glow sits behind every page.', 'The light band\'s rain falls again, and the sun and moon are back on it. Its clouds now float gently up and down.'] },
   { v: '8.3', date: '9 Dec', title: 'More weather icons, clearer map names', items: ['Nine new weather icons, so the icon matches the sky more closely.', 'Nights now show the moon behind light or heavy cloud, and rain after dark has its own icon.', 'Days tell apart a little cloud, mostly cloudy, thin high cloud and full overcast.', 'Fog, drizzle and wind of 35 km/h or more each have their own icon too.', 'On the cloud map, town names and your spots now sit on top of the cloud. You can always see where you\'re looking, even under heavy cloud.'] },
   { v: '8.2', date: '9 Dec', title: 'Glowing glass and Big seas', items: ['Glass edges now catch an amber glow at the corners, like low sun on glass. Buttons and the tab bar too.', 'A smoky night sky now sits behind every page.', 'Big seas has a cleaner layout. Each spot\'s week of swell sits in a glass card, with the top-6 line in amber.', 'When there are no big seas, the biggest day\'s percentage is picked out in amber.'] },
@@ -258,7 +259,7 @@ export function openWhatsNew() {
 export const TOUR = [
   { k: 'score', title: 'One score for the light', text: 'Tidelight reads the whole sky for every session: low, mid and high cloud, the horizon the light has to come through, whether the weather models agree, rain, wind, fog and the tide. Then it gives you one score. It scores fog, aurora, the Milky Way, storms and forest light too. Tap any score to see its working.' },
   { k: 'band', title: 'Your days, drawn as light', text: 'Each day is drawn as its light, from dark to golden hour, with your sessions marked on it. The week strip shows the best of each day and its weather. Filter it to sunrises or sunsets, and drag the light bar to read the cloud hour by hour.' },
-  { k: 'cloud', title: 'See where the cloud sits', text: 'The cloud map shows low, mid and high cloud in three colours, hour by hour for four days. Find the clear gap for stars, or high cloud over a clear horizon for colour. Tap anywhere for that spot\'s cloud. It\'s in the quick buttons under the day\'s title, and in Tools.' },
+  { k: 'cloud', title: 'See where the cloud sits', text: 'The cloud map shows the cloud as real cloud, with rain, hour by hour for four days. Switch low, mid and high cloud on and off to see each layer. Find the clear gap for stars, or high cloud over a clear horizon for colour. Tap anywhere for that spot\'s cloud. It\'s in the quick buttons under the day\'s title, and in Tools.' },
   { k: 'wild', title: 'Big seas and storms', text: 'Turn on Big seas for a coastal spot and you\'ll get an alert when the swell is one of the biggest of the year. Storms shows where in Victoria to head for storm cells and lightning, ranked for evening light. Both send a heads-up and tell you if it fades.' },
   { k: 'plan', title: 'Plan it, then go', text: 'Plan this shoot sets your alarm and leave time, builds a gear list, and opens field mode when you get there. Each session suggests shot ideas for its light. Your crew sees your plans, and alerts tell you when the light lines up.' },
   { k: 'learn', title: 'Rate it, and it learns', text: 'After a shoot, rate the light 0 to 10 and tap what made it or spoiled it. Tidelight tunes its scores to your taste and to each spot, so the more you rate, the sharper it gets.' },
@@ -277,7 +278,34 @@ export function demoMarks(w0) {
   const home = S().settings.home || { lat: -37.81, lon: 144.96 };
   const T = window.SunCalc ? window.SunCalc.getTimes(new Date((w0 + 12 * 3600) * 1000), home.lat, home.lon) : {};
   const pos = (d, fb) => (d instanceof Date && !isNaN(d) ? Math.max(4, Math.min(96, (d.getTime() / 1000 - w0) / 864)) : fb);
-  return [[pos(T.sunrise, 12.5), 82], [pos(T.sunset, 70), 67]].map(([x, sc]) => `<span class="band-mark demo" style="left:${x.toFixed(1)}%; --fill:${bandFill(sc)}; --ink:${bandInk(sc)}" aria-hidden="true">${sc}</span>`).join('');
+  return [[pos(T.sunrise, 12.5), 82], [pos(T.sunset, 70), 67]].map(([x, sc]) => `<span class="band-mark demo ${sc >= 75 ? 'hi' : sc >= 50 ? 'mid' : 'lo'}" style="left:${x.toFixed(1)}%" aria-hidden="true">${sc}</span>`).join('');
+}
+// The sample day for the band, in the light band's terms: real sky artwork, cloud, a shower mid-afternoon.
+function demoBandDay(w0, marks) {
+  const d = demoSkyDay(w0);
+  const hours = d.hours.slice(0, 24).map(h => ({ t: h.t * 1000, low: (h.low ?? 0) / 100, mid: (h.mid ?? 0) / 100, high: (h.high ?? 0) / 100, rain: h.pp >= 60 ? 0.85 : 0 }));
+  return { from: w0 * 1000, sunrise: marks.sunrise * 1000, sunset: marks.sunset * 1000, moon: null, hours };
+}
+const demoBand = (w0, b) => `<canvas class="band-cv" data-demo-band="${w0}" aria-hidden="true"></canvas>`;
+// Start (or restart) the animation on any sample band on screen. Stops by itself once the band is gone.
+let demoAnim = 0;
+export function runDemoBands() {
+  cancelAnimationFrame(demoAnim);
+  const cvs = [...document.querySelectorAll('[data-demo-band]')];
+  if (!cvs.length) return;
+  loadBandArt().then(() => {
+    const home = S().settings.home;
+    const days = cvs.map(cv => { const w0 = +cv.dataset.demoBand; return demoBandDay(w0, lightBand(w0, home).marks); });
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (S().settings.motion || 'full') === 'reduced';
+    const t0 = performance.now();
+    let last = 0;
+    const tick = now => {
+      if (!cvs.some(cv => cv.isConnected)) return;
+      if (now - last > 50) { last = now; cvs.forEach((cv, i) => cv.isConnected && drawBand(cv, days[i], still ? 0 : (now - t0) / 1000)); }
+      if (!still) demoAnim = requestAnimationFrame(tick);
+    };
+    demoAnim = requestAnimationFrame(tick);
+  });
 }
 export function tourVisual(k) {
   const off = -new Date().getTimezoneOffset() * 60;
@@ -286,18 +314,35 @@ export function tourVisual(k) {
   if (k === 'band') {
     const w0 = day3am(Date.now() / 1000, off);
     const b = lightBand(w0, S().settings.home);
-    return `<div class="tv-band"><div class="band" style="background:${b.gradient}">${bandSky(null, w0, b.marks, demoSkyDay(w0))}${demoMarks(w0)}</div>
+    return `<div class="tv-band"><div class="band">${demoBand(w0, b)}${demoMarks(w0)}</div>
       <div class="band-ticks">${[['6am', 12.5], ['Noon', 37.5], ['6pm', 62.5]].map(([l, x]) => `<span class="band-tick" style="left:${x}%">${l}</span>`).join('')}</div></div>`;
   }
   if (k === 'plan') return `<ol class="tv-plan">${[['4:40am', 'Alarm'], ['5:10am', 'Leave home, 35 min drive'], ['5:52am', 'Blue hour'], ['6:20am', 'Sunrise', 1]].map(([t, l, key]) => `<li class="${key ? 'key' : ''}"><b class="num">${t}</b><span>${l}</span></li>`).join('')}</ol>
     <div class="tv-chips"><span>Gear list</span><span>Field mode</span><span>${avatar('Sam', 20)}Crew</span></div>`;
   if (k === 'learn') return `<div class="tv-learn"><div class="tv-card"><b class="num">46</b><small>Before your ratings</small></div><span class="tv-arrow" aria-hidden="true">→</span><div class="tv-card warm"><b class="num">81</b><small>Tuned to you</small></div></div>
     <p class="tv-rated">You rated it <b>9/10</b> · <span>Great colour</span></p>`;
-  if (k === 'cloud') return `<div class="tv-cloud"><svg viewBox="0 0 342 243" role="img" aria-label="Sample cloud map of Victoria: high cloud in the west, mid cloud in the centre, low cloud on the coast">
-      <path d="${TOUR_VIC}" fill="#232A2E" stroke="#4A5459" stroke-width="1.2"/>
-      <path d="M114 95L107 110L96 122L91 136L87 156L71 162L53 162L35 173L15 173L4 155L-3 138L-6 122L-7 108L-22 95L-37 75L-26 57L-9 47L3 35L20 30L37 32L53 30L67 37L79 46L102 45L125 53L123 76Z" fill="#EDE3FF" opacity=".5"/><path d="M67 90L60 97L59 104L57 110L53 117L47 125L39 126L31 124L22 126L14 122L14 110L13 102L8 97L5 90L0 81L-1 70L9 65L18 64L24 59L31 57L38 61L45 62L52 63L59 67L69 71L74 80Z" fill="#EDE3FF" opacity=".75"/><path d="M225 120L220 127L218 135L206 140L194 143L183 146L170 145L159 146L142 152L125 151L119 142L117 134L116 127L120 120L116 113L114 106L125 101L134 96L142 87L157 85L172 90L183 94L190 100L197 105L215 106L229 111Z" fill="#D9A066" opacity=".6"/><path d="M184 122L183 125L182 128L180 131L175 133L170 135L163 137L157 134L154 131L148 131L141 131L136 129L131 126L131 122L137 119L139 116L141 113L147 112L153 112L157 110L163 108L170 108L178 109L180 113L178 117L180 119Z" fill="#D9A066" opacity=".85"/><path d="M253 215L272 223L274 233L239 236L205 237L183 239L161 239L138 243L106 247L81 242L68 235L43 230L30 223L46 215L59 209L69 203L81 198L84 189L100 179L135 181L163 186L188 188L208 192L222 197L243 202L252 208Z" fill="#5E8FA8" opacity=".7"/><path d="M179 214L189 218L180 221L167 223L156 224L145 225L135 225L124 227L113 226L105 224L90 224L77 221L79 217L84 214L90 211L98 209L98 206L99 202L111 200L124 201L136 200L148 201L156 204L163 206L166 209L167 212Z" fill="#5E8FA8" opacity=".9"/><path d="M329 175L324 180L324 186L327 196L321 203L307 203L296 204L284 205L275 200L267 196L260 192L257 186L249 181L235 175L236 167L249 161L258 157L268 155L277 153L285 148L296 146L305 150L317 151L331 152L336 160L332 169Z" fill="#5E8FA8" opacity=".65"/>
-      <g fill="#C9CCCA" font-family="Manrope, sans-serif" font-size="11" font-weight="600"><circle cx="152" cy="176" r="3"/><text x="158" y="172">Melbourne</text><circle cx="131" cy="160" r="2.5"/><text x="88" y="152">Ballarat</text></g>
-    </svg><div class="tv-chips">${[['Low', '#5E8FA8'], ['Mid', '#D9A066'], ['High', '#EDE3FF']].map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div></div>`;
+  if (k === 'cloud') {
+    // real cloud artwork (the same sheets the cloud map uses): [layer, tile, x, y, width, opacity]
+    const SHEET = { low: [360, 200, 6], mid: [420, 130, 6], high: [560, 110, 6] };
+    const puff = (k, i, x, y, w, o) => { const [tw, th] = SHEET[k], h = w * th / tw; return `<svg x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" viewBox="${i * tw} 0 ${tw} ${th}" preserveAspectRatio="none" opacity="${o}"><image href="img/v8/cloud-${k}.webp?v=1" width="${tw * SHEET[k][2]}" height="${th}"/></svg>`; };
+    return `<div class="tv-cloud"><svg viewBox="-8 -8 358 255" role="img" aria-label="Sample cloud map of Victoria: cloud over the west and the coast, a shower near Ballarat, clear skies in the north-east">
+      <defs>
+        <radialGradient id="tvc-p"><stop offset="0" stop-color="#F4F1F8" stop-opacity=".95"/><stop offset=".55" stop-color="#C9C3DA" stop-opacity=".55"/><stop offset="1" stop-color="#9A93B5" stop-opacity="0"/></radialGradient>
+        <radialGradient id="tvc-r"><stop offset="0" stop-color="#6FC3FF" stop-opacity=".85"/><stop offset=".6" stop-color="#6E8BFF" stop-opacity=".45"/><stop offset="1" stop-color="#A061FF" stop-opacity="0"/></radialGradient>
+        <linearGradient id="tvc-l" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#1A2436"/><stop offset="1" stop-color="#0E1522"/></linearGradient>
+        <filter id="tvc-b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+        <filter id="tvc-g" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.5"/></filter>
+      </defs>
+      <path d="${TOUR_VIC}" fill="url(#tvc-l)"/>
+      <path d="${TOUR_VIC}" fill="none" stroke="#F0A962" stroke-width="3" opacity=".45" filter="url(#tvc-g)"/>
+      <path d="${TOUR_VIC}" fill="none" stroke="#F0A962" stroke-width="1.1"/>
+      ${puff('high', 1, 60, 60, 150, .85)}${puff('mid', 2, 70, 118, 120, .9)}${puff('low', 0, 34, 160, 90, .85)}
+      ${puff('low', 3, 130, 210, 130, .9)}${puff('low', 4, 215, 215, 110, .8)}${puff('mid', 4, 292, 186, 110, .8)}${puff('high', 3, 175, 110, 120, .55)}
+      <ellipse cx="128" cy="158" rx="20" ry="14" fill="url(#tvc-r)" filter="url(#tvc-b)"/>
+      <g fill="#F2EEE8" font-family="Manrope, sans-serif" font-size="11" font-weight="700" style="paint-order: stroke; stroke: rgba(8,12,22,.9); stroke-width: 3px">
+        <circle cx="152" cy="176" r="2.6"/><text x="158" y="180">Melbourne</text><circle cx="131" cy="160" r="2.4"/><text x="80" y="150">Ballarat</text></g>
+    </svg><div class="tv-chips"><span><i style="background:#E9E4F2"></i>Cloud</span><span><i style="background:#6FC3FF"></i>Rain</span></div></div>`;
+  }
   if (k === 'wild') return `<div class="tv-wild">
       <div class="tv-alert">${WAVE_SVG}<span><b>Big seas Friday at Cape Woolamai</b><small>3.5 m at 13 s, among the biggest swells of the year</small></span></div>
       <div class="tv-alert">${BOLT_SVG}<span><b>Storms tomorrow in the Wimmera</b><small>Organised cells, 5pm to 11pm, lightning after dark</small></span></div></div>`;
@@ -389,7 +434,7 @@ export function drawWelcome() {
       <h1 class="page-title wl-hero">Know before the alarm</h1>
       <p class="page-lede">Tidelight scores sunrise, sunset, daytime and night sessions at your own spots, tells you when to leave, and explains why.</p>
       <figure class="band-wrap wl-band">
-        <div class="band reveal" style="background:${b.gradient}" role="img" aria-label="A day's light from dark through blue hour, golden hour and daylight, with cloud, a shower and a starry night">${bandSky(null, day3am(Date.now() / 1000, offset), b.marks, demoSkyDay(day3am(Date.now() / 1000, offset)))}${demoMarks(day3am(Date.now() / 1000, offset))}</div>
+        <div class="band" role="img" aria-label="A day's light from dark through blue hour, golden hour and daylight, with cloud, a shower and a starry night">${demoBand(day3am(Date.now() / 1000, offset), b)}${demoMarks(day3am(Date.now() / 1000, offset))}</div>
         <div class="band-ticks" aria-hidden="true">${[['6am', 12.5], ['Noon', 37.5], ['6pm', 62.5], ['Midnight', 87.5]].map(([l, x]) => `<span class="band-tick" style="left:${x}%">${l}</span>`).join('')}</div>
       </figure>
       <p class="you-copy">Every day is drawn as its light, with your sessions marked on it. Setting up takes about a minute.</p>
@@ -557,4 +602,5 @@ export function drawWelcome() {
     }
     welcomeGo(1);
   };
+  runDemoBands();
 }
