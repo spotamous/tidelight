@@ -1,18 +1,18 @@
 // Tidelight: The Tools tab: scouting, the light dial, tide slider, exposure tools, lightning timer and coach.
-import { openCloudMap } from './cloudmap.js?v=8.2';
-import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=8.2';
-import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=8.2';
-import { placeName } from './api.js?v=8.2';
-import { addPhotoFile } from './photos.js?v=8.2';
-import { update } from './storage.js?v=8.2';
-import { openSkyAR } from './skyar.js?v=8.2';
-import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=8.2';
-import { alignmentText, openCompass, phoneHeading } from './field.js?v=8.2';
-import { render } from './app.js?v=8.2';
-import { openSpotDetail } from './spots.js?v=8.2';
-import { BAND, day3am, lightBand, phaseAt, phaseColor } from './forecast.js?v=8.2';
-import { openHere } from './here.js?v=8.2';
-import { openAligner, openTideWindows } from './planners.js?v=8.2';
+import { openCloudMap } from './cloudmap.js?v=8.3';
+import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=8.3';
+import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=8.3';
+import { placeName } from './api.js?v=8.3';
+import { addPhotoFile } from './photos.js?v=8.3';
+import { update } from './storage.js?v=8.3';
+import { openSkyAR } from './skyar.js?v=8.3';
+import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=8.3';
+import { alignmentText, openCompass, phoneHeading } from './field.js?v=8.3';
+import { render } from './app.js?v=8.3';
+import { openSpotDetail } from './spots.js?v=8.3';
+import { BAND, day3am, lightBand, phaseAt, phaseColor } from './forecast.js?v=8.3';
+import { openHere } from './here.js?v=8.3';
+import { openAligner, openTideWindows } from './planners.js?v=8.3';
 
 /* ================= scout a spot ================= */
 export function openScout() {

@@ -1,21 +1,21 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.2';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.2';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.2';
-import { update } from './storage.js?v=8.2';
-import { unshareFromCrew, syncNow } from './sync.js?v=8.2';
-import { coverUrl } from './photos.js?v=8.2';
-import { fetchForecasts, fetchKp } from './api.js?v=8.2';
-import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.2';
-import { render } from './app.js?v=8.2';
-import { openSpotForm, openSpotDetail } from './spots.js?v=8.2';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.2';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.2';
-import { untilText } from './field.js?v=8.2';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=8.2';
-import { PIN_ICON, openHere } from './here.js?v=8.2';
-import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.2';
-import { loadBandArt, drawBand } from './band.js?v=8.2';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.3';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.3';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.3';
+import { update } from './storage.js?v=8.3';
+import { unshareFromCrew, syncNow } from './sync.js?v=8.3';
+import { coverUrl } from './photos.js?v=8.3';
+import { fetchForecasts, fetchKp } from './api.js?v=8.3';
+import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.3';
+import { render } from './app.js?v=8.3';
+import { openSpotForm, openSpotDetail } from './spots.js?v=8.3';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.3';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.3';
+import { untilText } from './field.js?v=8.3';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=8.3';
+import { PIN_ICON, openHere } from './here.js?v=8.3';
+import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.3';
+import { loadBandArt, drawBand } from './band.js?v=8.3';
 
 /* ================= forecast ================= */
 
@@ -498,9 +498,10 @@ export function skyIconKind(e) {
   const { kind } = skyNow(e);
   const golden = e.type === 'sunrise' || e.type === 'sunset';
   const night = e.type === 'night' || skyClass(e) === 'sky-night';
-  if (kind === 'rain') return (e.hour?.cape ?? 0) >= 800 || (e.hour?.code ?? 0) >= 95 ? 'storm' : 'rain';
-  if (kind === 'fog' || kind === 'cloudy') return 'cloud';
-  if (night) return 'night';
+  if (kind === 'rain') return (e.hour?.cape ?? 0) >= 800 || (e.hour?.code ?? 0) >= 95 ? 'storm' : night ? 'night-rain' : 'rain';
+  if (kind === 'fog') return 'fog';
+  if (kind === 'cloudy') return night ? 'night-cloud' : 'overcast';
+  if (night) return kind === 'part' || kind === 'canvas' ? 'night-partly' : 'night';
   if (kind === 'canvas') return golden ? 'sunset' : 'partly';
   if (kind === 'part') return 'partly';
   return golden ? 'sunset' : 'sun';
@@ -511,11 +512,15 @@ export function hourWeather(h, dark) {
   if (!h) return { word: '–', icon: 'cloud' };
   const low = h.low ?? 0, mid = h.mid ?? 0, high = h.high ?? 0, total = h.total ?? Math.max(low, mid, high), code = h.code ?? 0;
   if (code >= 95) return { word: 'Thunderstorms', icon: 'storm' };
-  if ((h.precip ?? 0) >= 0.3 || (h.pp ?? 0) >= 60 || code >= 61) return { word: 'Showers', icon: 'rain' };
-  if (code === 45 || code === 48 || (h.vis != null && h.vis < 1500)) return { word: 'Fog', icon: 'cloud' };
-  if (total >= 88) return { word: 'Overcast', icon: 'cloud' };
-  if (total >= 60) return { word: 'Mostly cloudy', icon: dark ? 'cloud' : 'partly' };
-  if (total >= 30) return { word: 'Broken cloud', icon: dark ? 'night' : 'partly' };
+  const heavy = (h.precip ?? 0) >= 2 || [63, 65, 67, 81, 82].includes(code);
+  if ((h.precip ?? 0) >= 0.3 || (h.pp ?? 0) >= 60 || code >= 61) return heavy ? { word: 'Rain', icon: dark ? 'night-rain' : 'rain' } : { word: 'Showers', icon: dark ? 'night-rain' : 'drizzle' };
+  if (code >= 51 && code <= 57) return { word: 'Drizzle', icon: dark ? 'night-rain' : 'drizzle' };
+  if (code === 45 || code === 48 || (h.vis != null && h.vis < 1500)) return { word: 'Fog', icon: 'fog' };
+  if ((h.wind ?? 0) >= 35) return { word: 'Windy', icon: 'wind' };
+  if (total >= 88) return { word: 'Overcast', icon: 'overcast' };
+  if (total >= 60) return { word: 'Mostly cloudy', icon: dark ? 'night-cloud' : 'mostly' };
+  const thinOnly = low + mid < 20 && high >= 30;   // the cloud is all high and thin
+  if (total >= 30) return thinOnly ? { word: 'High thin cloud', icon: dark ? 'night-partly' : 'thin' } : { word: 'Broken cloud', icon: dark ? 'night-partly' : 'partly' };
   if (total >= 12) return { word: 'Mostly clear', icon: dark ? 'night' : 'sun' };
   return { word: dark ? 'Clear night' : 'Clear', icon: dark ? 'night' : 'sun' };
 }
