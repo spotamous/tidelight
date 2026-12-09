@@ -1,23 +1,41 @@
 // Tidelight: A session's briefing: the full detail sheet for one sunrise, sunset or night.
-import { cap, esc, fmtTime, toast } from './util.js?v=8.4';
-import { gearFor } from './gear.js?v=8.4';
-import { coverUrl } from './photos.js?v=8.4';
-import { HUNT_LABEL } from './hunts.js?v=8.4';
-import { currentUser } from './sync.js?v=8.4';
-import { MIN_KEEPERS, personalModelSummary, tempAt } from './scoring.js?v=8.4';
-import { openSkyAR } from './skyar.js?v=8.4';
-import { hasAI, aiBriefing, briefingContext } from './ai.js?v=8.4';
-import { $, briefing, closeSheet, eventIndex, huntList, openSheet, placeTz, S, sessionName } from './core.js?v=8.4';
-import { ideasFor } from './ideas.js?v=8.4';
-import { avatarStack, cloudChips, commitPanel, heroOfEvent, heroUrl, huntPhrase, labModel, partBar, phaseColor, runCounts, sessionWhen, skyClass, skyOf, toneDot, toneOf, whySentence } from './forecast.js?v=8.4';
-import { crewGoing, crewState, goingText, openShareSheet } from './crews.js?v=8.4';
-import { tideChart, wireTide } from './tools.js?v=8.4';
-import { drawHere, saveHere } from './here.js?v=8.4';
-import { openShareCard } from './planners.js?v=8.4';
-import { addPlan } from './plans.js?v=8.4';
+import { cap, esc, fmtTime, toast } from './util.js?v=8.5';
+import { gearFor } from './gear.js?v=8.5';
+import { coverUrl } from './photos.js?v=8.5';
+import { HUNT_LABEL } from './hunts.js?v=8.5';
+import { currentUser } from './sync.js?v=8.5';
+import { MIN_KEEPERS, personalModelSummary, tempAt } from './scoring.js?v=8.5';
+import { openSkyAR } from './skyar.js?v=8.5';
+import { hasAI, aiBriefing, briefingContext } from './ai.js?v=8.5';
+import { $, briefing, closeSheet, eventIndex, huntList, openSheet, placeTz, S, sessionName } from './core.js?v=8.5';
+import { ideasFor } from './ideas.js?v=8.5';
+import { avatarStack, cloudChips, commitPanel, heroOfEvent, heroUrl, huntPhrase, labModel, partBar, phaseColor, runCounts, sessionWhen, skyClass, skyOf, toneDot, toneOf, whySentence } from './forecast.js?v=8.5';
+import { crewGoing, crewState, goingText, openShareSheet } from './crews.js?v=8.5';
+import { tideChart, wireTide } from './tools.js?v=8.5';
+import { drawHere, saveHere } from './here.js?v=8.5';
+import { openShareCard } from './planners.js?v=8.5';
+import { addPlan } from './plans.js?v=8.5';
 
 /* ================= event detail ================= */
 
+const BI = {
+  cal: '<path d="M7 3v3M17 3v3M4 8.5h16"/><rect x="4" y="5" width="16" height="15" rx="2.5"/>',
+  plan: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M7 3v3M17 3v3M8 11h8M8 15h5"/>',
+  pin: '<path d="M12 21s-6.5-6.1-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/>',
+  compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+  cloud: '<path d="M7.5 18.5h9.8a4.2 4.2 0 0 0 .6-8.4 5.8 5.8 0 0 0-11.2-1.2A4.8 4.8 0 0 0 7.5 18.5z"/>',
+  camera: '<path d="M4 8.5h3l1.8-2.5h6.4L17 8.5h3v10.5H4z"/><circle cx="12" cy="13.3" r="3.4"/>',
+  share: '<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12.5V20h14v-7.5"/>',
+  idea: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
+  note: '<path d="M5 4h14v16H5z"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>',
+  gauge: '<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/>',
+  drop: '<path d="M12 3.5s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/>',
+  bag: '<rect x="4.5" y="7.5" width="15" height="12.5" rx="2.5"/><path d="M9 7.5V5.5a3 3 0 0 1 6 0v2"/>',
+};
+const bi = (k, sz = 18) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BI[k]}</svg>`;
+const sec = (k, t) => `<h3 class="sec bf-sec">${bi(k)}<span>${t}</span></h3>`;
 export function openEvent(key) {
   const e = eventIndex.get(key);
   if (!e) return;
@@ -50,8 +68,6 @@ export function openEvent(key) {
     ['Storm energy', h.cape != null ? `${Math.round(h.cape)} J/kg` : '–'],
   ];
 
-  // The plan as a strip of light: each step takes the colour of the sky at that moment.
-  const stripStops = tl.map((x, i) => `${phaseColor(e.spot, x.t, o)} ${(((i + 0.5) / tl.length) * 100).toFixed(1)}%`).join(', ');
   const huntBlock = ([k, v]) => `
       <div class="part-list">${(v.parts || []).map(p => partBar(p)).join('')}</div>
       <ul class="factors">${v.factors.map(f => `<li class="${f.k}">${esc(f.t)}</li>`).join('') || '<li>Nothing stands out either way.</li>'}</ul>
@@ -67,9 +83,9 @@ export function openEvent(key) {
     <header class="bf-head">
       <div>
         <h2 class="bf-name">${esc(e.spot.name)}</h2>
-        <p class="bf-when">${esc(cap(sessionName(e)))}, ${sessionWhen(e)}${(() => { const pk = e.hunts?.[e.topHunt]?.peak; return pk && Math.abs(pk - e.t) > 45 * 60 ? `. ${HUNT_LABEL[e.topHunt]} peaks around ${fmtTime(pk, o)}` : ''; })()}</p>
+        <p class="bf-when">${bi('cal', 17)}<span>${esc(cap(sessionName(e)))}, ${sessionWhen(e)}${(() => { const pk = e.hunts?.[e.topHunt]?.peak; return pk && Math.abs(pk - e.t) > 45 * 60 ? `. ${HUNT_LABEL[e.topHunt]} peaks around ${fmtTime(pk, o)}` : ''; })()}</span></p>
       </div>
-      <p class="bf-score num tone-${toneOf(e.score)}-score" aria-label="Score ${e.score} out of 100, ${e.score >= 75 ? 'go' : e.score >= 50 ? 'maybe' : 'skip'}"><span data-count="${e.score}">${e.score}</span><small>${e.score >= 75 ? 'Go' : e.score >= 50 ? 'Maybe' : 'Skip'}${toneDot(e.score)}</small></p>
+      <p class="bf-score num tone-${toneOf(e.score)}-score" aria-label="Score ${e.score} out of 100, ${e.score >= 75 ? 'go' : e.score >= 50 ? 'maybe' : 'skip'}"><span data-count="${e.score}">${e.score}</span><small>Score</small></p>
     </header>
     <p class="bf-verdict">${esc(huntPhrase(e))}. ${esc(whySentence(e))}</p>
     ${e.topHunt === 'colour' && e.confidence ? `<p class="bf-note conf-${e.confidence.level}">${{ high: 'The weather models agree.', medium: 'The weather models roughly agree.', low: 'The weather models disagree, so treat this as a maybe.' }[e.confidence.level]}</p>` : ''}
@@ -77,53 +93,52 @@ export function openEvent(key) {
     ${going.length ? `<p class="bf-note crew">${avatarStack(going, 22)}${esc(goingText(going))}.</p>` : ''}
     ${e.spot.here ? `<p class="bf-note">${e.spot.hereMode === 'place' ? 'Not a saved spot. Leave times are from home.' : 'Right here, not a saved spot. Times assume you\'re already here.'}</p>` : ''}
 
-    <h3 class="sec">The plan</h3>
-    <ol class="tline" style="--strip: linear-gradient(to bottom, ${stripStops})">
+    ${sec('plan', 'The plan')}
+    <ol class="tline">
       ${tl.map((x, i) => {
         // Temperature at the spot for each step you're there (not for leaving home).
         const away = i === 0 && e.drive != null;
         const tc = away ? null : tempAt(e.hours, x.t);
-        return `<li class="${x.cls || ''}"><time class="num">${fmtTime(x.t, o)}</time><span>${esc(x.label)}</span>${tc != null ? `<em class="tl-temp num" aria-label="${Math.round(tc)} degrees">${Math.round(tc)}°</em>` : ''}</li>`;
+        return `<li class="${x.cls || ''}"><i class="tl-dot" aria-hidden="true"></i><time class="num">${fmtTime(x.t, o)}</time><span>${esc(x.label)}</span>${tc != null ? `<em class="tl-temp num" aria-label="${Math.round(tc)} degrees">${Math.round(tc)}°</em>` : ''}</li>`;
       }).join('')}
     </ol>
 
     ${tideChart(e)}
 
-    ${(() => { const ideas = ideasFor(e); return ideas.length ? `<h3 class="sec">Ideas for this light</h3>
+    ${(() => { const ideas = ideasFor(e); return ideas.length ? `${sec('idea', 'Ideas for this light')}
     <ul class="ideas">${ideas.map(i => `<li><b>${esc(i.title)}</b><span>${esc(i.text)}</span><small>${esc(i.tip)}</small></li>`).join('')}</ul>` : ''; })()}
-    <div class="bf-tools" role="group" aria-label="On location">
-      <span class="bf-tools-l">On location</span>
-      <button class="tool-chip" data-compass="${esc(e.key)}">Compass</button>
-      <button class="tool-chip" id="skyBtn">Sky view</button>
-      <button class="tool-chip" data-dial="${esc(e.key)}">Light dial</button>
-      ${labModel(e) ? `<button class="tool-chip" data-lab="${esc(e.key)}">Try other weather</button>` : ''}
+    ${sec('pin', 'On location')}
+    <div class="bf-loc" role="group" aria-label="On location">
+      <button class="bf-loc-btn" data-compass="${esc(e.key)}">${bi('compass', 26)}<span>Compass</span></button>
+      <button class="bf-loc-btn" id="skyBtn">${bi('eye', 26)}<span>Sky view</span></button>
+      <button class="bf-loc-btn" data-dial="${esc(e.key)}">${bi('sun', 26)}<span>Light dial</span></button>
     </div>
-    <div class="bf-tools" role="group" aria-label="Share">
-      <span class="bf-tools-l">Share</span>
-      <button class="tool-chip" id="cardBtn">Share card</button>
-      ${currentUser() && crewState.crews.length && !e.spot.here ? '<button class="tool-chip" id="shareBtn">With your crew</button>' : ''}
+    <div class="bf-pills" role="group" aria-label="More">
+      ${labModel(e) ? `<button class="bf-pill" data-lab="${esc(e.key)}">${bi('cloud', 20)}<span>Try other weather</span></button>` : ''}
+      <button class="bf-pill" id="cardBtn">${bi('share', 19)}<span>Share card</span></button>
+      ${currentUser() && crewState.crews.length && !e.spot.here ? `<button class="bf-pill" id="shareBtn">${bi('share', 19)}<span>With your crew</span></button>` : ''}
     </div>
 
-    <h3 class="sec">Briefing</h3>
+    ${sec('note', 'Briefing')}
     <p class="bf-brief" id="briefText">${esc(briefing(e))}</p>
     <button class="link-btn" id="aiBriefBtn">Rewrite with the AI coach</button>
 
-    <h3 class="sec">Why this score</h3>
+    ${sec('gauge', 'Why this score')}
     ${topHunt ? `<div class="bf-hunt"><div class="bf-hunt-head"><span>${HUNT_LABEL[topHunt[0]]}</span><b class="num">${topHunt[1].score}</b></div>${huntBlock(topHunt)}</div>` : ''}
     ${otherHunts.map(h => `<details class="bf-hunt more"><summary><span>${HUNT_LABEL[h[0]]}</span><b class="num">${h[1].score}</b></summary>${huntBlock(h)}</details>`).join('')}
     <p class="small muted bf-personal">${e.personal
       ? `The ${e.score} blends ${e.base} from conditions with ${e.personal.score} from your ${e.personal.n} keepers (${Math.round(e.personal.weight * 100)}% weight).`
       : `Add ${MIN_KEEPERS} or more keeper photos under You, in Light profile, and this score will start reflecting your taste.`}</p>
 
-    <h3 class="sec">Conditions at ${e.type === 'night' || e.type === 'day' ? fmtTime(e.t, o) : e.type}</h3>
+    ${sec('drop', `Conditions at ${e.type === 'night' || e.type === 'day' ? fmtTime(e.t, o) : e.type}`)}
     <dl class="bf-cond">${cond.filter(([, val]) => val !== '–').map(([k, val]) => `<div><dt>${k}</dt><dd class="num">${val}</dd></div>`).join('')}</dl>
 
-    <h3 class="sec">What to bring</h3>
+    ${sec('bag', 'What to bring')}
     <ul class="gear-preview">${gear.map(g => `<li><strong>${esc(g.label)}</strong><span>${esc(g.why)}</span></li>`).join('')}</ul>
     <p class="small muted">${e.spot.here ? 'Your always-bring items live under You, in My kit.' : 'Plan the shoot to tick these off as you pack. Your always-bring items live under You, in My kit.'}</p>
 
     <div class="sheet-actions">${e.spot.here ? '<div class="row"><button class="btn primary" id="hereSave">Save as a spot</button><button class="btn" id="hereBack">Back</button></div>'
-      : planned ? commitPanel(e) : `<button class="btn primary" data-plan="${esc(e.key)}">Plan this shoot</button>`}</div>
+      : planned ? commitPanel(e) : `<button class="btn primary bf-cta" data-plan="${esc(e.key)}">${bi('camera', 22)}<span>Plan this shoot</span></button>`}</div>
   `);
   runCounts($('#sheetBody'));
   wireTide(e);

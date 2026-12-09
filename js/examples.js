@@ -1,8 +1,8 @@
 // Tidelight: example spots (7.9.2). New users start with four real Victorian spots that show off what
 // the app does, so the forecast isn't empty on day one. They're marked example: true, stay on this
 // device (sync leaves them out), and can be kept as real spots or removed in one tap.
-import { update, getState } from './storage.js?v=8.4';
-import { uid } from './util.js?v=8.4';
+import { update, getState } from './storage.js?v=8.5';
+import { uid } from './util.js?v=8.5';
 
 const SEEDED = 'tidelight:examplesSeeded';
 

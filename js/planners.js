@@ -1,16 +1,16 @@
 // Tidelight: The planners: moon planner, tide windows, through the year, and the shareable plan card.
-import { esc, haversineKm, fmtWeekday, fmtDayDate, cap, fmtTime, compass, getPosition, toast, downloadFile, dayKey, fmtDay, angleDiff, localMidnight } from './util.js?v=8.4';
-import { openSkyAR } from './skyar.js?v=8.4';
-import { fetchSpotForecast } from './api.js?v=8.4';
-import { tideInfo, evaluateSpot } from './scoring.js?v=8.4';
-import { update } from './storage.js?v=8.4';
-import { huntsOf } from './hunts.js?v=8.4';
-import { coverUrl } from './photos.js?v=8.4';
-import { $, $$, forecasts, indexEvents, offsetFor, openSheet, placeTz, S, ui, verdict } from './core.js?v=8.4';
-import { moonSvg } from './tools.js?v=8.4';
-import { pickPlace } from './here.js?v=8.4';
-import { G, TYPE_NAME, horizonScene, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.4';
-import { openEvent } from './event.js?v=8.4';
+import { esc, haversineKm, fmtWeekday, fmtDayDate, cap, fmtTime, compass, getPosition, toast, downloadFile, dayKey, fmtDay, angleDiff, localMidnight } from './util.js?v=8.5';
+import { openSkyAR } from './skyar.js?v=8.5';
+import { fetchSpotForecast } from './api.js?v=8.5';
+import { tideInfo, evaluateSpot } from './scoring.js?v=8.5';
+import { update } from './storage.js?v=8.5';
+import { huntsOf } from './hunts.js?v=8.5';
+import { coverUrl } from './photos.js?v=8.5';
+import { $, $$, forecasts, indexEvents, offsetFor, openSheet, placeTz, S, ui, verdict } from './core.js?v=8.5';
+import { moonSvg } from './tools.js?v=8.5';
+import { pickPlace } from './here.js?v=8.5';
+import { G, TYPE_NAME, horizonScene, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.5';
+import { openEvent } from './event.js?v=8.5';
 
 /* ================= moon planner ================= */
 // When does the moon (or the sun) rise or set right behind something: a lighthouse, an arch, a peak?
