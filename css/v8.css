@@ -240,4 +240,4 @@ html[data-motion="reduced"] .band-now::before { animation: none; }
 :root[data-theme="dark"] :is(.you-row, .tool-row) { border-bottom-color: rgba(255, 255, 255, .08); }
 :root[data-theme="dark"] .rate-block { padding: 16px 16px 6px; border-radius: 22px; }
 :root[data-theme="dark"] .rate-block .rate-row:last-child { border-bottom: 0; }
-:root[data-theme="dark"] .day-pills button.on { background: var(--lg-amber-fill); color: #2A1606; box-shadow: var(--lg-amber-shadow); }
+:root[data-theme="dark"] .day-pills button.on { background: var(--lg-amber-fill) !important; color: #2A1606 !important; box-shadow: var(--lg-amber-shadow) !important; }
