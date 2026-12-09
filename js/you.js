@@ -1,20 +1,20 @@
 // Tidelight: The You tab: light profile, account, alerts, settings, kit, data and feedback.
-import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.3';
-import { pageAccuracy } from './accuracy.js?v=8.3';
-import { accuracyReport, accuracyLine } from './records.js?v=8.3';
-import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.3';
-import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.3';
-import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.3';
-import { APP_VERSION } from './version.js?v=8.3';
-import { update, exportData, importData, resetAll } from './storage.js?v=8.3';
-import { fetchHistorical } from './api.js?v=8.3';
-import { VAPID_PUBLIC_KEY } from './config.js?v=8.3';
-import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.3';
-import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.3';
-import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.3';
-import { hasNews, openTour, openWelcome, openWhatsNew } from './welcome.js?v=8.3';
-import { openSpotDetail } from './spots.js?v=8.3';
-import { render, setTab } from './app.js?v=8.3';
+import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.4';
+import { pageAccuracy } from './accuracy.js?v=8.4';
+import { accuracyReport, accuracyLine } from './records.js?v=8.4';
+import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.4';
+import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.4';
+import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.4';
+import { APP_VERSION } from './version.js?v=8.4';
+import { update, exportData, importData, resetAll } from './storage.js?v=8.4';
+import { fetchHistorical } from './api.js?v=8.4';
+import { VAPID_PUBLIC_KEY } from './config.js?v=8.4';
+import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.4';
+import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.4';
+import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.4';
+import { hasNews, openTour, openWelcome, openWhatsNew } from './welcome.js?v=8.4';
+import { openSpotDetail } from './spots.js?v=8.4';
+import { render, setTab } from './app.js?v=8.4';
 
 /* ================= coach ================= */
 
@@ -64,7 +64,7 @@ export function renderYou(v, logLines = []) {
     <div class="you-list">
       ${row('home', 'Home and travel', s.home ? `Home set. Arrive ${s.arriveBeforeMin} min before each session.` : 'Home not set. Needed for leave times.')}
       ${row('kit', 'My kit', kit ? `${kit} item${kit === 1 ? '' : 's'} you always bring.` : 'Nothing added yet.')}
-      ${row('display', 'Display', `${(THEMES.find(t => t[0] === (s.theme || 'dark')) || THEMES[0])[1]} theme, ${TEXT_SIZES[s.textSize || 'standard'].toLowerCase()} text, ${(s.motion || 'full') === 'reduced' ? 'reduced' : 'full'} motion.`)}
+      ${row('display', 'Display', `${(THEMES.find(t => t[0] === s.theme) || THEMES[0])[1]} theme, ${TEXT_SIZES[s.textSize || 'standard'].toLowerCase()} text, ${(s.motion || 'full') === 'reduced' ? 'reduced' : 'full'} motion.`)}
       ${row('ai', 'AI coach', hasAI(s) ? 'On, using your Claude key.' : 'Off. Optional.')}
       ${row('data', 'Your data', 'Back up, restore or delete.')}
     </div>
@@ -624,7 +624,7 @@ export function pageDisplay(v) {
     ${youHead('Display', 'Theme, text size and motion. These apply to this device only.')}
     <h3 class="sec">Theme</h3>
     <div class="theme-options" role="radiogroup" aria-label="Theme">
-      ${THEMES.map(([k, label, note]) => `<button class="size-opt theme-opt ${(S().settings.theme || 'dark') === k ? 'on' : ''}" role="radio" aria-checked="${(S().settings.theme || 'dark') === k}" data-theme-opt="${k}"><span class="theme-swatch ${k}" aria-hidden="true"></span><span>${label}<small>${note}</small></span></button>`).join('')}
+      ${THEMES.map(([k, label, note]) => `<button class="size-opt theme-opt ${(S().settings.theme === 'festive' ? 'festive' : 'dark') === k ? 'on' : ''}" role="radio" aria-checked="${(S().settings.theme === 'festive' ? 'festive' : 'dark') === k}" data-theme-opt="${k}"><span class="theme-swatch ${k}" aria-hidden="true"></span><span>${label}<small>${note}</small></span></button>`).join('')}
     </div>
     <h3 class="sec">Text size</h3>
     <div class="size-options" role="radiogroup" aria-label="Text size">

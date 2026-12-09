@@ -1,24 +1,25 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=8.3';
-import { APP_VERSION } from './version.js?v=8.3';
-import { esc, toast, getPosition, uid } from './util.js?v=8.3';
-import { openSkyAR } from './skyar.js?v=8.3';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.3';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.3';
-import { searchPlaces, placeName } from './api.js?v=8.3';
-import { update } from './storage.js?v=8.3';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.3';
-import { render, setTab } from './app.js?v=8.3';
-import { openAligner, openTideWindows } from './planners.js?v=8.3';
-import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.3';
-import { PIN_ICON } from './here.js?v=8.3';
-import { loadCrew } from './crews.js?v=8.3';
+import { openAccuracy } from './accuracy.js?v=8.4';
+import { APP_VERSION } from './version.js?v=8.4';
+import { esc, toast, getPosition, uid } from './util.js?v=8.4';
+import { openSkyAR } from './skyar.js?v=8.4';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.4';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.4';
+import { searchPlaces, placeName } from './api.js?v=8.4';
+import { update } from './storage.js?v=8.4';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.4';
+import { render, setTab } from './app.js?v=8.4';
+import { openAligner, openTideWindows } from './planners.js?v=8.4';
+import { G, avatar, bandFill, bandInk, bandSky, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.4';
+import { PIN_ICON } from './here.js?v=8.4';
+import { loadCrew } from './crews.js?v=8.4';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.4', date: '9 Dec', title: 'Dark only', items: ['The Daylight theme is gone. The new look is built for the dark, so Tidelight is now always dark.', 'If you had Daylight or Match my phone set, you\'ll see the dark theme. The Festive theme is still under You, Display.'] },
   { v: '8.3', date: '9 Dec', title: 'More weather icons, clearer map names', items: ['Nine new weather icons, so the icon matches the sky more closely.', 'Nights now show the moon behind light or heavy cloud, and rain after dark has its own icon.', 'Days tell apart a little cloud, mostly cloudy, thin high cloud and full overcast.', 'Fog, drizzle and wind of 35 km/h or more each have their own icon too.', 'On the cloud map, town names and your spots now sit on top of the cloud. You can always see where you\'re looking, even under heavy cloud.'] },
   { v: '8.2', date: '9 Dec', title: 'Glowing glass and Big seas', items: ['Glass edges now catch an amber glow at the corners, like low sun on glass. Buttons and the tab bar too.', 'A smoky night sky now sits behind every page.', 'Big seas has a cleaner layout. Each spot\'s week of swell sits in a glass card, with the top-6 line in amber.', 'When there are no big seas, the biggest day\'s percentage is picked out in amber.'] },
   { v: '8.1', date: '9 Dec', title: 'Storms, redone', items: ['The Storms page has a new map. Victoria is drawn in dark relief with a glowing edge, and storm cells show as soft lights.', 'Brighter, bigger cells mean stronger storms. Dotted arrows show which way they drift.', 'The day buttons and area cards are easier to read, with each area\'s score large on the left.', 'Cards across the app have a glass finish again, with a light edge that warms to amber at the bottom.'] },

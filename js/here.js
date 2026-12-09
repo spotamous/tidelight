@@ -1,14 +1,14 @@
 // Tidelight: Right here and Anywhere: a forecast where you stand or any place you pick, and the place picker.
-import { evaluateSpot } from './scoring.js?v=8.3';
-import { dayKey, getPosition, esc, haversineKm, fmtDayDate, fmtWeekday, cap, toast, uid } from './util.js?v=8.3';
-import { FORECAST_TTL, placeName, coastalCheck, fetchSpotForecast, searchPlaces } from './api.js?v=8.3';
-import { HUNT_LABEL, HUNT_ORDER, DAY_HUNTS, huntWord } from './hunts.js?v=8.3';
-import { update } from './storage.js?v=8.3';
-import { $, $$, S, closeSheet, forecasts, indexEvents, openSheet, sessionName, ui } from './core.js?v=8.3';
-import { TYPE_NAME, huntPhrase, runCounts, scoreTone, sessionWhen, shortWhen, skeleton, skyClass, skyGlyph, skyOf, toneDot, whyLine } from './forecast.js?v=8.3';
-import { openCompassHere } from './tools.js?v=8.3';
-import { render } from './app.js?v=8.3';
-import { openSpotDetail } from './spots.js?v=8.3';
+import { evaluateSpot } from './scoring.js?v=8.4';
+import { dayKey, getPosition, esc, haversineKm, fmtDayDate, fmtWeekday, cap, toast, uid } from './util.js?v=8.4';
+import { FORECAST_TTL, placeName, coastalCheck, fetchSpotForecast, searchPlaces } from './api.js?v=8.4';
+import { HUNT_LABEL, HUNT_ORDER, DAY_HUNTS, huntWord } from './hunts.js?v=8.4';
+import { update } from './storage.js?v=8.4';
+import { $, $$, S, closeSheet, forecasts, indexEvents, openSheet, sessionName, ui } from './core.js?v=8.4';
+import { TYPE_NAME, huntPhrase, runCounts, scoreTone, sessionWhen, shortWhen, skeleton, skyClass, skyGlyph, skyOf, toneDot, whyLine } from './forecast.js?v=8.4';
+import { openCompassHere } from './tools.js?v=8.4';
+import { render } from './app.js?v=8.4';
+import { openSpotDetail } from './spots.js?v=8.4';
 
 /* ================= right here ================= */
 // Scores and the week's sessions for wherever you're standing, without saving it as a spot.

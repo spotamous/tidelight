@@ -1,21 +1,21 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.3';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.3';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.3';
-import { update } from './storage.js?v=8.3';
-import { unshareFromCrew, syncNow } from './sync.js?v=8.3';
-import { coverUrl } from './photos.js?v=8.3';
-import { fetchForecasts, fetchKp } from './api.js?v=8.3';
-import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.3';
-import { render } from './app.js?v=8.3';
-import { openSpotForm, openSpotDetail } from './spots.js?v=8.3';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.3';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.3';
-import { untilText } from './field.js?v=8.3';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=8.3';
-import { PIN_ICON, openHere } from './here.js?v=8.3';
-import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.3';
-import { loadBandArt, drawBand } from './band.js?v=8.3';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.4';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.4';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.4';
+import { update } from './storage.js?v=8.4';
+import { unshareFromCrew, syncNow } from './sync.js?v=8.4';
+import { coverUrl } from './photos.js?v=8.4';
+import { fetchForecasts, fetchKp } from './api.js?v=8.4';
+import { $, $$, S, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.4';
+import { render } from './app.js?v=8.4';
+import { openSpotForm, openSpotDetail } from './spots.js?v=8.4';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.4';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.4';
+import { untilText } from './field.js?v=8.4';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=8.4';
+import { PIN_ICON, openHere } from './here.js?v=8.4';
+import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.4';
+import { loadBandArt, drawBand } from './band.js?v=8.4';
 
 /* ================= forecast ================= */
 
@@ -125,19 +125,17 @@ export function skeleton(kind, status) {
 }
 /* ---------- motion ---------- */
 export const motionOK = () => (S().settings.motion || 'full') !== 'reduced' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Theme: dark (the default), daylight, or match the phone's own light/dark setting.
-export const THEMES = [['dark', 'Dark', 'Easy on the eyes before dawn and after dark.'], ['light', 'Daylight', 'Bright and high-contrast, for reading in the sun.'], ['auto', 'Match my phone', "Follows your phone's light and dark setting."], ['festive', 'Festive', 'Pine and gold, fairy lights and a little snow, for the holidays.']];
-export const lightQuery = matchMedia('(prefers-color-scheme: light)');
+// Theme: dark (the default) or festive. Daylight and Match my phone were retired in 8.4; both now open dark.
+export const THEMES = [['dark', 'Dark', 'Easy on the eyes before dawn and after dark.'], ['festive', 'Festive', 'Pine and gold, fairy lights and a little snow, for the holidays.']];
 export function applyTheme() {
-  const pref = S().settings.theme || 'dark';
-  const theme = pref === 'auto' ? (lightQuery.matches ? 'light' : 'dark') : pref;
+  const pref = S().settings.theme === 'festive' ? 'festive' : 'dark';
+  const theme = pref;
   document.documentElement.dataset.theme = theme;
   try { localStorage.setItem('tidelight:theme', pref); } catch {}
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === 'light' ? '#EEE9E1' : theme === 'festive' ? '#0B1511' : '#0B0D12';
+  if (meta) meta.content = theme === 'festive' ? '#0B1511' : '#0B101B';
   festiveTrim(theme === 'festive');
 }
-lightQuery.addEventListener?.('change', () => { if ((S().settings.theme || 'dark') === 'auto') applyTheme(); });
 // The festive theme's fairy lights and snow (decorations only: hidden from screen readers).
 function festiveTrim(on) {
   document.querySelector('.festive-lights')?.remove();

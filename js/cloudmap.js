@@ -1,15 +1,15 @@
 // Tidelight: cloud map (7.9, redrawn for 8.0). Cloud over a zoomable map, hour by hour for four days.
 // Cloud is read for a grid of points across whatever's on screen and blended smoothly between them; 8.0
 // draws it from real cloud artwork seen from above (cloudsat.js), with rain as radar-style cells.
-import { esc, fmtTime, fmtDay, clamp } from './util.js?v=8.3';
-import { S } from './core.js?v=8.3';
-import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.3';
-import { openHereAt } from './here.js?v=8.3';
-import { openSpotDetail } from './spots.js?v=8.3';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.3';
-import { drawLightScene } from './lightscene.js?v=8.3';
-import { loadCloudArt, loadCloudTex, paintCloudsArt, paintRain } from './cloudsat.js?v=8.3';
-import { STORM_POINTS } from './storms.js?v=8.3';
+import { esc, fmtTime, fmtDay, clamp } from './util.js?v=8.4';
+import { S } from './core.js?v=8.4';
+import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.4';
+import { openHereAt } from './here.js?v=8.4';
+import { openSpotDetail } from './spots.js?v=8.4';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.4';
+import { drawLightScene } from './lightscene.js?v=8.4';
+import { loadCloudArt, loadCloudTex, paintCloudsArt, paintRain } from './cloudsat.js?v=8.4';
+import { STORM_POINTS } from './storms.js?v=8.4';
 
 const LAYERS = { low: [79, 209, 165], mid: [167, 139, 250], high: [96, 165, 250], total: [214, 220, 226] };   // the card's dots and bars
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total' };
@@ -30,7 +30,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=8.3').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=8.4').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };

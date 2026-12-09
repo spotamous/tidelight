@@ -1,7 +1,7 @@
 // Tidelight: shot ideas (7.6). Two or three ideas matched to a session's weather, light, tide and moon,
 // to nudge you past the shot you'd normally plan. Rules only: each idea says when it fits and how well.
-import { forecasts } from './core.js?v=8.3';
-import { fmtTime } from './util.js?v=8.3';
+import { forecasts } from './core.js?v=8.4';
+import { fmtTime } from './util.js?v=8.4';
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
