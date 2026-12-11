@@ -1,15 +1,15 @@
 // Tidelight: In the field: right now, the field compass, phone heading, sun line-ups with a view, and field mode.
-import { fmtTime, dayKey, fmtDay, esc, getPosition, haversineKm, toast, compass, angleDiff, cap } from './util.js?v=8.9';
-import { WEATHER_TEXT, placeName, fetchHourly, searchPlaces, fetchCurrent, fetchRadarFrames } from './api.js?v=8.9';
-import { nearestIndex, tideInfo } from './scoring.js?v=8.9';
-import { coverUrl } from './photos.js?v=8.9';
-import { HUNT_LABEL, huntWord } from './hunts.js?v=8.9';
-import { $, $$, BEHIND_SHEET, closeSheet, eventIndex, forecasts, openSheet, placeTz, S, sessionName, ui } from './core.js?v=8.9';
-import { TYPE_NAME, spotTile, hourWeather, icon3d } from './forecast.js?v=8.9';
-import { syncAgo } from './you.js?v=8.9';
-import { openExposure } from './tools.js?v=8.9';
-import { QUICK, dueToAsk, markAsked, openQuickRate } from './accuracy.js?v=8.9';
-import { ratePlan } from './plans.js?v=8.9';
+import { fmtTime, dayKey, fmtDay, esc, getPosition, haversineKm, toast, compass, angleDiff, cap } from './util.js?v=8.10';
+import { WEATHER_TEXT, placeName, fetchHourly, searchPlaces, fetchCurrent, fetchRadarFrames } from './api.js?v=8.10';
+import { nearestIndex, tideInfo } from './scoring.js?v=8.10';
+import { coverUrl } from './photos.js?v=8.10';
+import { HUNT_LABEL, huntWord } from './hunts.js?v=8.10';
+import { $, $$, BEHIND_SHEET, closeSheet, eventIndex, forecasts, openSheet, placeTz, S, sessionName, ui } from './core.js?v=8.10';
+import { TYPE_NAME, spotTile, hourWeather, icon3d } from './forecast.js?v=8.10';
+import { syncAgo } from './you.js?v=8.10';
+import { openExposure } from './tools.js?v=8.10';
+import { QUICK, dueToAsk, markAsked, openQuickRate } from './accuracy.js?v=8.10';
+import { ratePlan } from './plans.js?v=8.10';
 
 /* ================= right now ================= */
 

@@ -1,17 +1,18 @@
 // Tidelight: The Plans tab: upcoming, crew and history views, gear lists, alarms and rating a shoot.
-import { update } from './storage.js?v=8.9';
-import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast } from './util.js?v=8.9';
-import { gearFor } from './gear.js?v=8.9';
-import { currentUser, unshareFromCrew } from './sync.js?v=8.9';
-import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.9';
-import { fetchHistorical } from './api.js?v=8.9';
-import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.9';
-import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.9';
-import { TYPE_NAME, whyLine } from './forecast.js?v=8.9';
-import { untilText } from './field.js?v=8.9';
-import { render, setTab } from './app.js?v=8.9';
-import { snap } from './records.js?v=8.9';
-import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.9';
+import { update } from './storage.js?v=8.10';
+import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast } from './util.js?v=8.10';
+import { gearFor } from './gear.js?v=8.10';
+import { currentUser, unshareFromCrew } from './sync.js?v=8.10';
+import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.10';
+import { fetchHistorical } from './api.js?v=8.10';
+import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.10';
+import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.10';
+import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.10';
+import { untilText } from './field.js?v=8.10';
+import { render, setTab } from './app.js?v=8.10';
+import { snap, forecastOf } from './records.js?v=8.10';
+import { coverUrl } from './photos.js?v=8.10';
+import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.10';
 
 /* ================= plans ================= */
 
@@ -280,24 +281,44 @@ export function openRating(id) {
   if (!p) return;
   let val = typeof p.lightScore === 'number' ? p.lightScore : 5;
   const tags = new Set(p.tags || []);
-  const chips = (group, hint) => `<div class="rate-chips">${RATING_TAGS[group].map(([k, l]) => `<button type="button" class="chip-btn rate-chip ${tags.has(k) ? 'on' : ''}" data-tag="${k}" aria-pressed="${tags.has(k)}">${l}</button>`).join('')}</div>${hint ? `<p class="small muted">${hint}</p>` : ''}`;
+  const chips = (group, hint) => `<div class="rate-chips">${RATING_TAGS[group].map(([k, l]) => `<button type="button" class="chip-btn rate-chip ${tags.has(k) ? 'on' : ''}" data-tag="${k}" aria-pressed="${tags.has(k)}"><svg class="rc-tick" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${l}</button>`).join('')}</div>${hint ? `<p class="small muted">${hint}</p>` : ''}`;
+  // The header: the spot's own photo, or a scene of what it's for; then the day's sun times and conditions.
+  const sp = S().spots.find(x => x.id === p.spotId);
+  const photo = (sp && coverUrl(sp)) || sceneOfEvent({ spot: sp || { coastal: false }, topHunt: p.hunt, type: p.type });
+  let T = null; try { T = window.SunCalc?.getTimes(new Date(p.t * 1000), p.lat, p.lon); } catch {}
+  const fc = forecastOf(p) || {};
+  const cloud = fc.low != null ? Math.round(100 * (1 - (1 - fc.low / 100) * (1 - (fc.mid ?? 0) / 100) * (1 - (fc.high ?? 0) / 100))) : null;
+  const IC = d => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const SUN = IC('<path d="M3 17.5h18M7.5 17.5a4.5 4.5 0 0 1 9 0"/><path d="M12 9.5V7.5M6.3 11.8 5 10.5M17.7 11.8 19 10.5"/>');
+  const stats = [
+    T?.sunrise && !isNaN(T.sunrise) ? [SUN, 'Sunrise', fmtTime(T.sunrise.getTime() / 1000, p.offset), 'warm'] : null,
+    T?.sunset && !isNaN(T.sunset) ? [SUN, 'Sunset', fmtTime(T.sunset.getTime() / 1000, p.offset), 'warm'] : null,
+    cloud != null ? [IC('<path d="M7.5 18.5h9.8a4.2 4.2 0 0 0 .6-8.4 5.8 5.8 0 0 0-11.2-1.2A4.8 4.8 0 0 0 7.5 18.5z"/>'), 'Cloud', `${cloud}%`, ''] : null,
+    fc.wind != null ? [IC('<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>'), 'Wind', `${fc.wind} km/h`, ''] : null,
+  ].filter(Boolean);
   openSheet(`
-    <h2 class="bf-name">How was the light?</h2>
-    <p class="bf-when">${esc(p.spotName)}, ${esc(planWhen(p))}${p.score != null ? `. The app predicted ${p.score}.` : '.'}</p>
+    <div class="rate8">
+    <div class="r8-head" style="--photo:url('${esc(photo)}')">
+      <p class="eyebrow r8-eyebrow">Session complete · ${esc(p.spotName)}</p>
+      <h2 class="bf-name r8-title">How was the light?</h2>
+      <p class="r8-sub">Rate the conditions from your shoot. ${esc(cap(planWhen(p)))}${p.score != null ? `, predicted ${p.score}` : ''}.</p>
+      ${stats.length ? `<div class="r8-stats">${stats.map(([ic, k, v, cls]) => `<div class="${cls}">${ic}<span><small>${k}</small><b class="num">${esc(v)}</b></span></div>`).join('')}</div>` : ''}
+    </div>
     <div class="rate-face" aria-live="polite">
-      <p class="rate-num num" id="rNum">${val}</p>
+      <p class="rate-num num"><span id="rNum">${val}</span><small>/ 10</small></p>
       <p class="rate-word" id="rWord">${RATING_WORDS[val]}</p>
     </div>
     <input type="range" id="rSlider" class="rate-slider" min="0" max="10" step="1" value="${val}" aria-label="Light rating out of 10" aria-valuetext="${val} out of 10, ${RATING_WORDS[val]}">
-    <div class="rate-ticks" aria-hidden="true">${[[0, 'Nothing'], [2, ''], [5, 'Decent'], [8, ''], [10, 'Best']].map(([n, l]) => `<span style="left:${n * 10}%"><b>${n}</b>${l}</span>`).join('')}</div>
+    <div class="rate-ticks" aria-hidden="true">${[[0, 'Nothing'], [2, ''], [4, ''], [5, 'Decent'], [6, ''], [8, ''], [10, 'Best']].map(([n, l]) => `<span style="left:${n * 10}%">${n === 5 ? '<b>&nbsp;</b>' : `<b>${n}</b>`}${l}</span>`).join('')}</div>
 
-    <h3 class="sec">What made it?</h3>${chips('made')}
-    <h3 class="sec">What spoiled it?</h3>${chips('spoiled')}
-    <h3 class="sec">Not the light's fault</h3>${chips('notLight', 'Sessions marked here don\'t teach the score, because the light wasn\'t the problem.')}
+    <h3 class="r8-q">What made it good?</h3>${chips('made')}
+    <h3 class="r8-q">Any downsides?</h3>${chips('spoiled')}
+    <h3 class="r8-q">Not the light's fault</h3>${chips('notLight', 'Sessions marked here don\'t teach the score, because the light wasn\'t the problem.')}
 
-    <div class="sheet-actions">
+    <div class="sheet-actions r8-actions">
       <button class="btn primary" id="rSave">Save rating</button>
       <button class="btn" id="rSkip">I didn't go</button>
+    </div>
     </div>`);
   const slider = $('#rSlider'), num = $('#rNum'), word = $('#rWord');
   const paint = () => {

@@ -1,5 +1,5 @@
-import { clamp, haversineKm, angleDiff, compass } from './util.js?v=8.9';
-import { computeHunts, computeNightHunts, computeDayHunts, huntsOf, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, huntWord } from './hunts.js?v=8.9';
+import { clamp, haversineKm, angleDiff, compass } from './util.js?v=8.10';
+import { computeHunts, computeNightHunts, computeDayHunts, huntsOf, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, huntWord } from './hunts.js?v=8.10';
 
 /* ---------- helpers ---------- */
 
@@ -225,12 +225,16 @@ export const CLEAN_FLOOR = 0.8;
 // Rating tags. "Not the light's fault" sessions never teach the score; fog, storm and rainbow keepers
 // were made by another hunt, so they don't teach the colour score.
 export const RATING_TAGS = {
-  made: [['colour', 'Colour in the clouds'], ['landscape', 'Light on the landscape'], ['fog', 'Fog or mist'], ['storm', 'Storm light'], ['rainbow', 'A rainbow']],
-  spoiled: [['horizon', 'Cloud blocked the horizon'], ['rain', 'Rained out'], ['wind', 'Too windy'], ['tide', 'Wrong tide'], ['plain', 'Clear and plain']],
-  notLight: [['crowds', 'Crowds'], ['late', 'I was late or out of position'], ['gear', 'Gear trouble']],
+  made: [['colour', 'Colour in the clouds'], ['landscape', 'Light on the landscape'], ['afterglow', 'Afterglow after the sun went'], ['rays', 'Sun rays'],
+    ['bluehour', 'Blue hour'], ['reflect', 'Still water and reflections'], ['fog', 'Fog or mist'], ['storm', 'Storm light'], ['lightning', 'Lightning'],
+    ['rainbow', 'A rainbow'], ['waves', 'Big waves or swell'], ['flow', 'Good waterfall flow'], ['stars', 'Clear stars or Milky Way'], ['aurora', 'Aurora']],
+  spoiled: [['horizon', 'Cloud blocked the horizon'], ['grey', 'Flat and grey'], ['nobreak', 'The sun never broke through'], ['faded', 'The colour faded fast'],
+    ['plain', 'Clear and plain'], ['haze', 'Haze or smoke'], ['fogged', 'Fog hid the view'], ['rain', 'Rained out'], ['wind', 'Too windy'],
+    ['tide', 'Wrong tide'], ['calm', 'Sea too calm'], ['moon', 'Moon too bright']],
+  notLight: [['crowds', 'Crowds'], ['late', 'I was late or out of position'], ['gear', 'Gear trouble'], ['access', 'Track or road closed'], ['left', 'Had to leave early']],
 };
 const NOT_LIGHT = new Set(RATING_TAGS.notLight.map(([k]) => k));
-const OTHER_HUNT = new Set(['fog', 'storm', 'rainbow']);
+const OTHER_HUNT = new Set(['fog', 'storm', 'rainbow', 'lightning', 'waves', 'flow', 'stars', 'aurora']);   // made by something other than colour
 // A rating as 0–10: the slider value, or the old three-way rating (delivered 8, so-so 5, not worth it 2).
 export const ratingScore = r => (typeof r?.score10 === 'number' ? r.score10 : typeof r?.lightScore === 'number' ? r.lightScore : ({ keeper: 8, meh: 5, dud: 2 })[r?.label ?? r?.rating] ?? null);
 export const labelFor = s10 => (s10 >= 7 ? 'keeper' : s10 >= 4 ? 'meh' : 'dud');
