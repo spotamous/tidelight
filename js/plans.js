@@ -1,18 +1,18 @@
 // Tidelight: The Plans tab: upcoming, crew and history views, gear lists, alarms and rating a shoot.
-import { update } from './storage.js?v=8.11';
-import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast } from './util.js?v=8.11';
-import { gearFor } from './gear.js?v=8.11';
-import { currentUser, unshareFromCrew } from './sync.js?v=8.11';
-import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.11';
-import { fetchHistorical } from './api.js?v=8.11';
-import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.11';
-import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.11';
-import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.11';
-import { untilText } from './field.js?v=8.11';
-import { render, setTab } from './app.js?v=8.11';
-import { snap, forecastOf } from './records.js?v=8.11';
-import { coverUrl } from './photos.js?v=8.11';
-import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.11';
+import { update } from './storage.js?v=8.12';
+import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast } from './util.js?v=8.12';
+import { gearFor } from './gear.js?v=8.12';
+import { currentUser, unshareFromCrew } from './sync.js?v=8.12';
+import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.12';
+import { fetchHistorical } from './api.js?v=8.12';
+import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.12';
+import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.12';
+import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.12';
+import { untilText } from './field.js?v=8.12';
+import { render, setTab } from './app.js?v=8.12';
+import { snap, forecastOf } from './records.js?v=8.12';
+import { coverUrl } from './photos.js?v=8.12';
+import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.12';
 
 /* ================= plans ================= */
 
@@ -66,19 +66,6 @@ export function hitStats(plans) {
     dudAvg: mean(plans.filter(p => p.rating === 'dud').map(p => p.score)),
     bySpot: Object.values(bySpot).sort((a, b) => b.total - a.total),
   };
-}
-export function hitPanel(st) {
-  const h = hitStats(st.plans);
-  const pct = h.total ? Math.round(h.hits / h.total * 100) : null;
-  return `<section class="hit">
-    <h3 class="sec">How often the score is right</h3>
-    ${h.total < 3
-      ? `<p class="muted">Rate ${3 - h.total} more session${3 - h.total === 1 ? '' : 's'} to see how accurate the app is for you. Every rating also trains your personal score.</p>`
-      : `<div class="hit-big"><span class="num">${pct}%</span><span>${h.hits} of ${h.total} calls right</span></div>
-         <p class="small muted">A call counts as right when a predicted 60+ delivered, or a predicted under 60 wasn't worth it.${h.meh ? ` ${h.meh} so-so session${h.meh === 1 ? '' : 's'} not counted.` : ''}</p>
-         ${h.keeperAvg != null && h.dudAvg != null ? `<p class="small">Sessions that delivered averaged a predicted <strong>${h.keeperAvg}</strong>; ones that didn't averaged <strong>${h.dudAvg}</strong>. ${h.keeperAvg - h.dudAvg >= 15 ? 'A clear gap, so the score is telling them apart.' : 'Not much gap yet; more ratings will sharpen your personal score.'}</p>` : ''}
-         ${h.bySpot.length > 1 ? `<div class="hit-spots">${h.bySpot.map(b => `<div><span>${esc(b.name)}</span><span class="num">${b.hits}/${b.total}</span></div>`).join('')}</div>` : ''}`}
-  </section>`;
 }
 export const openGear = new Set();   // which plans have their gear list open
 export let plansTimer = null;        // keeps the "leave in…" line current

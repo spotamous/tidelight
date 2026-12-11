@@ -40,8 +40,7 @@ main { position: relative; z-index: 1; }
 .cn-sun span span { display: grid; }
 .cn-sun small { font: 500 .74rem var(--sans); color: var(--muted, #A9A49B); }
 .cn-sun b { font: 400 1.1rem/1.1 var(--serif); }
-:root[data-theme="light"] .card-now { background: rgba(0, 0, 0, .035); border-color: rgba(0, 0, 0, .08); }
-:root[data-theme="light"] .cn-sun, :root[data-theme="light"] .cn-sun > span + span { border-color: rgba(0, 0, 0, .08); }
+
 .i3 { display: block; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .35)); }
 
 /* ---- Filters and the week ---- */
@@ -110,7 +109,7 @@ html[data-motion="reduced"] .band-now::before { animation: none; }
 
 /* ---- Next hours ---- */
 .v8-hours { position: relative; min-width: 0; max-width: 100%; overflow: hidden; margin: 18px 0 0; padding: 14px 12px 10px; border-radius: 24px; background: var(--v8-card); border: 1px solid rgba(255, 255, 255, .09); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07); }
-:root[data-theme="light"] .v8-hours { background: var(--surface); }
+
 .v8-hours h2 { margin: 0 4px 10px; font: 400 1.5rem var(--serif); }
 .nh-row { display: flex; gap: 6px; margin: 0; padding: 0 0 4px; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .nh-row::-webkit-scrollbar { display: none; }
@@ -118,7 +117,6 @@ html[data-motion="reduced"] .band-now::before { animation: none; }
 .nh-t { font: 600 .8rem var(--sans); }
 .nh b { font: 400 1.25rem var(--serif); }
 .nh.gold { background: var(--v8-amber); border-color: var(--v8-amber-rim); box-shadow: var(--v8-amber-glow); }
-:root[data-theme="light"] .nh.gold { background: rgba(217, 160, 102, .25); }
 
 /* ---- Also today ---- */
 :root[data-theme="dark"] .others { padding: 14px 16px 4px; border-radius: 24px; background: var(--v8-card); border: 1px solid rgba(255, 255, 255, .09); }
@@ -212,8 +210,7 @@ html[data-motion="reduced"] .band-now::before { animation: none; }
 .storm-map .sm-home-t { fill: var(--caramel); font: 600 12px var(--sans); }
 .storm-map figcaption { display: flex; align-items: center; gap: 10px; margin: 10px 4px 0; font-size: .82rem; color: #C9CED8; }
 .sm-key { flex: none; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #F4F8FF 0, rgba(160, 185, 230, .6) 35%, rgba(93, 118, 168, 0) 70%); }
-:root[data-theme="light"] .storm-map .sm-land { fill: #DCE2EA; }
-:root[data-theme="light"] .storm-map .sm-cells { mix-blend-mode: multiply; }
+
 .storm-list-head { margin-top: 6px; }
 .storm-list-head h2 { margin: 0; font: 400 1.6rem var(--serif); color: var(--caramel); }
 .storm-list-head .muted { font-size: .92rem; }

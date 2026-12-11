@@ -1,16 +1,16 @@
 // Tidelight: The planners: moon planner, tide windows, through the year, and the shareable plan card.
-import { esc, haversineKm, fmtWeekday, fmtDayDate, cap, fmtTime, compass, getPosition, toast, downloadFile, dayKey, fmtDay, angleDiff, localMidnight } from './util.js?v=8.11';
-import { openSkyAR } from './skyar.js?v=8.11';
-import { fetchSpotForecast } from './api.js?v=8.11';
-import { tideInfo, evaluateSpot } from './scoring.js?v=8.11';
-import { update } from './storage.js?v=8.11';
-import { huntsOf, HUNT_LABEL } from './hunts.js?v=8.11';
-import { coverUrl } from './photos.js?v=8.11';
-import { $, $$, forecasts, indexEvents, offsetFor, openSheet, placeTz, S, ui, verdict } from './core.js?v=8.11';
-import { moonSvg } from './tools.js?v=8.11';
-import { pickPlace } from './here.js?v=8.11';
-import { G, TYPE_NAME, heroOfEvent, heroUrl, horizonScene, sceneOfEvent, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.11';
-import { openEvent } from './event.js?v=8.11';
+import { esc, haversineKm, fmtWeekday, fmtDayDate, cap, fmtTime, compass, getPosition, toast, downloadFile, dayKey, fmtDay, angleDiff, localMidnight } from './util.js?v=8.12';
+const openSkyAR = (...a) => import('./skyar.js?v=8.12').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { fetchSpotForecast } from './api.js?v=8.12';
+import { tideInfo, evaluateSpot } from './scoring.js?v=8.12';
+import { update } from './storage.js?v=8.12';
+import { huntsOf, HUNT_LABEL } from './hunts.js?v=8.12';
+import { coverUrl } from './photos.js?v=8.12';
+import { $, $$, forecasts, indexEvents, offsetFor, openSheet, placeTz, S, ui, verdict } from './core.js?v=8.12';
+import { moonSvg } from './tools.js?v=8.12';
+import { pickPlace } from './here.js?v=8.12';
+import { G, TYPE_NAME, sceneOfEvent, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.12';
+import { openEvent } from './event.js?v=8.12';
 
 /* ================= moon planner ================= */
 // When does the moon (or the sun) rise or set right behind something: a lighthouse, an arch, a peak?

@@ -1,12 +1,12 @@
 // Tidelight: Shared by every screen: screen state (ui), forecasts, the rule-based briefing, shared fragments and the sheet.
-import { getState } from './storage.js?v=8.11';
-import { clearCache, savedForecast, FORECAST_TTL, fetchKp, fetchForecasts } from './api.js?v=8.11';
-import { huntsOf, setKp, HUNT_VERB, HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.11';
-import { evaluateSpot, hikeMinutes, hikeIsEstimate } from './scoring.js?v=8.11';
-import { fmtDay, fmtTime, compass, esc, cap, haversineKm, tzOffset, deviceOffset } from './util.js?v=8.11';
-import { huntPhrase, savedAgo, toneDot } from './forecast.js?v=8.11';
-import { fieldState } from './field.js?v=8.11';
-import { render } from './app.js?v=8.11';
+import { getState } from './storage.js?v=8.12';
+import { clearCache, savedForecast, FORECAST_TTL, fetchKp, fetchForecasts } from './api.js?v=8.12';
+import { huntsOf, setKp, HUNT_VERB, HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.12';
+import { evaluateSpot, hikeMinutes, hikeIsEstimate } from './scoring.js?v=8.12';
+import { fmtDay, fmtTime, compass, esc, cap, haversineKm, tzOffset, deviceOffset } from './util.js?v=8.12';
+import { huntPhrase, savedAgo, toneDot } from './forecast.js?v=8.12';
+import { fieldState } from './field.js?v=8.12';
+import { render } from './app.js?v=8.12';
 
 export function $(sel, el = document) { return el.querySelector(sel); }
 export function $$(sel, el = document) { return [...el.querySelectorAll(sel)]; }
@@ -143,13 +143,6 @@ export function hikeSummary(sp) {
   if (sp.difficulty) bits.push(sp.difficulty);
   if (m) bits.push(`${hikeIsEstimate(sp) ? 'about ' : ''}${m} min`);
   return `Hike: ${bits.join(', ')}`;
-}
-// Confidence applies to the colour score; show it when colour is what the session is about.
-export function confLine(e) {
-  const c = e.confidence;
-  if (!c || e.topHunt !== 'colour') return '';
-  const text = { high: 'High confidence: weather models agree', medium: 'Medium confidence: models roughly agree', low: 'Low confidence: models disagree' }[c.level];
-  return `<div class="conf conf-${c.level}">${text}</div>`;
 }
 export const unsure = e => e.confidence?.level === 'low' && e.topHunt === 'colour';
 export function verdict(e) {

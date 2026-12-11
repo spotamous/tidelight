@@ -1,15 +1,15 @@
 // Tidelight: cloud map (7.9, redrawn for 8.0). Cloud over a zoomable map, hour by hour for four days.
 // Cloud is read for a grid of points across whatever's on screen and blended smoothly between them; 8.0
 // draws it from real cloud artwork seen from above (cloudsat.js), with rain as radar-style cells.
-import { esc, fmtTime, fmtDay, clamp } from './util.js?v=8.11';
-import { S } from './core.js?v=8.11';
-import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.11';
-import { openHereAt } from './here.js?v=8.11';
-import { openSpotDetail } from './spots.js?v=8.11';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.11';
-import { drawLightScene } from './lightscene.js?v=8.11';
-import { loadCloudArt, loadCloudTex, loadFogTex, paintCloudsArt, paintFog, paintRain } from './cloudsat.js?v=8.11';
-import { STORM_POINTS } from './storms.js?v=8.11';
+import { esc, fmtTime, fmtDay, clamp } from './util.js?v=8.12';
+import { S } from './core.js?v=8.12';
+import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.12';
+import { openHereAt } from './here.js?v=8.12';
+import { openSpotDetail } from './spots.js?v=8.12';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.12';
+import { drawLightScene } from './lightscene.js?v=8.12';
+import { loadCloudArt, loadCloudTex, loadFogTex, paintCloudsArt, paintFog, paintRain } from './cloudsat.js?v=8.12';
+import { STORM_POINTS } from './storms.js?v=8.12';
 
 const LAYERS = { low: [79, 209, 165], mid: [167, 139, 250], high: [96, 165, 250], total: [214, 220, 226], fog: [203, 213, 225] };   // the card's dots and bars
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total', fog: 'Fog' };
@@ -30,7 +30,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=8.11').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=8.12').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };
@@ -372,7 +372,7 @@ function axis(f, n) {
   // For each pixel along one axis: the four grid indices around it and their weights (or null off-grid).
   return Array.from(f, v => {
     const i = Math.floor(v);
-    if (i < 0 || i >= n - 1) return null;
+    if (!(i >= 0) || i >= n - 1) return null;   // also off-grid when the map has no size yet (NaN)
     const w = cubicW(v - i), idx = [i - 1, i, i + 1, i + 2].map(k => Math.min(n - 1, Math.max(0, k)));
     return { idx, w, i, t: v - i };
   });

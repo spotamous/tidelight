@@ -320,7 +320,6 @@ function computeHunts({ spot, data, idx, type, colour }) {
 const RAD = Math.PI / 180;
 let KP = [];                                   // [{ t, kp }] from NOAA SWPC
 function setKp(list) { KP = Array.isArray(list) ? list : []; }
-const hasKp = () => KP.length > 0;
 function kpAt(t) {
   for (const r of KP) if (t >= r.t && t < r.t + 3 * 3600) return r.kp;
   return null;
@@ -550,7 +549,7 @@ function computeDayHunts({ spot, data, i0, i1 }) {
   return out;
 }
 
-return { HUNT_ORDER, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, HUNT_VERB, huntWord, huntsOf, fogScore, stormAt, stormScore, lightningScore, rainbowScore, computeHunts, setKp, hasKp, geomagLat, kpNeeded, auroraScore, coreAltAz, astroScore, computeNightHunts, forestAt, waterfallAt, computeDayHunts };
+return { HUNT_ORDER, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, HUNT_VERB, huntWord, huntsOf, fogScore, stormAt, stormScore, lightningScore, rainbowScore, computeHunts, setKp, geomagLat, kpNeeded, auroraScore, coreAltAz, astroScore, computeNightHunts, forestAt, waterfallAt, computeDayHunts };
 })();
 
 /* ===== js/scoring.js ===== */
@@ -1742,7 +1741,6 @@ async function placeName(lat, lon) {
 /* ---------- big seas (7.5): wave power at a coastal spot ---------- */
 // Hourly waves for the next 8 days (and yesterday), with the sea level for the tides. Kept an hour.
 const seasCache = new Map();
-function clearSeasCache() { seasCache.clear(); }
 async function fetchSeasForecast(spot) {
   const key = `${spot.lat.toFixed(3)},${spot.lon.toFixed(3)}`, hit = seasCache.get(key);
   if (hit && Date.now() - hit.at < 3600e3) return hit.data;
@@ -1936,7 +1934,7 @@ async function fetchCloudPoints(points, model = 'best_match', { onBatch = null }
   return failed;
 }
 
-return { clearCache, restoreForecasts, savedForecast, FORECAST_TTL, fetchSpotForecast, fetchForecasts, fetchHistorical, fetchKp, fetchCurrent, fetchRadarFrames, WEATHER_TEXT, searchPlaces, fetchHourly, coastalCheck, placeName, clearSeasCache, fetchSeasForecast, fetchSeasHistory, PAST_LIMIT_DAYS, fetchSignals, fetchPast, STORM_FIELDS, fetchStormModel, CLOUD_MODELS, cloudPoint, loadCloudCache, fetchCloudPoints };
+return { clearCache, restoreForecasts, savedForecast, FORECAST_TTL, fetchSpotForecast, fetchForecasts, fetchHistorical, fetchKp, fetchCurrent, fetchRadarFrames, WEATHER_TEXT, searchPlaces, fetchHourly, coastalCheck, placeName, fetchSeasForecast, fetchSeasHistory, PAST_LIMIT_DAYS, fetchSignals, fetchPast, STORM_FIELDS, fetchStormModel, CLOUD_MODELS, cloudPoint, loadCloudCache, fetchCloudPoints };
 })();
 
 /* ===== js/seas.js ===== */

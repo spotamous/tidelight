@@ -1,21 +1,24 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.11';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.11';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.11';
-import { update } from './storage.js?v=8.11';
-import { unshareFromCrew, syncNow } from './sync.js?v=8.11';
-import { coverUrl } from './photos.js?v=8.11';
-import { fetchForecasts, fetchKp } from './api.js?v=8.11';
-import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.11';
-import { render } from './app.js?v=8.11';
-import { openSpotForm, openSpotDetail } from './spots.js?v=8.11';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.11';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.11';
-import { untilText } from './field.js?v=8.11';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=8.11';
-import { PIN_ICON, openHere } from './here.js?v=8.11';
-import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.11';
-import { loadBandArt, drawBand } from './band.js?v=8.11';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.12';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.12';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.12';
+import { update } from './storage.js?v=8.12';
+import { unshareFromCrew, syncNow } from './sync.js?v=8.12';
+import { coverUrl } from './photos.js?v=8.12';
+import { fetchForecasts, fetchKp } from './api.js?v=8.12';
+import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.12';
+import { render } from './app.js?v=8.12';
+import { openSpotForm, openSpotDetail } from './spots.js?v=8.12';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.12';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.12';
+import { untilText } from './field.js?v=8.12';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=8.12';
+import { PIN_ICON, openHere } from './here.js?v=8.12';
+// The cloud map (and its artwork code) loads when first needed, not at start (8.12).
+const cloudMod = () => import('./cloudmap.js?v=8.12');
+const openCloudMap = (...a) => cloudMod().then(m => m.openCloudMap(...a));
+const prefetchCloud = (...a) => setTimeout(() => cloudMod().then(m => m.prefetchCloud(...a)), 2500);
+import { loadBandArt, drawBand } from './band.js?v=8.12';
 
 /* ================= forecast ================= */
 
@@ -79,25 +82,6 @@ export function whySentence(e) {
   let txt = goods.length ? goods.join('. ') + '.' : '';
   if (bad) txt += `${txt ? ' ' : ''}${goods.length ? 'Against it, ' + bad.charAt(0).toLowerCase() + bad.slice(1) : bad}.`;
   return txt || 'Nothing stands out either way.';
-}
-export function couldChange(e) {
-  const H = e.hunts?.[e.topHunt] || {};
-  switch (e.topHunt) {
-    case 'colour': {
-      if (e.confidence?.level === 'low') return 'The weather models disagree, so check again the evening before.';
-      const hz = (H.parts || []).find(p => p.label === 'Horizon');
-      if (hz && hz.value < 60) return 'Cloud on the horizon could block the light. Check the radar before you leave.';
-      return 'Low cloud rolling in on the horizon is the main risk. Re-check the evening before.';
-    }
-    case 'fog': return 'A breeze overnight would mix the fog out. Check the wind before you set the alarm.';
-    case 'storm': case 'lightning': return 'Storms are hit and miss. Watch the radar from mid-afternoon.';
-    case 'rainbow': return 'Rainbows need sun and showers at the same moment. Watch the sky in that hour.';
-    case 'forest': return 'Sun breaking through would harshen the light. Keep an eye on the cloud.';
-    case 'waterfall': return H.extra?.flood ? 'Heavy rain can close tracks and make crossings dangerous. Check before heading in.' : 'More rain before you go means more flow; a dry spell means less.';
-    case 'aurora': return 'Aurora forecasts shift by the hour. Check the Kp again at dusk.';
-    case 'astro': return 'Cloud can creep in after dark. Check the radar before heading out.';
-    default: return '';
-  }
 }
 export function partBar(p, cls = '') {
   return `<div class="part ${cls}"><span class="part-label">${esc(p.label)}</span>
@@ -197,63 +181,6 @@ export function demoSkyDay(w0) {
     hours.push({ t: w0 + h * 3600, total: cover, low: sh ? 70 : 10, mid: cover * 0.6, high: lh < 9 ? 45 : 20, pp: sh ? 75 : 5, precip: sh ? 1.1 : 0 });
   }
   return { hours };
-}
-export function bandSky(e, w0, marks, sample) {
-  const data = sample || (e && forecasts[e.spot.id]);
-  if (!data) return '';
-  const cl = x => Math.max(0, Math.min(1, x));
-  const at = t => { const i = nearestIndex(data.hours, t); return i >= 0 ? data.hours[i] : null; };
-  const coverOf = hr => (hr ? (hr.total ?? Math.max(hr.low ?? 0, hr.mid ?? 0, hr.high ?? 0)) : 0);
-  const rainOf = hr => (hr ? cl(((hr.pp ?? 0) - 35) / 40) : 0);
-  const heavyOf = hr => (hr ? cl(((hr.precip ?? 0) - 0.8) / 1.7) * rainOf(hr) : 0);
-
-  // Rain drops, masked hour by hour so they fall only where rain is likely.
-  const rainStops = [], heavyStops = [], clearDark = [];
-  let anyRain = false, anyHeavy = false;
-  for (let h = 0; h <= 24; h++) {
-    const t = w0 + h * 3600, hr = at(t);
-    const ra = rainOf(hr), ha = heavyOf(hr);
-    if (ra > 0.05) anyRain = true;
-    if (ha > 0.05) anyHeavy = true;
-    const x = ((h / 24) * 100).toFixed(1);
-    rainStops.push(`rgba(0,0,0,${ra.toFixed(2)}) ${x}%`);
-    heavyStops.push(`rgba(0,0,0,${ha.toFixed(2)}) ${x}%`);
-    if (h < 24 && hr && coverOf(hr) < 35 && /dark|twilight/.test(phaseAt(marks, t + 1800))) clearDark.push(h);
-  }
-
-  // One cloud per two-hour slot.
-  let anyCloud = false;
-  const clouds = [];
-  for (let k = 0; k < 12; k++) {
-    const t = w0 + (2 * k + 1) * 3600;
-    const a = at(t - 1800), b = at(t + 1800);
-    const cover = (coverOf(a) + coverOf(b)) / 2, rain = Math.max(rainOf(a), rainOf(b));
-    const ph = phaseAt(marks, t);
-    const dim = ph === 'dark' ? 0.45 : ph === 'twilight' ? 0.65 : ph === 'blue hour' ? 0.85 : 1;
-    const left = (((2 * k + 1) / 24) * 100).toFixed(2);
-    const high = k % 2 === 0;
-    const anim = `--d:${(8 + (k * 7) % 5).toFixed(1)}s; --dl:${(-((k * 3.1) % 6)).toFixed(1)}s`;
-    if (rain > 0.12) {
-      anyCloud = true;
-      clouds.push(`<i class="cl rain" style="left:${left}%; top:${high ? 3 : 11}%; --w:${(7 + 0.6 * rain).toFixed(2)}%; --o:${(0.75 + 0.25 * rain).toFixed(2)}; ${anim}"></i>`);
-    } else if (cover >= 25) {
-      anyCloud = true;
-      const size = (5.2 + 2.4 * cl((cover - 25) / 70)).toFixed(2);   // 5.2–7.6% of the band: always within its 8.3% slot
-      clouds.push(`<i class="cl" style="left:${left}%; top:${high ? 10 : 46}%; --w:${size}%; --o:${((0.55 + 0.45 * cl((cover - 25) / 60)) * dim).toFixed(2)}; ${anim}"></i>`);
-    }
-  }
-
-  const mask = stops => { const g = `linear-gradient(to right, ${stops.join(', ')})`; return `-webkit-mask-image:${g}; mask-image:${g}`; };
-  let seed = Math.floor(w0 / 86400);
-  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-  const stars = clearDark.flatMap(h => [0, 1].map(() => `<i class="star" style="left:${(((h + rnd()) / 24) * 100).toFixed(1)}%; top:${(12 + rnd() * 70).toFixed(0)}%; animation-delay:${(rnd() * 4).toFixed(1)}s"></i>`)).slice(0, 18).join('');
-  bandSky.last = { cloud: anyCloud, rain: anyRain };
-  return `<div class="band-sky" aria-hidden="true">
-      ${stars}
-      ${anyRain ? `<div class="sky-rain" style="${mask(rainStops)}"><i class="drops-far"></i><i class="drops-near"></i></div>` : ''}
-      ${anyHeavy ? `<div class="sky-heavy" style="${mask(heavyStops)}"><i class="drops-near"></i></div>` : ''}
-      ${clouds.join('')}
-    </div>`;
 }
 /* ---------- the score gauge and the "What if?" lab ---------- */
 export const G_R = 40, G_C = 2 * Math.PI * G_R, G_L = G_C * 240 / 360;   // a 240° arc
@@ -430,8 +357,6 @@ export const PHASE_COLOR = { dark: BAND.night, twilight: BAND.twilight, 'blue ho
 export function phaseColor(place, t, offset) {
   return PHASE_COLOR[phaseAt(lightBand(day3am(t, offset), place).marks, t)] || BAND.night;
 }
-export const bandFill = s => (s >= 80 ? '#D9A066' : s >= 65 ? '#8F6B44' : s >= 50 ? '#36322D' : '#1A1F28');
-export const bandInk = s => (s >= 80 ? '#1A130B' : '#ECE8E1');
 export function huntPhrase(e) {
   const v = HUNT_VERB[e.topHunt];
   if (e.score >= 75) return e.topHunt === 'colour' ? (e.type === 'sunset' ? 'Worth the drive' : 'Worth the alarm') : `Go for ${v}`;
@@ -469,11 +394,9 @@ export function skyOf(e) {
 export const scoreTone = sc => (sc >= 75 ? 'tone-go' : sc >= 50 ? 'tone-maybe' : 'tone-skip');
 export const skyClass = e => (/dark|twilight/.test(skyPhase(e)) ? 'sky-night' : skyPhase(e) === 'daylight' ? 'sky-day' : 'sky-low');
 // What the sky is doing at a session, as a small icon and a word or two: the key to the week strip's colours.
+export const bandFill = s => (s >= 80 ? '#D9A066' : s >= 65 ? '#8F6B44' : s >= 50 ? '#36322D' : '#1A1F28');
+export const bandInk = s => (s >= 80 ? '#1A130B' : '#ECE8E1');
 export const G = (body) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-export const G_CLOUD = 'M7.5 18.5h9.2a3.6 3.6 0 0 0 .4-7.2 5 5 0 0 0-9.6 1.3 3 3 0 0 0 0 5.9z';
-export const G_CLOUD_SM = 'M11 20h7a2.8 2.8 0 0 0 .3-5.6 3.9 3.9 0 0 0-7.5 1A2.3 2.3 0 0 0 11 20z';
-export const G_HORIZON = 'M3 17.5h18M7.5 17.5a4.5 4.5 0 0 1 9 0';
-export const G_RAYS_UP = 'M12 7.5V5M6.6 10.4 5 8.8M17.4 10.4 19 8.8';
 export const G_SUN = '<circle cx="12" cy="12" r="3.6"/><path d="M12 4v1.6M12 18.4V20M4 12h1.6M18.4 12H20M6.3 6.3l1.1 1.1M16.6 16.6l1.1 1.1M6.3 17.7l1.1-1.1M16.6 7.4l1.1-1.1"/>';
 export const G_MOON = '<path d="M17.5 14.6A6.5 6.5 0 0 1 9.4 6.5a6.5 6.5 0 1 0 8.1 8.1z"/>';
 export function skyNow(e) {
@@ -522,15 +445,6 @@ export function hourWeather(h, dark) {
   if (total >= 12) return { word: 'Mostly clear', icon: dark ? 'night' : 'sun' };
   return { word: dark ? 'Clear night' : 'Clear', icon: dark ? 'night' : 'sun' };
 }
-// The header picture for a moment: dawn, sunset or night (the artwork, 8.0).
-export function heroFor(marks, t) {
-  if (!marks) return 'sunset';
-  if (t < marks.nightEnd || t > marks.night) return 'night';
-  if (t < (marks.gEnd + marks.gStart) / 2) return 'dawn';
-  return 'sunset';
-}
-export const heroUrl = k => new URL(`img/v8/hero-${k}.jpg?v=1`, document.baseURI).href;   // absolute: it is also used inside CSS custom properties
-export const heroOfEvent = e => (e.type === 'night' ? 'night' : e.type === 'sunrise' ? 'dawn' : 'sunset');
 
 // A tiny mark for the session type, so each day's score says what it's for.
 const TYPE_MARK = {
@@ -621,89 +535,11 @@ export function seeded(str) {
   for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
   return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
 }
-// The briefing's header when a spot has no photo: the horizon at that time, with the sun or moon
-// where it will be (relative to the way you face, when the spot knows it) and the forecast's
-// low, mid and high cloud drawn in as layers.
-export function horizonScene(e) {
-  const W = 400, H = 132, GROUND = 104;
-  const rnd = seeded(e.key);
-  const h = e.hour || {};
-  const low = h.low ?? 0, mid = h.mid ?? 0, high = h.high ?? 0;
-  const night = skyClass(e) === 'sky-night';
-  const wet = (h.precip ?? 0) >= 0.3 || (h.pp ?? 0) >= 60;
-  const foggy = e.topHunt === 'fog' || (h.vis != null && h.vis < 1500);
-  // Where the sun sits across the picture: straight ahead is the middle; 90° either side is the edge.
-  let sx = e.type === 'sunrise' ? 0.36 : e.type === 'sunset' ? 0.64 : 0.5;
-  if (e.sunAz != null && e.spot.facing !== '' && e.spot.facing != null && !isNaN(Number(e.spot.facing))) {
-    const d = ((e.sunAz - Number(e.spot.facing) + 540) % 360) - 180;
-    sx = Math.max(0.08, Math.min(0.92, 0.5 + d / 180));
-  }
-  const sunX = sx * W, sunY = e.type === 'day' ? 34 : GROUND;
-  const golden = e.type === 'sunrise' || e.type === 'sunset';
-  // At sunrise and sunset, mid and high cloud catch the light: the colour you're there for.
-  const lit = golden && low < 60;
-  const out = [`<linearGradient id="litc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D2B0"/><stop offset="1" stop-color="#E8936A"/></linearGradient>`];
-  // stars on dark skies, fewer under cloud
-  if (night) {
-    const n = Math.round(46 * (1 - Math.max(low, mid) / 100));
-    for (let i = 0; i < n; i++) out.push(`<circle cx="${(rnd() * W).toFixed(1)}" cy="${(rnd() * (GROUND - 14)).toFixed(1)}" r="${(0.5 + rnd() * 0.9).toFixed(2)}" fill="#fff" opacity="${(0.35 + rnd() * 0.6).toFixed(2)}"/>`);
-  }
-  // the sun's glow, then the sun (or the moon at night)
-  if (!night) {
-    out.push(`<radialGradient id="glow" cx="${sunX}" cy="${sunY}" r="${e.type === 'day' ? 120 : 170}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFE2B0" stop-opacity="${e.type === 'day' ? .45 : .7}"/><stop offset="1" stop-color="#FFE2B0" stop-opacity="0"/></radialGradient>`);
-    out.push(`<rect width="${W}" height="${H}" fill="url(#glow)"/>`);
-    out.push(`<circle cx="${sunX}" cy="${sunY}" r="${e.type === 'day' ? 11 : 15}" fill="#FFF1D6" opacity=".95"/>`);
-  } else {
-    out.push(`<path d="M${sunX + 9} ${30 - 12}a12 12 0 1 0 6 21 10 10 0 0 1-6-21z" fill="#F4EEE2" opacity=".9" transform="translate(${W * 0.22 - sunX} 0)"/>`);
-  }
-  // high cloud: thin streaks; mid: soft rows of puffs; low: a heavy band on the horizon
-  const streaks = Math.round(high / 9);
-  for (let i = 0; i < streaks; i++) {
-    const x = rnd() * W, y = 8 + rnd() * 30, w = 50 + rnd() * 110;
-    out.push(`<path d="M${x.toFixed(0)} ${y.toFixed(0)}h${w.toFixed(0)}" stroke="${lit ? '#F4C29E' : '#fff'}" stroke-width="${(1.2 + rnd() * 2).toFixed(1)}" stroke-linecap="round" opacity="${(lit ? 0.4 : 0.18) + rnd() * 0.22}"/>`);
-  }
-  const puffs = Math.round(mid / 7);
-  for (let i = 0; i < puffs; i++) {
-    const x = rnd() * W, y = 44 + rnd() * 26, r = 10 + rnd() * 14;
-    out.push(`<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(r * 2.2).toFixed(0)}" ry="${(r * 0.8).toFixed(0)}" fill="${night ? '#9AA6B8' : lit ? 'url(#litc)' : '#E9E4DC'}" opacity="${((lit ? 0.3 : 0.16) + rnd() * 0.16).toFixed(2)}"/>`);
-  }
-  if (low > 8) {
-    const op = Math.min(0.85, 0.12 + low / 115);
-    let d = `M0 ${GROUND + 2}`;
-    for (let x = 0; x <= W; x += 25) d += ` Q${x + 12} ${GROUND - 26 - rnd() * 22 * (low / 100 + 0.3)} ${x + 25} ${GROUND - 8 - rnd() * 10}`;
-    d += ` L${W} ${GROUND + 2}Z`;
-    out.push(`<path d="${d}" fill="${night ? '#5E6878' : '#8D949A'}" opacity="${op.toFixed(2)}"/>`);
-  }
-  if (wet) for (let i = 0; i < 26; i++) { const x = rnd() * W, y = 60 + rnd() * 30; out.push(`<path d="M${x.toFixed(0)} ${y.toFixed(0)}l-4 12" stroke="#CFD8E0" stroke-width="1.2" opacity=".45"/>`); }
-  // the land
-  let land = `M0 ${H} L0 ${GROUND + 4}`;
-  for (let x = 0; x <= W; x += 100) land += ` Q${x + 50} ${GROUND - 6 - rnd() * 10} ${x + 100} ${GROUND + rnd() * 4}`;
-  land += ` L${W} ${H}Z`;
-  out.push(`<path d="${land}" fill="#0E1114" opacity=".92"/>`);
-  if (foggy) for (let i = 0; i < 3; i++) out.push(`<rect x="-20" y="${GROUND - 10 + i * 9}" width="${W + 40}" height="9" rx="4.5" fill="#E8EDF0" opacity="${0.22 - i * 0.04}"/>`);
-  return `<svg class="bf-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${out.join('')}</svg>`;
-}
 export function cloudChips(e) {
   const h = e.hour || {};
   const pct = v => `${Math.round(v ?? 0)}%`;
   return `<p class="bf-layers" aria-label="Cloud at ${esc(fmtTime(e.t, e.offset))}: high ${pct(h.high)}, mid ${pct(h.mid)}, low ${pct(h.low)}"><span>High <b class="num">${pct(h.high)}</b></span><span>Mid <b class="num">${pct(h.mid)}</b></span><span>Low <b class="num">${pct(h.low)}</b></span></p>`;
 }
-// A spot with no photo gets a tile: a sky for what you shoot there, and its icon.
-export const HUNT_TILE = {
-  colour: ['#2C3550', '#C98A55'], fog: ['#4B5862', '#AEB7BD'], storm: ['#262A3A', '#5E5874'], lightning: ['#1E2236', '#4B4870'],
-  rainbow: ['#3E5568', '#C9A46B'], forest: ['#1F3A2F', '#5F7F5C'], waterfall: ['#1E3A40', '#5D8B8A'], aurora: ['#0E1A2C', '#2F7C6C'], astro: ['#0B1022', '#2B3560'],
-};
-export const HUNT_GLYPH = {
-  colour: '<path d="M3 17.5h18M7.5 17.5a4.5 4.5 0 0 1 9 0"/><path d="M4 7.5h7.5M14 5.5h6M9 11h9"/>',
-  fog: '<path d="M4 8.5h16M6 12.5h12M4 16.5h16"/>',
-  storm: '<path d="M7.5 15.5h9.2a3.6 3.6 0 0 0 .4-7.2 5 5 0 0 0-9.6 1.3 3 3 0 0 0 0 5.9z"/><path d="M12.5 15.5 10.5 19h3l-2 3"/>',
-  lightning: '<path d="M13 2 6 13h5l-1 9 7-12h-5z"/>',
-  rainbow: '<path d="M3 17a9 9 0 0 1 18 0M6.5 17a5.5 5.5 0 0 1 11 0"/>',
-  forest: '<path d="M12 3 6.5 11h3L6 16h12l-3.5-5h3z"/><path d="M12 16v4"/>',
-  waterfall: '<path d="M5 4h14M8 4v12M12 4v14M16 4v11"/><path d="M5 20c2-1.5 4-1.5 7 0s5 1.5 7 0"/>',
-  aurora: '<path d="M3 15c3-6 6-9 9-9s6 3 9 9"/><path d="M6 18c2-4 4-6 6-6s4 2 6 6" opacity=".7"/>',
-  astro: '<path d="M4 20 20 4" opacity=".6"/><path d="M8 7l.8 1.7L10.5 9.5l-1.7.8L8 12l-.8-1.7L5.5 9.5l1.7-.8zM16.5 14.5l.6 1.3 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/>',
-};
 export function spotTile(sp, cls = 'lib-img') {
   // A spot without its own photo: its hunt as a 3D icon on dark glass (8.9).
   const k = huntsOf(sp)[0] || 'colour';
@@ -745,7 +581,7 @@ export function callCard(e, nav = null, nowHtml = '') {
   if (pk && Math.abs(pk - e.t) > 45 * 60) times.push([`${HUNT_LABEL[e.topHunt]} peak`, fmtTime(pk, o)]);
   const score = `<span class="num" data-count="${e.score}">${e.score}</span>`;
   return `<article class="call ${slideFrom ? `slide-${slideFrom}` : ''}" aria-labelledby="callVerdict">
-    <div class="call-sky has-photo ${photo ? '' : 'art'}" data-ev="${esc(e.key)}" style="background-image:url('${photo || sceneOfEvent(e) || heroUrl(heroOfEvent(e))}')">
+    <div class="call-sky has-photo ${photo ? '' : 'art'}" data-ev="${esc(e.key)}" style="background-image:url('${photo || sceneOfEvent(e)}')">
       ${e.spot?.example && photo ? '<span class="call-credit">Photo: Tyson Waldron</span>' : ''}
       <div class="call-top">
         <h2 class="call-verdict" id="callVerdict"><small class="call-eyebrow">Light outlook</small>${esc(huntPhrase(e))}</h2>
@@ -1204,7 +1040,7 @@ export async function renderForecast(v) {
   $('#cloudBtn', v).onclick = () => openCloudMap({ t: sel?.t ?? null, lat: sel?.spot?.lat ?? null, lon: sel?.spot?.lon ?? null });
   // Sky view: for the chosen session's spot and time, or right here, right now.
   const svb = $('#skyViewBtn', v);
-  if (svb) svb.onclick = () => import('./skyar.js?v=8.11').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
+  if (svb) svb.onclick = () => import('./skyar.js?v=8.12').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
   const re = $('#retryEmpty', v); if (re) re.onclick = () => refreshForecasts(re);
 }
 // Redraw the Forecast after a day or session change. Where View Transitions exist, the call slides

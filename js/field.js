@@ -1,34 +1,19 @@
 // Tidelight: In the field: right now, the field compass, phone heading, sun line-ups with a view, and field mode.
-import { fmtTime, dayKey, fmtDay, esc, getPosition, haversineKm, toast, compass, angleDiff, cap } from './util.js?v=8.11';
-import { WEATHER_TEXT, placeName, fetchHourly, searchPlaces, fetchCurrent, fetchRadarFrames } from './api.js?v=8.11';
-import { nearestIndex, tideInfo } from './scoring.js?v=8.11';
-import { coverUrl } from './photos.js?v=8.11';
-import { HUNT_LABEL, huntWord } from './hunts.js?v=8.11';
-import { $, $$, BEHIND_SHEET, closeSheet, eventIndex, forecasts, openSheet, placeTz, S, sessionName, ui } from './core.js?v=8.11';
-import { TYPE_NAME, spotTile, hourWeather, icon3d } from './forecast.js?v=8.11';
-import { syncAgo } from './you.js?v=8.11';
-import { openExposure } from './tools.js?v=8.11';
-import { QUICK, dueToAsk, markAsked, openQuickRate } from './accuracy.js?v=8.11';
-import { ratePlan } from './plans.js?v=8.11';
+import { fmtTime, dayKey, fmtDay, esc, getPosition, haversineKm, toast, compass, angleDiff, cap } from './util.js?v=8.12';
+import { WEATHER_TEXT, placeName, fetchHourly, searchPlaces, fetchCurrent, fetchRadarFrames } from './api.js?v=8.12';
+import { nearestIndex, tideInfo } from './scoring.js?v=8.12';
+import { coverUrl } from './photos.js?v=8.12';
+import { HUNT_LABEL, huntWord } from './hunts.js?v=8.12';
+import { $, $$, BEHIND_SHEET, closeSheet, eventIndex, forecasts, openSheet, placeTz, S, sessionName, ui } from './core.js?v=8.12';
+import { TYPE_NAME, spotTile, hourWeather, icon3d } from './forecast.js?v=8.12';
+import { syncAgo } from './you.js?v=8.12';
+import { openExposure } from './tools.js?v=8.12';
+import { QUICK, dueToAsk, markAsked, openQuickRate } from './accuracy.js?v=8.12';
+import { ratePlan } from './plans.js?v=8.12';
 
 /* ================= right now ================= */
 
 export let nowPlace = { kind: 'here' };   // last place chosen in the hourly forecast
-export const WX_ICON = (code, day) => {
-  const p = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  const cloud = 'M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.3 4.4 4.4 0 0 0 7 18z';
-  if (code == null) return p('<circle cx="12" cy="12" r="2"/>');
-  if (code >= 95) return p(`<path d="${cloud}"/><path d="M12.5 13l-2 3.5h3l-2 3.5"/>`);
-  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return p(`<path d="M7 15h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 6.3 4.4 4.4 0 0 0 7 15z"/><path d="M9 18l-1 2.5M13 18l-1 2.5M17 18l-1 2.5"/>`);
-  if (code >= 71 && code <= 86) return p(`<path d="M7 15h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 6.3 4.4 4.4 0 0 0 7 15z"/><path d="M9 19h.01M13 20h.01M17 19h.01"/>`);
-  if (code === 45 || code === 48) return p('<path d="M4 9h16M4 13h16M6 17h12"/>');
-  if (code === 3) return p(`<path d="${cloud}"/>`);
-  if (code === 1 || code === 2) return day
-    ? p('<circle cx="9" cy="9" r="3"/><path d="M9 3v1.5M3 9h1.5M4.8 4.8l1 1M13.2 4.8l-1 1"/><path d="M9 19h8a3.5 3.5 0 0 0 .5-7 5 5 0 0 0-8.7 1.4A3 3 0 0 0 9 19z"/>')
-    : p('<path d="M13 4.5A5 5 0 1 0 8 11a4 4 0 0 1 5-6.5z"/><path d="M9 19h8a3.5 3.5 0 0 0 .5-7 5 5 0 0 0-8.7 1.4A3 3 0 0 0 9 19z"/>');
-  return day ? p('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>')
-    : p('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>');
-};
 export function hourlySummary(fc) {
   const hs = fc.hours.slice(0, 24), o = fc.offset;
   if (!hs.length) return 'No forecast available.';

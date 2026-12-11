@@ -94,7 +94,8 @@ body {
   border: 1px solid var(--caramel);
   box-shadow: none;
 }
-.tool-chip, .chip-btn, .here-pill {
+.tool-chip,
+.chip-btn {
   background: var(--surface-2); border: 1px solid rgba(236, 232, 225, .08);
   box-shadow: none;
 }

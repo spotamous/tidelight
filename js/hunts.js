@@ -1,6 +1,6 @@
 // Extra things to hunt for at a spot, beyond sunrise/sunset colour.
 // Each scorer returns { score 0–100, factors: [{k: good|bad|neutral, t}], ...extras } or null when not applicable.
-import { clamp, compass, fmtTime, angleDiff } from './util.js?v=8.11';
+import { clamp, compass, fmtTime, angleDiff } from './util.js?v=8.12';
 
 export const HUNT_ORDER = ['colour', 'fog', 'storm', 'lightning', 'rainbow', 'forest', 'waterfall', 'aurora', 'astro'];
 export const NIGHT_HUNTS = ['aurora', 'astro'];     // scored as their own "Night" session
@@ -180,7 +180,6 @@ export function computeHunts({ spot, data, idx, type, colour }) {
 const RAD = Math.PI / 180;
 let KP = [];                                   // [{ t, kp }] from NOAA SWPC
 export function setKp(list) { KP = Array.isArray(list) ? list : []; }
-export const hasKp = () => KP.length > 0;
 function kpAt(t) {
   for (const r of KP) if (t >= r.t && t < r.t + 3 * 3600) return r.kp;
   return null;

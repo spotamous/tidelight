@@ -1,6 +1,6 @@
 // Free, keyless data from Open-Meteo (https://open-meteo.com). Personal / non-commercial use.
-import { nearestIndex, tideInfo } from './scoring.js?v=8.11';
-import { huntsOf, DAY_HUNTS } from './hunts.js?v=8.11';
+import { nearestIndex, tideInfo } from './scoring.js?v=8.12';
+import { huntsOf, DAY_HUNTS } from './hunts.js?v=8.12';
 
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 const MARINE = 'https://marine-api.open-meteo.com/v1/marine';
@@ -524,7 +524,6 @@ export async function placeName(lat, lon) {
 /* ---------- big seas (7.5): wave power at a coastal spot ---------- */
 // Hourly waves for the next 8 days (and yesterday), with the sea level for the tides. Kept an hour.
 const seasCache = new Map();
-export function clearSeasCache() { seasCache.clear(); }
 export async function fetchSeasForecast(spot) {
   const key = `${spot.lat.toFixed(3)},${spot.lon.toFixed(3)}`, hit = seasCache.get(key);
   if (hit && Date.now() - hit.at < 3600e3) return hit.data;
