@@ -1,16 +1,16 @@
 // Tidelight: The planners: moon planner, tide windows, through the year, and the shareable plan card.
-import { esc, haversineKm, fmtWeekday, fmtDayDate, cap, fmtTime, compass, getPosition, toast, downloadFile, dayKey, fmtDay, angleDiff, localMidnight } from './util.js?v=8.8';
-import { openSkyAR } from './skyar.js?v=8.8';
-import { fetchSpotForecast } from './api.js?v=8.8';
-import { tideInfo, evaluateSpot } from './scoring.js?v=8.8';
-import { update } from './storage.js?v=8.8';
-import { huntsOf, HUNT_LABEL } from './hunts.js?v=8.8';
-import { coverUrl } from './photos.js?v=8.8';
-import { $, $$, forecasts, indexEvents, offsetFor, openSheet, placeTz, S, ui, verdict } from './core.js?v=8.8';
-import { moonSvg } from './tools.js?v=8.8';
-import { pickPlace } from './here.js?v=8.8';
-import { G, TYPE_NAME, heroOfEvent, heroUrl, horizonScene, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.8';
-import { openEvent } from './event.js?v=8.8';
+import { esc, haversineKm, fmtWeekday, fmtDayDate, cap, fmtTime, compass, getPosition, toast, downloadFile, dayKey, fmtDay, angleDiff, localMidnight } from './util.js?v=8.9';
+import { openSkyAR } from './skyar.js?v=8.9';
+import { fetchSpotForecast } from './api.js?v=8.9';
+import { tideInfo, evaluateSpot } from './scoring.js?v=8.9';
+import { update } from './storage.js?v=8.9';
+import { huntsOf, HUNT_LABEL } from './hunts.js?v=8.9';
+import { coverUrl } from './photos.js?v=8.9';
+import { $, $$, forecasts, indexEvents, offsetFor, openSheet, placeTz, S, ui, verdict } from './core.js?v=8.9';
+import { moonSvg } from './tools.js?v=8.9';
+import { pickPlace } from './here.js?v=8.9';
+import { G, TYPE_NAME, heroOfEvent, heroUrl, horizonScene, sceneOfEvent, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.9';
+import { openEvent } from './event.js?v=8.9';
 
 /* ================= moon planner ================= */
 // When does the moon (or the sun) rise or set right behind something: a lighthouse, an arch, a peak?
@@ -475,7 +475,7 @@ export async function shareCardBlob(e) {
   const px = CX + 54, py = CY + 160, pw = CW - 108, ph = 470, pr = 42;
   g.save(); rr(px, py, pw, ph, pr); g.clip();
   g.fillStyle = '#121a2a'; g.fillRect(px, py, pw, ph);
-  try { cover(await loadImg(coverUrl(e.spot) || heroUrl(heroOfEvent(e))), px, py, pw, ph); } catch {}
+  try { cover(await loadImg(coverUrl(e.spot) || sceneOfEvent(e)), px, py, pw, ph); } catch {}
   const pf = g.createLinearGradient(0, py, 0, py + ph); pf.addColorStop(0, 'rgba(11,16,27,.35)'); pf.addColorStop(0.22, 'rgba(11,16,27,0)'); pf.addColorStop(0.75, 'rgba(11,16,27,0)'); pf.addColorStop(1, 'rgba(11,16,27,.4)');
   g.fillStyle = pf; g.fillRect(px, py, pw, ph);
   // cloud chips; the layer that matters most glows amber

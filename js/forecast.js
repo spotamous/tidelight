@@ -1,21 +1,21 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.8';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.8';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.8';
-import { update } from './storage.js?v=8.8';
-import { unshareFromCrew, syncNow } from './sync.js?v=8.8';
-import { coverUrl } from './photos.js?v=8.8';
-import { fetchForecasts, fetchKp } from './api.js?v=8.8';
-import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.8';
-import { render } from './app.js?v=8.8';
-import { openSpotForm, openSpotDetail } from './spots.js?v=8.8';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.8';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.8';
-import { untilText } from './field.js?v=8.8';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=8.8';
-import { PIN_ICON, openHere } from './here.js?v=8.8';
-import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.8';
-import { loadBandArt, drawBand } from './band.js?v=8.8';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.9';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.9';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.9';
+import { update } from './storage.js?v=8.9';
+import { unshareFromCrew, syncNow } from './sync.js?v=8.9';
+import { coverUrl } from './photos.js?v=8.9';
+import { fetchForecasts, fetchKp } from './api.js?v=8.9';
+import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.9';
+import { render } from './app.js?v=8.9';
+import { openSpotForm, openSpotDetail } from './spots.js?v=8.9';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.9';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.9';
+import { untilText } from './field.js?v=8.9';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=8.9';
+import { PIN_ICON, openHere } from './here.js?v=8.9';
+import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.9';
+import { loadBandArt, drawBand } from './band.js?v=8.9';
 
 /* ================= forecast ================= */
 
@@ -705,9 +705,17 @@ export const HUNT_GLYPH = {
   astro: '<path d="M4 20 20 4" opacity=".6"/><path d="M8 7l.8 1.7L10.5 9.5l-1.7.8L8 12l-.8-1.7L5.5 9.5l1.7-.8zM16.5 14.5l.6 1.3 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/>',
 };
 export function spotTile(sp, cls = 'lib-img') {
+  // A spot without its own photo: its hunt as a 3D icon on dark glass (8.9).
   const k = huntsOf(sp)[0] || 'colour';
-  const [a, b] = HUNT_TILE[k] || HUNT_TILE.colour;
-  return `<span class="${cls} tile" style="--ta:${a};--tb:${b}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${HUNT_GLYPH[k] || HUNT_GLYPH.colour}</svg></span>`;
+  return `<span class="${cls} tile t3d" aria-hidden="true"><img src="img/v8/hunt-${HUNT_ART.has(k) ? k : 'colour'}.webp?v=1" alt="" loading="lazy" decoding="async"></span>`;
+}
+const HUNT_ART = new Set(['colour', 'fog', 'storm', 'lightning', 'rainbow', 'forest', 'waterfall', 'aurora', 'astro']);
+// The picture for a spot with no photo of its own: a scene of what it's for, so different places look different (8.9).
+// Coastal colour spots get the coast; a night session at a colour spot gets the Milky Way.
+export function sceneOfEvent(e) {
+  const sp = e.spot || {}, h = e.topHunt && e.topHunt !== 'colour' ? e.topHunt : huntsOf(sp)[0];
+  const k = h && h !== 'colour' && HUNT_ART.has(h) ? h : e.type === 'night' ? 'astro' : sp.coastal ? 'coast' : 'colour';
+  return new URL(`img/v8/scene-${k}.jpg?v=1`, document.baseURI).href;
 }
 // Crew avatars: initials on a colour that's the same for that person everywhere.
 export const AVATAR_TONES = ['#C98A55', '#7E9BA6', '#8DA77F', '#B97B7B', '#A08CBF', '#C4A35A', '#5E9C95'];
@@ -737,7 +745,7 @@ export function callCard(e, nav = null, nowHtml = '') {
   if (pk && Math.abs(pk - e.t) > 45 * 60) times.push([`${HUNT_LABEL[e.topHunt]} peak`, fmtTime(pk, o)]);
   const score = `<span class="num" data-count="${e.score}">${e.score}</span>`;
   return `<article class="call ${slideFrom ? `slide-${slideFrom}` : ''}" aria-labelledby="callVerdict">
-    <div class="call-sky has-photo ${photo ? '' : 'art'}" data-ev="${esc(e.key)}" style="background-image:url('${photo || heroUrl(heroOfEvent(e))}')">
+    <div class="call-sky has-photo ${photo ? '' : 'art'}" data-ev="${esc(e.key)}" style="background-image:url('${photo || sceneOfEvent(e) || heroUrl(heroOfEvent(e))}')">
       ${e.spot?.example && photo ? '<span class="call-credit">Photo: Tyson Waldron</span>' : ''}
       <div class="call-top">
         <h2 class="call-verdict" id="callVerdict"><small class="call-eyebrow">Light outlook</small>${esc(huntPhrase(e))}</h2>
@@ -1188,7 +1196,7 @@ export async function renderForecast(v) {
   $('#cloudBtn', v).onclick = () => openCloudMap({ t: sel?.t ?? null, lat: sel?.spot?.lat ?? null, lon: sel?.spot?.lon ?? null });
   // Sky view: for the chosen session's spot and time, or right here, right now.
   const svb = $('#skyViewBtn', v);
-  if (svb) svb.onclick = () => import('./skyar.js?v=8.8').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
+  if (svb) svb.onclick = () => import('./skyar.js?v=8.9').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
   const re = $('#retryEmpty', v); if (re) re.onclick = () => refreshForecasts(re);
 }
 // Redraw the Forecast after a day or session change. Where View Transitions exist, the call slides

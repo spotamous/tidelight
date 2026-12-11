@@ -517,3 +517,9 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 .cm-fog b { color: #F2F5F9; }
 .cm-key-f { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; }
 .cm-key-f i { width: 14px; height: 10px; border-radius: 5px; background: rgba(214, 222, 232, .85); filter: blur(1px); }
+
+/* ---- 8.9: spots without a photo show their hunt as a 3D icon on dark glass ---- */
+.tile.t3d { display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, rgba(240, 169, 98, .16), rgba(240, 169, 98, 0) 65%), linear-gradient(160deg, #1B2539, #0E1522); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.tile.t3d img { width: 82%; height: 82%; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .5)); }
+.sg8-photo .sg8-tile.t3d img { position: static; width: 64%; height: 64%; }
