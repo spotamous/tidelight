@@ -2,12 +2,12 @@
 // lightning nights, plus ordinary summer evenings for contrast, using the weather archive: the forecasts
 // as issued at the time (Open-Meteo historical forecasts), or the ERA5 reanalysis for older dates.
 // Results are saved to the storm_check table for tuning the storm score. Testers never see it.
-import { esc } from './util.js?v=8.6.4';
-import { openSheet } from './core.js?v=8.6.4';
-import { stormOutlook, stormHour, carryOn, STORM_POINTS, STORM_MODELS } from './storms.js?v=8.6.4';
-import { STORM_FIELDS } from './api.js?v=8.6.4';
-import { saveStormCheck, myStormChecks } from './sync.js?v=8.6.4';
-import { APP_VERSION } from './version.js?v=8.6.4';
+import { esc } from './util.js?v=8.7';
+import { openSheet } from './core.js?v=8.7';
+import { stormOutlook, stormHour, carryOn, STORM_POINTS, STORM_MODELS } from './storms.js?v=8.7';
+import { STORM_FIELDS } from './api.js?v=8.7';
+import { saveStormCheck, myStormChecks } from './sync.js?v=8.7';
+import { APP_VERSION } from './version.js?v=8.7';
 
 const HIST = 'https://historical-forecast-api.open-meteo.com/v1/forecast';
 const ERA = 'https://archive-api.open-meteo.com/v1/archive';

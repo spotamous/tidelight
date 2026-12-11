@@ -2,7 +2,7 @@
 // stretched): the curve of the earth at dusk, you on your rock, the forecast cloud along the line towards
 // the sun and away from it, each cloud lit by whether the sun can reach it at that minute, and the
 // sunlight's path to the cloud above you. The drawing is in sky3d.js; this adds the labels.
-import { loadSkyArt, drawSideView } from './sky3d.js?v=8.6.4';
+import { loadSkyArt, drawSideView } from './sky3d.js?v=8.7';
 
 let ready = false;
 const pending = new Set();

@@ -1,18 +1,18 @@
 // Tidelight: The Tools tab: scouting, the light dial, tide slider, exposure tools, lightning timer and coach.
-import { openCloudMap } from './cloudmap.js?v=8.6.4';
-import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=8.6.4';
-import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=8.6.4';
-import { placeName } from './api.js?v=8.6.4';
-import { addPhotoFile } from './photos.js?v=8.6.4';
-import { update } from './storage.js?v=8.6.4';
-import { openSkyAR } from './skyar.js?v=8.6.4';
-import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=8.6.4';
-import { alignmentText, openCompass, phoneHeading } from './field.js?v=8.6.4';
-import { render } from './app.js?v=8.6.4';
-import { openSpotDetail } from './spots.js?v=8.6.4';
-import { BAND, day3am, lightBand, phaseAt, phaseColor } from './forecast.js?v=8.6.4';
-import { openHere } from './here.js?v=8.6.4';
-import { openAligner, openTideWindows } from './planners.js?v=8.6.4';
+import { openCloudMap } from './cloudmap.js?v=8.7';
+import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=8.7';
+import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=8.7';
+import { placeName } from './api.js?v=8.7';
+import { addPhotoFile } from './photos.js?v=8.7';
+import { update } from './storage.js?v=8.7';
+import { openSkyAR } from './skyar.js?v=8.7';
+import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=8.7';
+import { alignmentText, openCompass, phoneHeading } from './field.js?v=8.7';
+import { render } from './app.js?v=8.7';
+import { openSpotDetail } from './spots.js?v=8.7';
+import { BAND, day3am, lightBand, phaseAt, phaseColor } from './forecast.js?v=8.7';
+import { openHere } from './here.js?v=8.7';
+import { openAligner, openTideWindows } from './planners.js?v=8.7';
 
 /* ================= scout a spot ================= */
 export function openScout() {

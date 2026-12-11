@@ -1,16 +1,16 @@
 // Tidelight: The planners: moon planner, tide windows, through the year, and the shareable plan card.
-import { esc, haversineKm, fmtWeekday, fmtDayDate, cap, fmtTime, compass, getPosition, toast, downloadFile, dayKey, fmtDay, angleDiff, localMidnight } from './util.js?v=8.6.4';
-import { openSkyAR } from './skyar.js?v=8.6.4';
-import { fetchSpotForecast } from './api.js?v=8.6.4';
-import { tideInfo, evaluateSpot } from './scoring.js?v=8.6.4';
-import { update } from './storage.js?v=8.6.4';
-import { huntsOf } from './hunts.js?v=8.6.4';
-import { coverUrl } from './photos.js?v=8.6.4';
-import { $, $$, forecasts, indexEvents, offsetFor, openSheet, placeTz, S, ui, verdict } from './core.js?v=8.6.4';
-import { moonSvg } from './tools.js?v=8.6.4';
-import { pickPlace } from './here.js?v=8.6.4';
-import { G, TYPE_NAME, heroOfEvent, heroUrl, horizonScene, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.6.4';
-import { openEvent } from './event.js?v=8.6.4';
+import { esc, haversineKm, fmtWeekday, fmtDayDate, cap, fmtTime, compass, getPosition, toast, downloadFile, dayKey, fmtDay, angleDiff, localMidnight } from './util.js?v=8.7';
+import { openSkyAR } from './skyar.js?v=8.7';
+import { fetchSpotForecast } from './api.js?v=8.7';
+import { tideInfo, evaluateSpot } from './scoring.js?v=8.7';
+import { update } from './storage.js?v=8.7';
+import { huntsOf, HUNT_LABEL } from './hunts.js?v=8.7';
+import { coverUrl } from './photos.js?v=8.7';
+import { $, $$, forecasts, indexEvents, offsetFor, openSheet, placeTz, S, ui, verdict } from './core.js?v=8.7';
+import { moonSvg } from './tools.js?v=8.7';
+import { pickPlace } from './here.js?v=8.7';
+import { G, TYPE_NAME, heroOfEvent, heroUrl, horizonScene, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.7';
+import { openEvent } from './event.js?v=8.7';
 
 /* ================= moon planner ================= */
 // When does the moon (or the sun) rise or set right behind something: a lighthouse, an arch, a peak?
@@ -441,74 +441,103 @@ export function wireSeason(sp) {
 // from the spot's photo (or its horizon scene), so it shares as an ordinary image.
 export function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
 export async function shareCardBlob(e) {
-  const W = 1080, H = 1350, c = document.createElement('canvas');
+  const W = 1080, H = 1440, c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
-  try { await Promise.all([document.fonts.load('400 120px "Instrument Serif"'), document.fonts.load('italic 400 60px "Instrument Serif"'), document.fonts.load('600 30px Manrope'), document.fonts.load('700 30px Manrope')]); } catch {}
+  try { await Promise.all([document.fonts.load('400 120px "Instrument Serif"'), document.fonts.load('italic 400 120px "Instrument Serif"'), document.fonts.load('600 30px Manrope'), document.fonts.load('500 30px Manrope')]); } catch {}
   const SERIF = '"Instrument Serif", Georgia, serif', SANS = 'Manrope, Helvetica, Arial, sans-serif';
-  const o = e.offset, h = e.hour || {};
+  const o = e.offset, h = e.hour || {}, SC = window.SunCalc;
   const text = (t, x, y, font, color, align = 'left') => { g.font = font; g.fillStyle = color; g.textAlign = align; g.fillText(t, x, y); };
   const rr = (x, y, w, hh, r) => { g.beginPath(); g.roundRect(x, y, w, hh, r); };
-  const cover = (im, x, y, w, hh, fy = 0.4) => { const s = Math.max(w / im.width, hh / im.height); g.drawImage(im, x + (w - im.width * s) / 2, y + (hh - im.height * s) * fy, im.width * s, im.height * s); };
-  // The glowing glass rim: light at the top-right and bottom-left corners, as in the app.
-  const rim = (x, y, w, hh, r) => {
-    const cg = g.createConicGradient(-Math.PI / 2, x + w / 2, y + hh / 2);
-    [[0, 'rgba(255,236,214,.25)'], [.08, 'rgba(255,196,128,.95)'], [.15, 'rgba(255,184,110,.5)'], [.25, 'rgba(255,255,255,.1)'], [.5, 'rgba(255,255,255,.06)'], [.55, 'rgba(240,160,84,.7)'], [.62, 'rgba(255,190,118,.95)'], [.75, 'rgba(255,255,255,.08)'], [1, 'rgba(255,236,214,.25)']].forEach(([s, col]) => cg.addColorStop(s, col));
-    g.save(); g.shadowColor = 'rgba(255,170,90,.45)'; g.shadowBlur = 30; rr(x, y, w, hh, r); g.strokeStyle = cg; g.lineWidth = 2.5; g.stroke(); g.restore();
+  const cover = (im, x, y, w, hh, fy = 0.45) => { const s = Math.max(w / im.width, hh / im.height); g.drawImage(im, x + (w - im.width * s) / 2, y + (hh - im.height * s) * fy, im.width * s, im.height * s); };
+  const fitFont = (t, size, style, fam, room, min = 26) => { let p = size; g.font = `${style} ${p}px ${fam}`; while (g.measureText(t).width > room && p > min) { p -= 2; g.font = `${style} ${p}px ${fam}`; } return g.font; };
+  // The glowing glass rim: amber light on the top and bottom edges, fading to the sides, as in the app.
+  const rim = (x, y, w, hh, r, strong = 1) => {
+    const lg = g.createLinearGradient(x, y, x, y + hh);
+    lg.addColorStop(0, `rgba(255,196,128,${0.95 * strong})`); lg.addColorStop(0.12, 'rgba(255,255,255,.14)'); lg.addColorStop(0.88, 'rgba(255,255,255,.1)'); lg.addColorStop(1, `rgba(255,190,118,${0.95 * strong})`);
+    g.save(); g.shadowColor = `rgba(255,150,70,${0.75 * strong})`; g.shadowBlur = 60 * strong; rr(x, y, w, hh, r); g.strokeStyle = lg; g.lineWidth = 3; g.stroke(); g.stroke(); g.restore();
+    g.save(); g.shadowColor = `rgba(255,190,120,${0.9 * strong})`; g.shadowBlur = 14; rr(x, y, w, hh, r); g.strokeStyle = lg; g.lineWidth = 2; g.stroke(); g.restore();
+    // a bright highlight in the middle of the top and bottom edges
+    for (const yy of [y, y + hh]) { const hl = g.createLinearGradient(x, 0, x + w, 0); hl.addColorStop(0.15, 'rgba(255,220,170,0)'); hl.addColorStop(0.5, `rgba(255,224,180,${strong})`); hl.addColorStop(0.85, 'rgba(255,220,170,0)'); g.save(); g.shadowColor = 'rgba(255,170,90,.9)'; g.shadowBlur = 18; g.fillStyle = hl; g.fillRect(x + r, yy - 1.5, w - 2 * r, 3); g.restore(); }
   };
   // the stormy sky behind everything
   g.fillStyle = '#0B101B'; g.fillRect(0, 0, W, H);
-  try { const bg = await loadImg(new URL('img/v8/bg-sky.jpg?v=1', document.baseURI).href); g.globalAlpha = 0.85; cover(bg, 0, 0, W, H, 0); g.globalAlpha = 1; } catch {}
-  const shade = g.createLinearGradient(0, 0, 0, H); shade.addColorStop(0, 'rgba(11,16,27,.25)'); shade.addColorStop(0.6, 'rgba(11,16,27,.6)'); shade.addColorStop(1, 'rgba(11,16,27,.85)');
-  g.fillStyle = shade; g.fillRect(0, 0, W, H);
+  try { const bg = await loadImg(new URL('img/v8/bg-sky.jpg?v=1', document.baseURI).href); cover(bg, 0, 0, W, H, 0.3); } catch {}
+  g.fillStyle = 'rgba(11,16,27,.35)'; g.fillRect(0, 0, W, H);
+  // the card
+  const CX = 48, CY = 72, CW = W - 96, CH = H - 132;
+  rr(CX, CY, CW, CH, 64); g.fillStyle = 'rgba(11,16,27,.84)'; g.fill();
+  rim(CX, CY, CW, CH, 64);
   // header
-  text('Tidelight', 72, 112, `400 54px ${SERIF}`, '#F4EFE7');
-  text(`${TYPE_NAME[e.type]} · ${fmtDay(e.t, o)} ${fmtDayDate(e.t, o)}`, W - 72, 106, `600 28px ${SANS}`, '#E6E1D9', 'right');
-  // the photo, in a glass frame
-  const px = 56, py = 160, pw = W - 112, ph = 600, pr = 44;
-  g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 50; g.shadowOffsetY = 24; rr(px, py, pw, ph, pr); g.fillStyle = '#0B101B'; g.fill(); g.restore();
+  text('Tidelight', CX + 70, CY + 116, `italic 400 78px ${SERIF}`, '#F4EFE7');
+  text(`${cap(TYPE_NAME[e.type])} · ${fmtDayDate(e.t, o)}`, CX + CW - 70, CY + 104, `500 30px ${SANS}`, '#E6E1D9', 'right');
+  // the photo
+  const px = CX + 54, py = CY + 160, pw = CW - 108, ph = 470, pr = 42;
   g.save(); rr(px, py, pw, ph, pr); g.clip();
+  g.fillStyle = '#121a2a'; g.fillRect(px, py, pw, ph);
   try { cover(await loadImg(coverUrl(e.spot) || heroUrl(heroOfEvent(e))), px, py, pw, ph); } catch {}
-  const pf = g.createLinearGradient(0, py, 0, py + ph); pf.addColorStop(0, 'rgba(11,16,27,.35)'); pf.addColorStop(0.25, 'rgba(11,16,27,0)'); pf.addColorStop(0.7, 'rgba(11,16,27,0)'); pf.addColorStop(1, 'rgba(11,16,27,.55)');
+  const pf = g.createLinearGradient(0, py, 0, py + ph); pf.addColorStop(0, 'rgba(11,16,27,.35)'); pf.addColorStop(0.22, 'rgba(11,16,27,0)'); pf.addColorStop(0.75, 'rgba(11,16,27,0)'); pf.addColorStop(1, 'rgba(11,16,27,.4)');
   g.fillStyle = pf; g.fillRect(px, py, pw, ph);
-  // cloud chips on the photo
+  // cloud chips; the layer that matters most glows amber
+  const layers = [['High', h.high ?? 0], ['Mid', h.mid ?? 0], ['Low', h.low ?? 0]];
+  const top = layers.reduce((a, b) => (b[1] > a[1] ? b : a));
   let cx = px + 32;
-  [['High', h.high], ['Mid', h.mid], ['Low', h.low]].forEach(([k, v]) => {
-    const label = `${k} ${Math.round(v ?? 0)}%`; g.font = `600 28px ${SANS}`; const w = g.measureText(label).width + 44;
-    rr(cx, py + 30, w, 54, 27); g.fillStyle = 'rgba(11,16,27,.62)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.5; g.stroke();
-    text(label, cx + 22, py + 67, `600 28px ${SANS}`, '#F4EFE7'); cx += w + 14;
-  });
+  for (const [k, v] of layers) {
+    const label = `${k} ${Math.round(v)}%`; g.font = `600 30px ${SANS}`; const w = g.measureText(label).width + 48;
+    const hot = top[1] >= 20 && k === top[0];
+    g.save(); rr(cx, py + 28, w, 60, 30); g.fillStyle = hot ? 'rgba(60,30,10,.75)' : 'rgba(11,16,27,.66)'; if (hot) { g.shadowColor = 'rgba(255,160,80,.8)'; g.shadowBlur = 20; } g.fill(); g.restore();
+    rr(cx, py + 28, w, 60, 30); g.strokeStyle = hot ? 'rgba(255,190,118,.95)' : 'rgba(255,255,255,.22)'; g.lineWidth = hot ? 2.5 : 1.5; g.stroke();
+    text(label, cx + 24, py + 69, `600 30px ${SANS}`, '#F4EFE7'); cx += w + 14;
+  }
   g.restore();
-  rim(px, py, pw, ph, pr);
-  // name, when and the score
-  const Y = py + ph + 110;
-  g.font = `400 150px ${SERIF}`;
-  const scoreW = g.measureText(String(e.score)).width;
-  g.save(); g.shadowColor = 'rgba(255,170,90,.55)'; g.shadowBlur = 40;
-  text(String(e.score), W - 72, Y + 18, `400 150px ${SERIF}`, e.score >= 50 ? '#F5B77A' : '#E9E4DC', 'right'); g.restore();
-  text('Score', W - 72 - scoreW / 2, Y + 64, `500 28px ${SANS}`, '#C9CED8', 'center');
-  const room = W - 144 - scoreW - 40;
-  const fit = (t, size, style, fam = SERIF) => { let p = size; g.font = `${style} ${p}px ${fam}`; while (g.measureText(t).width > room && p > 34) { p -= 2; g.font = `${style} ${p}px ${fam}`; } return g.font; };
-  text(e.spot.name, 72, Y - 6, fit(e.spot.name, 84, '400'), '#F4EFE7');
-  const when = `${cap(TYPE_NAME[e.type])} at ${fmtTime(e.t, o)}`;
-  text(when, 72, Y + 50, fit(when, 34, '500', SANS), '#C9CED8');
-  text(huntPhrase(e), 72, Y + 140, fit(huntPhrase(e), 60, 'italic 400'), '#F0A962');
-  // facts, in a glass card
-  const facts = [['Be there', fmtTime(e.t - ((e.type === 'sunrise' ? 30 : 15) * 60), o)], [cap(TYPE_NAME[e.type]), fmtTime(e.t, o)]];
-  if (e.tide) facts.push(['Tide', `${Math.round(e.tide.pos * 100)}% ${e.tide.rising ? 'rising' : 'falling'}`]);
-  else if (h.wind != null) facts.push(['Wind', `${Math.round(h.wind)} km/h`]);
-  const fy = Y + 200, fh = 150, fx = 56, fw = W - 112;
-  rr(fx, fy, fw, fh, 34); g.fillStyle = 'rgba(14,20,34,.82)'; g.fill();
-  rim(fx, fy, fw, fh, 34);
-  const cw = fw / facts.length;
-  facts.forEach(([k, v], i) => {
-    const x = fx + i * cw + 36;
-    if (i) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(fx + i * cw, fy + 30, 2, fh - 60); }
-    text(k.toUpperCase(), x, fy + 58, `700 22px ${SANS}`, '#A9B0BF');
-    let p = 42; g.font = `400 ${p}px ${SERIF}`; while (g.measureText(v).width > cw - 54 && p > 26) { p -= 2; g.font = `400 ${p}px ${SERIF}`; }
-    text(v, x, fy + 112, `400 ${p}px ${SERIF}`, '#F4EFE7');
-  });
-  text('Planned with Tidelight', W / 2, H - 40, `600 26px ${SANS}`, '#F0A962', 'center');
+  g.save(); rr(px, py, pw, ph, pr); g.strokeStyle = 'rgba(255,200,140,.55)'; g.lineWidth = 2; g.shadowColor = 'rgba(255,170,90,.5)'; g.shadowBlur = 16; g.stroke(); g.restore();
+  // name, when, verdict and the score
+  const Y = py + ph + 104;
+  g.font = `italic 400 170px ${SERIF}`; const scoreW = g.measureText(String(e.score)).width;
+  g.save(); g.shadowColor = 'rgba(255,160,80,.55)'; g.shadowBlur = 44;
+  const sg = g.createLinearGradient(0, Y - 110, 0, Y + 20); sg.addColorStop(0, '#FFD39A'); sg.addColorStop(1, '#F0A24E');
+  text(String(e.score), CX + CW - 72, Y + 20, `italic 400 170px ${SERIF}`, e.score >= 50 ? sg : '#E9E4DC', 'right'); g.restore();
+  text('Score', CX + CW - 72 - scoreW / 2 + 10, Y + 68, `500 30px ${SANS}`, '#E6E1D9', 'center');
+  const room = CW - 140 - scoreW - 40;
+  text(e.spot.name, CX + 70, Y - 8, fitFont(e.spot.name, 92, '400', SERIF, room), '#F4EFE7');
+  const when = `${cap(TYPE_NAME[e.type])} at ${fmtTime(e.t, o)}${e.topHunt && e.topHunt !== 'colour' && HUNT_LABEL[e.topHunt] ? ` · ${HUNT_LABEL[e.topHunt]}` : ''}`;
+  text(when, CX + 70, Y + 48, fitFont(when, 36, '500', SANS, room), '#D9DCE3');
+  text(huntPhrase(e), CX + 70, Y + 132, fitFont(huntPhrase(e), 66, 'italic 400', SERIF, CW - 140), '#F5AE5E');
+  // the facts: two glass rows
+  const range = (a, b) => (a && b && !isNaN(a) && !isNaN(b) ? `${fmtTime(Math.min(a, b) / 1000, o).replace(/(am|pm)$/, '')}–${fmtTime(Math.max(a, b) / 1000, o)}` : '–');
+  let T = null; try { T = SC?.getTimes(new Date(e.t * 1000), e.spot.lat, e.spot.lon); } catch {}
+  const az = (() => { try { const p = SC.getPosition(new Date(e.t * 1000), e.spot.lat, e.spot.lon); return (p.azimuth * 180 / Math.PI + 180 + 360) % 360; } catch { return null; } })();
+  const weather = [h.temp != null ? `${Math.round(h.temp)}°` : '', h.wind != null ? `${Math.round(h.wind)} km/h` : ''].filter(Boolean).join(' · ') || '–';
+  const row1 = [['Be there', fmtTime(e.t - ((e.type === 'sunrise' ? 30 : 15) * 60), o)], [cap(TYPE_NAME[e.type]), fmtTime(e.t, o)],
+    e.tide ? ['Tide', `${Math.round(e.tide.pos * 100)}% ${e.tide.rising ? 'rising' : 'falling'}`] : ['Weather', weather]];
+  let row2;
+  if (e.type === 'night') {
+    const ill = (() => { try { return Math.round(SC.getMoonIllumination(new Date(e.t * 1000)).fraction * 100); } catch { return null; } })();
+    row2 = [['Dark from', T?.night ? fmtTime(T.night.getTime() / 1000, o) : '–'], ['Moon', ill != null ? `${ill}% lit` : '–'], ['Weather', weather]];
+  } else if (e.type === 'sunrise') {
+    row2 = [['Blue hour', range(T?.dawn?.getTime(), T?.sunrise?.getTime())], ['Golden hour', range(T?.sunrise?.getTime(), T?.goldenHourEnd?.getTime())], ['Light from', az != null ? `${compass(az)} ${Math.round(az)}°` : '–']];
+  } else {
+    row2 = [['Golden hour', range(T?.goldenHour?.getTime(), T?.sunset?.getTime())], ['Blue hour', range(T?.sunset?.getTime(), T?.dusk?.getTime())], ['Light from', az != null ? `${compass(az)} ${Math.round(az)}°` : '–']];
+  }
+  const rowBox = (facts, fy) => {
+    const fx = CX + 54, fw = CW - 108, fh = 136;
+    rr(fx, fy, fw, fh, 34); g.fillStyle = 'rgba(14,20,34,.86)'; g.fill();
+    rim(fx, fy, fw, fh, 34, 0.75);
+    const cw = fw / facts.length;
+    facts.forEach(([k, v], i) => {
+      const x = fx + i * cw + 46;
+      if (i) { g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(fx + i * cw, fy + 28, 2, fh - 56); }
+      text(k.toUpperCase(), x, fy + 52, `600 24px ${SANS}`, '#B8BECB');
+      text(v, x, fy + 104, fitFont(v, 46, '400', SERIF, cw - 64), '#F4EFE7');
+    });
+  };
+  rowBox(row1, Y + 182);
+  rowBox(row2, Y + 336);
+  // footer
+  const fy = CY + CH - 50;
+  text('Planned with Tidelight', W / 2, fy, `600 30px ${SANS}`, '#F5AE5E', 'center');
+  g.font = `600 30px ${SANS}`; const fw2 = g.measureText('Planned with Tidelight').width / 2;
+  for (const dir of [-1, 1]) { const x0 = W / 2 + dir * (fw2 + 30), x1 = W / 2 + dir * (fw2 + 210); const lg = g.createLinearGradient(x0, 0, x1, 0); lg.addColorStop(0, 'rgba(240,169,98,.7)'); lg.addColorStop(1, 'rgba(240,169,98,0)'); g.fillStyle = lg; g.fillRect(Math.min(x0, x1), fy - 10, Math.abs(x1 - x0), 2); }
   return new Promise(res => c.toBlob(res, 'image/png'));
 }
 export async function openShareCard(e) {
