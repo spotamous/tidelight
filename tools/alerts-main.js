@@ -19,7 +19,7 @@ const stormWin = a => (a.win ? `${fmtTime(a.win.from, a.offset).replace(':00', '
 const stormExtra = a => (a.tags.includes('night') ? ' Lightning keeps going after dark.' : a.tags.includes('sunset') ? ' Peaking around sunset.' : '');
 const stormConf = a => (!a.conf ? '' : a.conf.showing === a.conf.of ? ` All ${a.conf.of} models agree.` : ` ${a.conf.showing} of ${a.conf.of} models agree.`);
 
-const DEFAULT_ALERTS = { go: true, threshold: 80, confident: true, calledOff: true, crew: true, rate: true, digest: true, digestDay: 4, digestHour: 19, quietStart: 21, quietEnd: 6, seas: true, seasEve: true, seasFade: true, storms: true, stormUpdates: true, stormFade: true, stormEvening: true, stormMin: 70 };
+const DEFAULT_ALERTS = { go: true, threshold: 80, confident: true, calledOff: true, crew: true, rate: true, digest: true, digestDay: 4, digestHour: 19, quietStart: 21, quietEnd: 6, seas: true, seasEve: true, seasFade: true, storms: true, stormUpdates: true, stormFade: true, fog: true, fogFade: true, fogMin: 65, stormEvening: true, stormMin: 70 };
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
@@ -85,7 +85,8 @@ async function checkUser(admin, uid) {
   const settings = { driveSpeedKmh: 60, arriveBeforeMin: 30, ...(d.settings || {}) };
   const wantsSeas = (prefs.seas || prefs.seasEve || prefs.seasFade) && d.spots.some(seasReady);
   const wantsStorms = (prefs.storms || prefs.stormUpdates || prefs.stormFade) && (nearVictoria(settings.home) || d.spots.some(nearVictoria));
-  if (!prefs.go && !prefs.calledOff && !prefs.digest && !prefs.rate && !wantsSeas && !wantsStorms) return { sent: 0 };
+  const wantsFog = (prefs.fog || prefs.fogFade) && d.spots.some(s => (s.hunts || []).includes('fog'));
+  if (!prefs.go && !prefs.calledOff && !prefs.digest && !prefs.rate && !wantsSeas && !wantsStorms && !wantsFog) return { sent: 0 };
 
   if (d.spots.some(s => (s.hunts || []).includes('aurora'))) { try { setKp(await fetchKp()); } catch { setKp([]); } }
   const events = [];
@@ -281,6 +282,47 @@ async function checkUser(admin, uid) {
           toSend.push({ title: `Storms today: ${a.name} ${a.score}`, body: `${a.label} around ${a.town}, ${stormWin(a)}.${stormExtra(a)}${stormConf(a)}${leaveBy(a)}`, tag: `storm-${today.ymd}`, url: './#storms' });
           toLog.push({ kind: 'storm', key: `${today.ymd}:${a.id}`, score: a.score });
         }
+      }
+    }
+  }
+
+  // Fog (8.13): a heads-up the evening before when tomorrow's sunrise looks foggy at a spot with Fog on,
+  // and word before bed if it no longer does. Fog forecasts sharpen late, so this waits for the evening run.
+  if (wantsFog) {
+    const fogMin = Number(prefs.fogMin ?? 65);
+    const sendAt = Math.min(19, (prefs.quietStart || 24) - 1);   // 7pm, or the hour before quiet hours start
+    const fogEvents = events.filter(e => e.type === 'sunrise' && e.hunts?.fog && e.t > now + 3 * 3600 && e.t < now + 16 * 3600);
+    const goNow = new Set(toLog.filter(l => l.kind === 'go').map(l => l.key));
+    const fogBits = e => {
+      const r = e.hunts.fog, p = Object.fromEntries((r.parts || []).map(x => [x.label, x.note]));
+      const why = [r.spread != null ? `air within ${Math.max(0, r.spread).toFixed(1)}° of its dew point` : '', p['Calm night'] ? p['Calm night'].replace(' overnight', ' wind overnight') : '', p['Clear night'] || ''].filter(Boolean).join(', ');
+      const above = e.spot.fogMode === 'above' && (r.factors || []).some(f => f.k === 'good' && /looking down/.test(f.t)) ? ' High enough to look down on it.' : '';
+      return { why, above };
+    };
+    if (prefs.fog && !quiet && hour >= sendAt) {
+      const fresh = fogEvents.filter(e => e.hunts.fog.score >= fogMin && !done.has(`fog|${e.key}`) && !done.has(`go|${e.key}`) && !goNow.has(e.key))
+        .sort((a, b) => b.hunts.fog.score - a.hunts.fog.score);
+      if (fresh.length === 1) {
+        const e = fresh[0], { why, above } = fogBits(e);
+        const walk = e.hike ? ` (incl. ${e.hike} min hike)` : '';
+        toSend.push({ title: `Fog likely at sunrise: ${e.spot.name} ${e.hunts.fog.score}`,
+          body: `Sunrise ${fmtTime(e.t, e.offset)}. ${why ? `${why.charAt(0).toUpperCase()}${why.slice(1)}.` : ''}${above} Leave ${fmtTime(e.leave, e.offset)}${walk}.`.replace(/\s+/g, ' ').trim(),
+          tag: `fog-${e.key}`, url: './' });
+      } else if (fresh.length > 1) {
+        toSend.push({ title: `Fog likely at sunrise at ${fresh.length} spots`,
+          body: fresh.slice(0, 3).map(e => `${e.spot.name}: fog ${e.hunts.fog.score}, leave ${fmtTime(e.leave, e.offset)}`).join('\n'),
+          tag: 'fog-group', url: './' });
+      }
+      fresh.forEach(e => toLog.push({ kind: 'fog', key: e.key, score: e.hunts.fog.score }));
+    }
+    if (prefs.fogFade && !quiet) {
+      for (const l of (log || []).filter(x => x.kind === 'fog' && !done.has(`fog-off|${x.key}`))) {
+        const e = byKey.get(l.key);
+        if (!e || !e.hunts?.fog || e.t < now + 3 * 3600) continue;
+        if (e.hunts.fog.score >= Math.min(fogMin, l.score ?? fogMin) - 15) continue;
+        const { why } = fogBits(e);
+        toSend.push({ title: `Fog less likely now: ${e.spot.name}`, body: `Fog score down from ${l.score} to ${e.hunts.fog.score}.${why ? ` Now ${why}.` : ''}`, tag: `fog-${e.key}`, url: './' });
+        toLog.push({ kind: 'fog-off', key: l.key, score: e.hunts.fog.score });
       }
     }
   }

@@ -555,3 +555,26 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 .rate8 .rate-chip.on .rc-tick { display: block; }
 .r8-actions { display: grid; gap: 10px; }
 .r8-actions .btn { min-height: 56px; font-size: 1.1rem; }
+
+/* =================== 8.13: Spots squares get the full width on phones =================== */
+/* The photo moves behind the card, so the seven squares span edge to edge (about 44px each, an easy tap). */
+@media (max-width: 699px) {
+  .sg8-days { grid-template-columns: minmax(0, 1fr); padding: 0 11px; }
+  .sg8-days > i { display: none; }
+  .sg8-dayrow { margin-left: 0; padding-right: 0; }
+  .sg8-card { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .sg8-photo { position: absolute; inset: 0; z-index: 0; background: none;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 40%, rgba(0, 0, 0, .35) 100%); mask-image: linear-gradient(180deg, #000 0%, #000 40%, rgba(0, 0, 0, .35) 100%); }
+  .sg8-photo img { object-position: center 40%; }
+  .sg8-photo::after { background: linear-gradient(90deg, rgba(14, 20, 33, .45), rgba(14, 20, 33, 0) 50%, rgba(14, 20, 33, .35)), linear-gradient(180deg, rgba(14, 20, 33, 0) 30%, rgba(14, 20, 33, .6)); }
+  .sg8-main { margin-left: 0; padding: 10px 10px 10px; gap: 10px; }
+  .sg8-name { padding-left: 6px; }
+  /* No photo of its own: the 3D hunt icon sits beside the name instead */
+  .sg8-card:has(.sg8-tile) .sg8-photo { inset: 6px auto auto 8px; width: 46px; height: 46px; -webkit-mask-image: none; mask-image: none; }
+  .sg8-card:has(.sg8-tile) .sg8-photo::after { display: none; }
+  .sg8-card:has(.sg8-tile) .sg8-photo .sg8-tile { background: none; border: 0; box-shadow: none; outline: 0; }
+  .sg8-card:has(.sg8-tile) .sg8-name > svg:first-child { display: none; }
+  .sg8-card:has(.sg8-tile) .sg8-photo .sg8-tile img { position: static; width: 46px; height: 46px; object-fit: contain; }
+  .sg8-card:has(.sg8-tile) .sg8-name { padding-left: 52px; min-height: 40px; }
+  .sg8 .sg-cell, .sg8 .sg-none { height: 52px; }
+}

@@ -1,18 +1,18 @@
 // Tidelight: The Tools tab: scouting, the light dial, tide slider, exposure tools, lightning timer and coach.
-const openCloudMap = (...a) => import('./cloudmap.js?v=8.12').then(m => m.openCloudMap(...a));   // loaded when first opened (8.12)
-import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=8.12';
-import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=8.12';
-import { placeName } from './api.js?v=8.12';
-import { addPhotoFile } from './photos.js?v=8.12';
-import { update } from './storage.js?v=8.12';
-const openSkyAR = (...a) => import('./skyar.js?v=8.12').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=8.12';
-import { alignmentText, openCompass, phoneHeading } from './field.js?v=8.12';
-import { render } from './app.js?v=8.12';
-import { openSpotDetail } from './spots.js?v=8.12';
-import { BAND, day3am, lightBand, phaseAt, phaseColor } from './forecast.js?v=8.12';
-import { openHere } from './here.js?v=8.12';
-import { openAligner, openTideWindows } from './planners.js?v=8.12';
+const openCloudMap = (...a) => import('./cloudmap.js?v=8.13').then(m => m.openCloudMap(...a));   // loaded when first opened (8.12)
+import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=8.13';
+import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=8.13';
+import { placeName } from './api.js?v=8.13';
+import { addPhotoFile } from './photos.js?v=8.13';
+import { update } from './storage.js?v=8.13';
+const openSkyAR = (...a) => import('./skyar.js?v=8.13').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=8.13';
+import { alignmentText, openCompass, phoneHeading } from './field.js?v=8.13';
+import { render } from './app.js?v=8.13';
+import { openSpotDetail } from './spots.js?v=8.13';
+import { BAND, day3am, lightBand, phaseAt, phaseColor } from './forecast.js?v=8.13';
+import { openHere } from './here.js?v=8.13';
+import { openAligner, openTideWindows } from './planners.js?v=8.13';
 
 /* ================= scout a spot ================= */
 export function openScout() {

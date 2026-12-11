@@ -1,25 +1,25 @@
 // Tidelight: The You tab: light profile, account, alerts, settings, kit, data and feedback.
-import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.12';
-import { pageAccuracy } from './accuracy.js?v=8.12';
-import { accuracyReport, accuracyLine } from './records.js?v=8.12';
-import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.12';
-import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.12';
-import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.12';
-import { APP_VERSION } from './version.js?v=8.12';
-import { update, exportData, importData, resetAll } from './storage.js?v=8.12';
-import { fetchHistorical } from './api.js?v=8.12';
-import { VAPID_PUBLIC_KEY } from './config.js?v=8.12';
-import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.12';
-import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.12';
-import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.12';
+import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.13';
+import { pageAccuracy } from './accuracy.js?v=8.13';
+import { accuracyReport, accuracyLine } from './records.js?v=8.13';
+import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.13';
+import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.13';
+import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.13';
+import { APP_VERSION } from './version.js?v=8.13';
+import { update, exportData, importData, resetAll } from './storage.js?v=8.13';
+import { fetchHistorical } from './api.js?v=8.13';
+import { VAPID_PUBLIC_KEY } from './config.js?v=8.13';
+import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.13';
+import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.13';
+import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.13';
 // The welcome screens load when first opened (8.12).
-const welcomeMod = () => import('./welcome.js?v=8.12');
+const welcomeMod = () => import('./welcome.js?v=8.13');
 const hasNews = () => localStorage.getItem('tidelight:seenVersion') !== APP_VERSION;
 const openTour = (...a) => welcomeMod().then(m => m.openTour(...a));
 const openWelcome = (...a) => welcomeMod().then(m => m.openWelcome(...a));
 const openWhatsNew = (...a) => welcomeMod().then(m => m.openWhatsNew(...a));
-import { openSpotDetail } from './spots.js?v=8.12';
-import { render, setTab } from './app.js?v=8.12';
+import { openSpotDetail } from './spots.js?v=8.13';
+import { render, setTab } from './app.js?v=8.13';
 
 /* ================= coach ================= */
 
@@ -369,6 +369,15 @@ export async function renderAlerts() {
           <span class="slider-foot">Lower catches more storm days; higher means only the big ones.</span>
         </label>
       </fieldset>
+      <fieldset class="seas-prefs fog-prefs"><legend>Fog (spots with Fog on)</legend>
+        <label class="check"><input type="checkbox" name="fog" ${a.fog !== false ? 'checked' : ''}> Heads-up at 7pm when tomorrow's sunrise looks foggy</label>
+        <label class="check"><input type="checkbox" name="fogFade" ${a.fogFade !== false ? 'checked' : ''}> Tell me before bed if the fog looks less likely</label>
+        <label class="slider">
+          <span class="slider-head"><span>Alert me from a fog score of</span><output class="num" id="fgOut">${a.fogMin ?? 65}+</output></span>
+          <input type="range" name="fogMin" id="fgRange" min="50" max="90" step="5" value="${a.fogMin ?? 65}" aria-label="Fog score threshold" style="--val:${(((a.fogMin ?? 65) - 50) / 40 * 100).toFixed(0)}%">
+          <span class="slider-foot">Lower catches more misty mornings. Higher means only thick fog.</span>
+        </label>
+      </fieldset>
       <label class="check"><input type="checkbox" name="digest" ${a.digest ? 'checked' : ''}> Weekly digest of the best 3 sessions, every
         <select name="digestDay" aria-label="Digest day">${DAYS.map((d, i) => opt(i, a.digestDay, d)).join('')}</select>
         at <select name="digestHour" aria-label="Digest time">${[7, 8, 12, 17, 18, 19, 20].map(h => opt(h, a.digestHour, hourLabel(h))).join('')}</select></label>
@@ -420,6 +429,8 @@ export async function renderAlerts() {
   };
   const str = $('#stRange');
   if (str) str.oninput = () => { $('#stOut').textContent = `${str.value}+`; str.style.setProperty('--val', `${((str.value - 40) / 55 * 100).toFixed(0)}%`); };
+  const fgr = $('#fgRange');
+  if (fgr) fgr.oninput = () => { $('#fgOut').textContent = `${fgr.value}+`; fgr.style.setProperty('--val', `${((fgr.value - 50) / 40 * 100).toFixed(0)}%`); };
   $('#alertForm').onsubmit = ev => {
     ev.preventDefault();
     const f = new FormData(ev.target);
@@ -430,6 +441,7 @@ export async function renderAlerts() {
         calledOff: !!f.get('calledOff'), confident: !!f.get('confident'), crew: !!f.get('crew'), rate: !!f.get('rate'),
         seas: !!f.get('seas'), seasEve: !!f.get('seasEve'), seasFade: !!f.get('seasFade'),
         storms: !!f.get('storms'), stormUpdates: !!f.get('stormUpdates'), stormFade: !!f.get('stormFade'), stormEvening: !!f.get('stormEvening'), stormMin: parseInt(f.get('stormMin'), 10),
+        fog: !!f.get('fog'), fogFade: !!f.get('fogFade'), fogMin: parseInt(f.get('fogMin'), 10),
         digest: !!f.get('digest'), digestDay: parseInt(f.get('digestDay'), 10), digestHour: parseInt(f.get('digestHour'), 10),
         quietStart: qs < 0 ? 0 : qs, quietEnd: qs < 0 ? 0 : qe,
       };
