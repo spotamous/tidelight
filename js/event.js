@@ -1,20 +1,20 @@
 // Tidelight: A session's briefing: the full detail sheet for one sunrise, sunset or night.
-import { cap, esc, fmtTime, toast } from './util.js?v=8.7';
-import { gearFor } from './gear.js?v=8.7';
-import { coverUrl } from './photos.js?v=8.7';
-import { HUNT_LABEL } from './hunts.js?v=8.7';
-import { currentUser } from './sync.js?v=8.7';
-import { MIN_KEEPERS, personalModelSummary, tempAt } from './scoring.js?v=8.7';
-import { openSkyAR } from './skyar.js?v=8.7';
-import { hasAI, aiBriefing, briefingContext } from './ai.js?v=8.7';
-import { $, briefing, closeSheet, eventIndex, huntList, openSheet, placeTz, S, sessionName } from './core.js?v=8.7';
-import { ideasFor } from './ideas.js?v=8.7';
-import { avatarStack, cloudChips, commitPanel, heroOfEvent, heroUrl, huntPhrase, labModel, partBar, phaseColor, runCounts, sessionWhen, skyClass, skyOf, toneDot, toneOf, whySentence } from './forecast.js?v=8.7';
-import { crewGoing, crewState, goingText, openShareSheet } from './crews.js?v=8.7';
-import { tideChart, wireTide } from './tools.js?v=8.7';
-import { drawHere, saveHere } from './here.js?v=8.7';
-import { openShareCard } from './planners.js?v=8.7';
-import { addPlan } from './plans.js?v=8.7';
+import { cap, esc, fmtTime, toast } from './util.js?v=8.8';
+import { gearFor } from './gear.js?v=8.8';
+import { coverUrl } from './photos.js?v=8.8';
+import { HUNT_LABEL } from './hunts.js?v=8.8';
+import { currentUser } from './sync.js?v=8.8';
+import { MIN_KEEPERS, personalModelSummary, tempAt } from './scoring.js?v=8.8';
+import { openSkyAR } from './skyar.js?v=8.8';
+import { hasAI, aiBriefing, briefingContext } from './ai.js?v=8.8';
+import { $, briefing, closeSheet, eventIndex, huntList, openSheet, placeTz, S, sessionName } from './core.js?v=8.8';
+import { ideasFor } from './ideas.js?v=8.8';
+import { avatarStack, cloudChips, commitPanel, heroOfEvent, heroUrl, huntPhrase, labModel, partBar, phaseColor, runCounts, sessionWhen, skyClass, skyOf, toneDot, toneOf, whySentence } from './forecast.js?v=8.8';
+import { crewGoing, crewState, goingText, openShareSheet } from './crews.js?v=8.8';
+import { tideChart, wireTide } from './tools.js?v=8.8';
+import { drawHere, saveHere } from './here.js?v=8.8';
+import { openShareCard } from './planners.js?v=8.8';
+import { addPlan } from './plans.js?v=8.8';
 
 /* ================= event detail ================= */
 

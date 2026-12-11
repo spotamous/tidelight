@@ -47,6 +47,34 @@ export function paintRain(canvas, grid, o = {}) {
   ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.filter = `blur(${6 * dpr}px)`; ctx.globalAlpha = 0.9; ctx.drawImage(copy, 0, 0); ctx.restore();
 }
 
+// Fog: cloud on the ground. A soft, pale veil that hugs the land, patchy at its edges, drawn over
+// the cloud so a foggy valley reads differently from low cloud overhead.
+export function paintFog(canvas, grid, o = {}) {
+  const arr = grid.fog; if (!arr) return;
+  const { gw, gh } = grid;
+  let any = false; for (let i = 0; i < arr.length; i++) if (arr[i] > 0.05) { any = true; break; }
+  if (!any) return;
+  const W = canvas.width, H = canvas.height, sc = 0.5, w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc));
+  const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+  const tc = tmp.getContext('2d'), img = tc.createImageData(w, h), out = img.data;
+  const T = TEX.low, n = T ? T.n : 1, z = o.zoom || 1, ox = o.ox || 0, oy = o.oy || 0;
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+    const gx = Math.min(gw - 1.001, px / w * (gw - 1)), gy = Math.min(gh - 1.001, py / h * (gh - 1));
+    const x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0, i = y0 * gw + x0;
+    const f = (arr[i] * (1 - fx) + arr[i + 1] * fx) * (1 - fy) + (arr[i + gw] * (1 - fx) + arr[i + gw + 1] * fx) * fy;
+    if (f < 0.05) continue;
+    // patchy at the edges, solid where it's thick; the pattern stays fixed to the ground
+    const tx = ((((px / sc + ox) * 0.9 / z) | 0) % n + n) % n, ty = ((((py / sc + oy) * 0.9 / z) | 0) % n + n) % n;
+    const t = T ? T.a[ty * n + tx] : 0.5;
+    const a = Math.max(0, Math.min(1, (f * 1.25 - 0.15) + (t - 0.5) * (1 - f) * 0.9));
+    const j = (py * w + px) * 4;
+    out[j] = 214; out[j + 1] = 222; out[j + 2] = 232; out[j + 3] = 200 * a;
+  }
+  tc.putImageData(img, 0, 0);
+  const ctx = canvas.getContext('2d');
+  ctx.save(); ctx.filter = 'blur(6px)'; ctx.globalAlpha = 0.85; ctx.drawImage(tmp, 0, 0, W, H); ctx.restore();
+}
+
 // Clouds made from real cloud artwork (top-down, lit lavender and white). For each height the
 // artwork is laid across the whole map like a cloud stock, anchored to the map so it moves with it;
 // the forecast cover then decides where it shows: thin cover keeps only the densest parts.

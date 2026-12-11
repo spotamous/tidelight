@@ -1,7 +1,7 @@
 // Sky view: the live camera with the sun's path, the moon's path and phase, and the Milky Way drawn
 // over it, at any time you scrub to. Uses the camera, the motion sensors and the compass; without
 // them (a computer, or sensors refused) you drag to look around a drawn sky instead.
-import { esc, fmtTime, toast, getPosition, compass, tzOffset, deviceOffset } from './util.js?v=8.7';
+import { esc, fmtTime, toast, getPosition, compass, tzOffset, deviceOffset } from './util.js?v=8.8';
 
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const LENS_FOV = 67;                       // phone main camera, degrees across the long side of the frame
@@ -120,7 +120,6 @@ const MW_SPOTS = [
   { n: 'Spica', q: [201.3, -11.16], kind: 'star' },
   { n: 'Scorpius\' tail', q: [263.4, -37.1], kind: 'star' },
   { n: 'Helix Nebula', q: [337.41, -20.84], kind: 'neb' },
-  { n: 'South celestial pole', q: [0, -89.99], kind: 'pole' },
 ];
 for (const sp of MW_SPOTS) { const e = sp.g ? galToEq(sp.g[0], sp.g[1]) : { ra: sp.q[0], dec: sp.q[1] }; sp.ra = e.ra; sp.dec = e.dec; }
 const COALSACK = galToEq(301, -1);
@@ -191,6 +190,7 @@ export async function openSkyAR(opts = {}) {
       <div class="sa-mwstyle" role="group" aria-label="Milky Way style"><button data-mwstyle="photo">Photo</button><button data-mwstyle="drawn">Drawn</button></div>
       <label class="sa-fov sa-mwop"><span>Milky Way strength <b class="num"><span data-mwopv></span>%</b></span><input type="range" min="15" max="100" step="5" data-mwop></label>
       <label><input type="checkbox" data-layer="mwnames" checked> Night sky targets</label>
+      <label><input type="checkbox" data-layer="pole" checked> Celestial pole, for star trails</label>
       <label><input type="checkbox" data-layer="grid" checked> Grid</label>
       <label class="sa-fov"><span>Lens field of view <b class="num"><span data-fovv></span>°</b></span><input type="range" min="40" max="110" step="1" data-fov></label>
       <p class="sa-hint" data-decl></p>
@@ -230,7 +230,7 @@ export async function openSkyAR(opts = {}) {
     lat: opts.lat ?? null, lon: opts.lon ?? null, place: opts.name || null,
     mwStyle: (() => { try { return localStorage.getItem('tidelight:arMwStyle') || 'photo'; } catch { return 'photo'; } })(),
     mwOpacity: (() => { try { const v = Number(localStorage.getItem('tidelight:arMwOpacity')); return v > 0 && v <= 1 ? v : 0.5; } catch { return 0.5; } })(),
-    layers: { sun: true, moon: true, mw: true, mwnames: localStorage.getItem('tidelight:arMwNames') !== '0', grid: true, ...(opts.layers || {}) },
+    layers: { sun: true, moon: true, mw: true, mwnames: localStorage.getItem('tidelight:arMwNames') !== '0', pole: localStorage.getItem('tidelight:arPole') !== '0', grid: true, ...(opts.layers || {}) },
     focus: opts.focus || null,          // 'moon' | 'sun' | 'core': open looking for it
     fov: Number(localStorage.getItem('tidelight:arFov')) || LENS_FOV,
     day: dayStart(start), minute: minuteOfWindow(start),
@@ -239,7 +239,7 @@ export async function openSkyAR(opts = {}) {
     calibrating: false, raf: 0, stream: null, cache: null, listeners: [],
   };
   // layers & lens
-  root.querySelectorAll('[data-layer]').forEach(cb => { cb.checked = S.layers[cb.dataset.layer]; cb.onchange = () => { S.layers[cb.dataset.layer] = cb.checked; if (cb.dataset.layer === 'mwnames') { try { localStorage.setItem('tidelight:arMwNames', cb.checked ? '1' : '0'); } catch {} } }; });
+  root.querySelectorAll('[data-layer]').forEach(cb => { cb.checked = S.layers[cb.dataset.layer]; cb.onchange = () => { S.layers[cb.dataset.layer] = cb.checked; if (cb.dataset.layer === 'mwnames') { try { localStorage.setItem('tidelight:arMwNames', cb.checked ? '1' : '0'); } catch {} } if (cb.dataset.layer === 'pole') { try { localStorage.setItem('tidelight:arPole', cb.checked ? '1' : '0'); } catch {} } }; });
   const styleBtns = root.querySelectorAll('[data-mwstyle]');
   const showStyle = () => { styleBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mwstyle === S.mwStyle))); q('.sa-mwop').hidden = S.mwStyle !== 'photo'; };
   styleBtns.forEach(b => b.onclick = () => { S.mwStyle = b.dataset.mwstyle; try { localStorage.setItem('tidelight:arMwStyle', S.mwStyle); } catch {} if (S.mwStyle === 'photo') loadMwPhoto().then(t => { if (!t) toast('Couldn\'t load the Milky Way photo. Showing the drawn one.'); }); showStyle(); });
@@ -795,6 +795,41 @@ function draw() {
         g.beginPath(); g.moveTo(14, 0); g.lineTo(-8, -9); g.lineTo(-8, 9); g.closePath(); g.fill(); g.restore();
         label(S.focus === 'moon' ? 'Moon' : S.focus === 'sun' ? 'Sun' : 'Core', x, y + 20, { align: 'center', size: 12, weight: 700 });
       }
+    }
+  }
+  // The celestial pole: the still point the stars turn around, for lining up star trails.
+  // It never moves: due south (true south, not magnetic) at an angle above the horizon equal to your latitude.
+  if (S.layers.pole) {
+    const south = S.lat < 0, paz = south ? 180 : 0, palt = Math.abs(S.lat), name = south ? 'South celestial pole' : 'North celestial pole';
+    const Pv = vec(paz, palt), u = norm(cross(Pv, [0, 0, 1])), v = cross(u, Pv);
+    const projV = w => { const z = dot(w, f.fwd); if (z <= 0.02) return null; return { x: cx + fpx * dot(w, f.right) / z, y: cy - fpx * dot(w, f.up) / z }; };
+    const pq = projV(Pv);
+    const AMB = '#F5B77A';
+    if (pq && pq.x > 20 && pq.x < W - 20 && pq.y > 90 && pq.y < H - 300) {
+      // rings at 5°, 12° and 22°: the paths stars near the pole trace in a night
+      [5, 12, 22].forEach((r, k) => {
+        const pts = []; for (let b = 0; b <= 360; b += 4) { const R = r * D2R, B = b * D2R; pts.push(projV([0, 1, 2].map(i => Math.cos(R) * Pv[i] + Math.sin(R) * (Math.cos(B) * u[i] + Math.sin(B) * v[i])))); }
+        line(pts, `rgba(245,183,122,${0.5 - k * 0.12})`, 1.3, [3, 6]);
+      });
+      g.save(); g.strokeStyle = AMB; g.lineWidth = 2; g.shadowColor = 'rgba(255,170,90,.9)'; g.shadowBlur = 10;
+      g.beginPath(); g.arc(pq.x, pq.y, 14, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); for (const [dx, dy] of [[0, -24], [0, 24], [-24, 0], [24, 0]]) { g.moveTo(pq.x + dx * 0.75, pq.y + dy * 0.75); g.lineTo(pq.x + dx, pq.y + dy); } g.stroke();
+      g.fillStyle = AMB; g.beginPath(); g.arc(pq.x, pq.y, 2.5, 0, Math.PI * 2); g.fill(); g.restore();
+      // the name to the side with room, then where it is and which way the stars turn
+      const side = pq.x < W * 0.55 ? 1 : -1, lx = pq.x + side * 32, al = side > 0 ? 'left' : 'right';
+      label(name, lx, pq.y - 14, { size: 17, color: AMB, serif: true, align: al });
+      label(`Due ${south ? 'south' : 'north'}, ${Math.round(palt)}° up`, lx, pq.y + 6, { size: 13, color: '#F4E3CC', serif: true, align: al });
+      label(`Stars turn ${south ? 'clockwise' : 'anticlockwise'} around it`, lx, pq.y + 24, { size: 13, color: '#F4E3CC', serif: true, align: al });
+    } else {
+      // Off screen: an arrow at the edge showing which way to turn
+      const dx = dot(Pv, f.right), dy = -dot(Pv, f.up), behind = dot(Pv, f.fwd) <= 0.02;
+      let ang = Math.atan2(dy, dx); if (behind && Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) ang = Math.PI / 2;
+      const top = 96, bottom = H - 310, mx = W / 2, my = (top + bottom) / 2, rx = W / 2 - 34, ry = (bottom - top) / 2 - 10;
+      const ex = mx + Math.cos(ang) * rx, ey = my + Math.sin(ang) * ry;
+      g.save(); g.translate(ex, ey); g.rotate(ang); g.fillStyle = AMB; g.shadowColor = 'rgba(255,170,90,.9)'; g.shadowBlur = 12;
+      g.beginPath(); g.moveTo(14, 0); g.lineTo(-8, -10); g.lineTo(-3, 0); g.lineTo(-8, 10); g.closePath(); g.fill(); g.restore();
+      const lx = ex - Math.cos(ang) * 34, ly = ey - Math.sin(ang) * 26;
+      label(south ? 'South pole' : 'North pole', lx, ly, { size: 15, color: AMB, serif: true, align: Math.cos(ang) > 0.3 ? 'right' : Math.cos(ang) < -0.3 ? 'left' : 'center' });
     }
   }
 }

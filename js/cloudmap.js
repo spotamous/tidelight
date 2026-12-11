@@ -1,18 +1,18 @@
 // Tidelight: cloud map (7.9, redrawn for 8.0). Cloud over a zoomable map, hour by hour for four days.
 // Cloud is read for a grid of points across whatever's on screen and blended smoothly between them; 8.0
 // draws it from real cloud artwork seen from above (cloudsat.js), with rain as radar-style cells.
-import { esc, fmtTime, fmtDay, clamp } from './util.js?v=8.7';
-import { S } from './core.js?v=8.7';
-import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.7';
-import { openHereAt } from './here.js?v=8.7';
-import { openSpotDetail } from './spots.js?v=8.7';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.7';
-import { drawLightScene } from './lightscene.js?v=8.7';
-import { loadCloudArt, loadCloudTex, paintCloudsArt, paintRain } from './cloudsat.js?v=8.7';
-import { STORM_POINTS } from './storms.js?v=8.7';
+import { esc, fmtTime, fmtDay, clamp } from './util.js?v=8.8';
+import { S } from './core.js?v=8.8';
+import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.8';
+import { openHereAt } from './here.js?v=8.8';
+import { openSpotDetail } from './spots.js?v=8.8';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.8';
+import { drawLightScene } from './lightscene.js?v=8.8';
+import { loadCloudArt, loadCloudTex, paintCloudsArt, paintFog, paintRain } from './cloudsat.js?v=8.8';
+import { STORM_POINTS } from './storms.js?v=8.8';
 
-const LAYERS = { low: [79, 209, 165], mid: [167, 139, 250], high: [96, 165, 250], total: [214, 220, 226] };   // the card's dots and bars
-const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total' };
+const LAYERS = { low: [79, 209, 165], mid: [167, 139, 250], high: [96, 165, 250], total: [214, 220, 226], fog: [203, 213, 225] };   // the card's dots and bars
+const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total', fog: 'Fog' };
 const CUT = 15;   // under this much cover, draw nothing: keeps edges sharp and the clear sky clear
 const alphaOf = v => (v == null || v < CUT ? 0 : 0.26 + 0.5 * ((v - CUT) / (100 - CUT)));
 // Sample on the weather model's own grid. Asking for points closer together than the model's grid
@@ -30,7 +30,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=8.7').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=8.8').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };
@@ -48,6 +48,7 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
     <div class="cm-layers" role="group" aria-label="Cloud layers">
       ${['low', 'mid', 'high'].map(k => `<button data-layer="${k}">${LABEL[k]}</button>`).join('')}
       <button data-layer="total">Total</button>
+      <button data-layer="fog">Fog</button>
     </div>
     <p class="cm-status" aria-live="polite" hidden></p>
     <div class="cm-panel">
@@ -62,7 +63,7 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
       </div>
       <div class="cm-track"><div class="cm-sun" id="cmSun" aria-hidden="true"></div><input type="range" id="cmRange" min="0" max="0" value="0" aria-label="Forecast hour"></div>
       <div class="cm-days" id="cmDays" aria-hidden="true"></div>
-      <p class="cm-key"><span class="cm-key-c"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 18.5h9.8a4.2 4.2 0 0 0 .6-8.4 5.8 5.8 0 0 0-11.2-1.2A4.8 4.8 0 0 0 7.5 18.5z"/></svg>Cloud</span><span class="cm-key-r"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6l-3 12M13 6l-3 12M18 6l-3 12"/></svg>Rain</span><span>Light</span><i class="cm-key-bar" aria-hidden="true"></i><span>Heavy</span></p><p class="cm-key cm-key-note">Thin cloud breaks into patches; thick cloud shows whole. Ticks mark sunrise and sunset.</p>
+      <p class="cm-key"><span class="cm-key-c"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 18.5h9.8a4.2 4.2 0 0 0 .6-8.4 5.8 5.8 0 0 0-11.2-1.2A4.8 4.8 0 0 0 7.5 18.5z"/></svg>Cloud</span><span class="cm-key-r"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6l-3 12M13 6l-3 12M18 6l-3 12"/></svg>Rain</span><span>Light</span><i class="cm-key-bar" aria-hidden="true"></i><span>Heavy</span><span class="cm-key-f"><i aria-hidden="true"></i>Fog</span></p><p class="cm-key cm-key-note">Thin cloud breaks into patches; thick cloud shows whole. Ticks mark sunrise and sunset.</p>
     </div>
     <div class="cm-card" id="cmCard" hidden></div>`;
   document.body.appendChild(el);
@@ -117,7 +118,7 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
   map.on('move zoom zoomend resize viewreset', placeLabels);
   placeLabels();
 
-  cm = { el, map, canvas, rainCanvas, model: pref('model', 'best_match'), layers: pref('layers', { low: true, mid: true, high: true, total: false }), want: t, times: [], idx: 0, grid: null, play: null, anchor: null, seq: 0 };
+  cm = { el, map, canvas, rainCanvas, model: pref('model', 'best_match'), layers: { fog: true, ...pref('layers', { low: true, mid: true, high: true, total: false }) }, want: t, times: [], idx: 0, grid: null, play: null, anchor: null, seq: 0 };
   el.querySelector('[data-cm="model"]').value = cm.model;
   drawLayerButtons();
 
@@ -125,7 +126,8 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
   el.querySelector('[data-cm="model"]').onchange = e => { cm.model = e.target.value; save('model', cm.model); load(); };
   el.querySelectorAll('[data-layer]').forEach(b => b.onclick = () => {
     const k = b.dataset.layer, L = cm.layers;
-    if (k === 'total') { const on = !L.total; cm.layers = { low: !on, mid: !on, high: !on, total: on }; }
+    if (k === 'fog') cm.layers = { ...L, fog: !L.fog };
+    else if (k === 'total') { const on = !L.total; cm.layers = { ...L, low: !on, mid: !on, high: !on, total: on }; }
     else { L[k] = !L[k]; L.total = false; if (!L.low && !L.mid && !L.high) L[k] = true; }
     save('layers', cm.layers); drawLayerButtons(); paint(); refreshCard();
   });
@@ -348,9 +350,9 @@ function coarseAt(k, lat, lon, t) {
 }
 function valuesAt(t) {
   // One 2D array per layer for the hour, rows north→south, columns west→east.
-  const g = cm.grid, out = { low: [], mid: [], high: [], total: [], rain: [] };
+  const g = cm.grid, out = { low: [], mid: [], high: [], total: [], rain: [], fog: [] };
   for (const la of g.lats) {
-    const rows = { low: [], mid: [], high: [], total: [], rain: [] };
+    const rows = { low: [], mid: [], high: [], total: [], rain: [], fog: [] };
     for (const lo of g.lons) {
       const p = cloudPoint(cm.model, la, lo);
       const i = p ? p.time.indexOf(t) : -1;
@@ -411,7 +413,7 @@ function paint() {
     return s;
   };
   const show = cm.layers.total ? { low: true, mid: true, high: true } : cm.layers;
-  const grid = { gw, gh, low: new Float32Array(gw * gh), mid: new Float32Array(gw * gh), high: new Float32Array(gw * gh), rain: new Float32Array(gw * gh) };
+  const grid = { gw, gh, low: new Float32Array(gw * gh), mid: new Float32Array(gw * gh), high: new Float32Array(gw * gh), rain: new Float32Array(gw * gh), fog: new Float32Array(gw * gh) };
   for (let y = 0; y < gh; y++) {
     const ry = RY[y]; if (!ry) continue;
     for (let x = 0; x < gw; x++) {
@@ -419,6 +421,7 @@ function paint() {
       const i = y * gw + x;
       for (const k of ['low', 'mid', 'high']) if (show[k]) { const v = sample(V[k], ry, cx); grid[k][i] = v == null ? 0 : clamp(v / 100, 0, 1); }
       const r = bilin(V.rain, ry, cx); grid.rain[i] = r == null ? 0 : clamp(r / 4, 0, 1);   // 4 mm an hour is heavy
+      if (cm.layers.fog) { const f = sample(V.fog, ry, cx); grid.fog[i] = f == null ? 0 : clamp(f / 100, 0, 1); }
     }
   }
   // The map's top-left corner in world pixels, so the cloud artwork stays fixed to the ground as you pan.
@@ -426,6 +429,7 @@ function paint() {
   // Drawn at one pixel per screen point: soft cloud needs no more, and it keeps the hour slider quick.
   paintRain(rainC, grid, { dpr: 1 });
   paintCloudsArt(canvas, grid, { dpr: 1, ox: px.x, oy: px.y, zoom });
+  if (cm.layers.fog) paintFog(canvas, grid, { ox: px.x, oy: px.y, zoom });
 }
 
 /* ---------- the light path (7.9.8) ---------- */
@@ -643,7 +647,7 @@ function pointSeries(lat, lon) {
   const corners = [[r0, c0], [r0, c0 + 1], [r0 + 1, c0], [r0 + 1, c0 + 1]].map(([i, j]) => (g.lats[i] != null && g.lons[j] != null ? cloudPoint(cm.model, g.lats[i], g.lons[j]) : null));
   if (corners.some(p => !p)) return null;
   const fr = r - r0, fc = c - c0, wts = [(1 - fr) * (1 - fc), (1 - fr) * fc, fr * (1 - fc), fr * fc];
-  const at = (k, t) => { let s = 0, n = 0; corners.forEach((p, q) => { const i = p.time.indexOf(t); if (i >= 0 && p[k][i] != null) { s += p[k][i] * wts[q]; n += wts[q]; } }); return n ? Math.round(s / n) : null; };
+  const at = (k, t) => { let s = 0, n = 0; corners.forEach((p, q) => { const i = p.time.indexOf(t); if (i >= 0 && p[k]?.[i] != null) { s += p[k][i] * wts[q]; n += wts[q]; } }); return n ? Math.round(s / n) : null; };
   return { at };
 }
 function verdict(l, m, h) {
@@ -682,6 +686,7 @@ function refreshCard() {
   const s = pointSeries(p.lat, p.lon), t = cm.times[cm.idx];
   if (!s || t == null) { card.hidden = true; return; }
   const l = s.at('low', t), m = s.at('mid', t), h = s.at('high', t);
+  const fogV = s.at('fog', t) ?? 0;
   const bar = (k, v) => `<div class="cm-bar"><span>${LABEL[k]}</span><i><b style="width:${v ?? 0}%;background:rgb(${LAYERS[k]})"></b></i><em class="num">${v == null ? '–' : `${v}%`}</em></div>`;
   const next = cm.times.slice(cm.idx, cm.idx + 12).map(tt => {
     const a = s.at('low', tt) ?? 0, b = s.at('mid', tt) ?? 0, c = s.at('high', tt) ?? 0, tot = Math.max(1, a + b + c), H = Math.max(4, Math.min(100, Math.max(a, b, c)));
@@ -690,9 +695,10 @@ function refreshCard() {
   const labels = cm.times.slice(cm.idx, cm.idx + 12).filter((_, i) => i % 3 === 0).map(tt => `<span>${esc(fmtTime(tt, cm.offset).replace(':00', ''))}</span>`).join('');
   card.hidden = false;
   card.innerHTML = `
-    <div class="cm-card-head"><div><h2>${esc(verdict(l, m, h))}</h2><p>${esc(p.name || 'Reading the place…')} · ${esc(fmtDay(t, cm.offset))}, ${esc(fmtTime(t, cm.offset))}</p></div>
+    <div class="cm-card-head"><div><h2>${esc(fogV >= 50 ? 'Fog on the ground' : verdict(l, m, h))}</h2><p>${esc(p.name || 'Reading the place…')} · ${esc(fmtDay(t, cm.offset))}, ${esc(fmtTime(t, cm.offset))}</p></div>
       <span class="cm-total" title="Total cloud"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 9.5a3.75 3.75 0 0 1 .25 7.5H7z"/></svg><b class="num">${s.at('total', t) ?? '–'}%</b><span class="sr-only">total cloud</span></span>
       <button class="cm-round" data-cm="cardclose" aria-label="Close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    ${fogV >= 15 ? `<p class="cm-fog"><b>Fog ${fogV}%.</b> Cloud is sitting on the ground here. The forecast's low cloud may really be fog where you stand.</p>` : ''}
     <div id="cmLight">${lightPathHtml(cm.light)}</div>
     <p class="cm-tap-hint">Tap anywhere on the map to see the light path from there.</p>
     <p class="cm-sub">Next 12 hours</p>

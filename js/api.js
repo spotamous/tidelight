@@ -1,6 +1,6 @@
 // Free, keyless data from Open-Meteo (https://open-meteo.com). Personal / non-commercial use.
-import { nearestIndex, tideInfo } from './scoring.js?v=8.7';
-import { huntsOf, DAY_HUNTS } from './hunts.js?v=8.7';
+import { nearestIndex, tideInfo } from './scoring.js?v=8.8';
+import { huntsOf, DAY_HUNTS } from './hunts.js?v=8.8';
 
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 const MARINE = 'https://marine-api.open-meteo.com/v1/marine';
@@ -683,12 +683,12 @@ export async function fetchCloudPoints(points, model = 'best_match', { onBatch =
   await loadCloudCache();
   // Small batches, two at a time, with retries: the weather service limits how many places a minute it
   // will answer for, and a refused batch would otherwise leave holes in the map.
-  const need = points.filter(p => !cloudPoint(model, p.lat, p.lon));
+  const need = points.filter(p => !cloudPoint(model, p.lat, p.lon)?.fog);   // older saved points have no fog: fetch them again
   const batches = chunks(need, 50);   // smaller batches, four at a time: each answer comes back sooner (7.9.9)
   let i = 0, failed = 0, lastErr = null;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const one = async b => {
-    const q = { ...coords(b.map(p => ({ lat: p.lat.toFixed(2), lon: p.lon.toFixed(2) }))), hourly: 'cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation', timeformat: 'unixtime', forecast_days: 4 };
+    const q = { ...coords(b.map(p => ({ lat: p.lat.toFixed(2), lon: p.lon.toFixed(2) }))), hourly: 'cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,visibility', timeformat: 'unixtime', forecast_days: 4 };
     if (model !== 'best_match') q.models = model;
     for (let attempt = 0; ; attempt++) {
       try {
@@ -696,9 +696,11 @@ export async function fetchCloudPoints(points, model = 'best_match', { onBatch =
         a.forEach((x, k) => {
           const H = x.hourly || {}, f = n => H[n] || H[`${n}_${model}`] || [];
           const low = f('cloud_cover_low'), mid = f('cloud_cover_mid'), high = f('cloud_cover_high'), rain = f('precipitation');
+          // Fog: cloud sitting on the ground. Visibility under 2 km starts to count; 200 m or less is thick fog.
+          const fog = f('visibility').map(v => (v == null ? 0 : Math.round(Math.max(0, Math.min(1, (2000 - v) / 1800)) * 100)));
           // Total cloud worked out from the three layers (as if they overlap at random), saving a quarter of the download.
           const total = low.map((l, i) => (l == null && mid[i] == null && high[i] == null ? null : Math.round(100 * (1 - (1 - (l ?? 0) / 100) * (1 - (mid[i] ?? 0) / 100) * (1 - (high[i] ?? 0) / 100)))));
-          cloudPts.set(`${model}|${b[k].lat.toFixed(2)}|${b[k].lon.toFixed(2)}`, { at: Date.now(), v: { time: H.time || [], low, mid, high, total, rain } });
+          cloudPts.set(`${model}|${b[k].lat.toFixed(2)}|${b[k].lon.toFixed(2)}`, { at: Date.now(), v: { time: H.time || [], low, mid, high, total, rain, fog } });
         });
         saveCloudCache();
         onBatch?.();

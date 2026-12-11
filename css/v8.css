@@ -511,3 +511,9 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 .skyar .sa-row .sa-btn[data-sa="now"] { flex: 0 0 auto; padding: 0 18px; }
 .skyar .sa-datepick { flex: 1 1 auto; }
 .skyar .sa-datepick { font-size: .95rem; padding: 0 8px; }
+
+/* ---- 8.8: fog on the cloud map ---- */
+.cm-fog { margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: rgba(214, 222, 232, .1); box-shadow: inset 0 0 0 1px rgba(214, 222, 232, .25); font: 400 .86rem/1.4 var(--sans); color: #DCE3EC; }
+.cm-fog b { color: #F2F5F9; }
+.cm-key-f { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; }
+.cm-key-f i { width: 14px; height: 10px; border-radius: 5px; background: rgba(214, 222, 232, .85); filter: blur(1px); }
