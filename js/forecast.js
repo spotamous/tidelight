@@ -1,21 +1,21 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.10';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.10';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.10';
-import { update } from './storage.js?v=8.10';
-import { unshareFromCrew, syncNow } from './sync.js?v=8.10';
-import { coverUrl } from './photos.js?v=8.10';
-import { fetchForecasts, fetchKp } from './api.js?v=8.10';
-import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.10';
-import { render } from './app.js?v=8.10';
-import { openSpotForm, openSpotDetail } from './spots.js?v=8.10';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.10';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.10';
-import { untilText } from './field.js?v=8.10';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=8.10';
-import { PIN_ICON, openHere } from './here.js?v=8.10';
-import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.10';
-import { loadBandArt, drawBand } from './band.js?v=8.10';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.11';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.11';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, setKp, huntWord } from './hunts.js?v=8.11';
+import { update } from './storage.js?v=8.11';
+import { unshareFromCrew, syncNow } from './sync.js?v=8.11';
+import { coverUrl } from './photos.js?v=8.11';
+import { fetchForecasts, fetchKp } from './api.js?v=8.11';
+import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.11';
+import { render } from './app.js?v=8.11';
+import { openSpotForm, openSpotDetail } from './spots.js?v=8.11';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.11';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.11';
+import { untilText } from './field.js?v=8.11';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=8.11';
+import { PIN_ICON, openHere } from './here.js?v=8.11';
+import { openCloudMap, prefetchCloud } from './cloudmap.js?v=8.11';
+import { loadBandArt, drawBand } from './band.js?v=8.11';
 
 /* ================= forecast ================= */
 
@@ -715,7 +715,7 @@ const HUNT_ART = new Set(['colour', 'fog', 'storm', 'lightning', 'rainbow', 'for
 export function sceneOfEvent(e) {
   const sp = e.spot || {}, h = e.topHunt && e.topHunt !== 'colour' ? e.topHunt : huntsOf(sp)[0];
   const k = h && h !== 'colour' && HUNT_ART.has(h) ? h : e.type === 'night' ? 'astro' : sp.coastal ? 'coast' : 'colour';
-  return new URL(`img/v8/scene-${k}.jpg?v=1`, document.baseURI).href;
+  return new URL(`img/v8/scene-${k}.webp?v=1`, document.baseURI).href;
 }
 // Crew avatars: initials on a colour that's the same for that person everywhere.
 export const AVATAR_TONES = ['#C98A55', '#7E9BA6', '#8DA77F', '#B97B7B', '#A08CBF', '#C4A35A', '#5E9C95'];
@@ -989,12 +989,20 @@ function runBand(day) {
     if (!cv.isConnected) return;
     if (!motionOK()) { drawBand(cv, day, 0); return; }
     const t0 = performance.now();
-    let last = 0;
+    let last = 0, seen = true;
+    // Only animate while the band is on screen (8.11): scrolled away, it stops drawing altogether.
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(([en]) => {
+      seen = en.isIntersecting;
+      if (seen && cv.isConnected) { cancelAnimationFrame(bandAnim); bandAnim = requestAnimationFrame(tick); }
+    }) : null;
+    io?.observe(cv);
     const tick = now => {
-      if (!cv.isConnected) return;
+      if (!cv.isConnected) { io?.disconnect(); return; }
+      if (!seen) return;
       if (!document.hidden && now - last > 50) { last = now; drawBand(cv, day, (now - t0) / 1000); }
       bandAnim = requestAnimationFrame(tick);
     };
+    drawBand(cv, day, 0);
     bandAnim = requestAnimationFrame(tick);
   });
 }
@@ -1196,7 +1204,7 @@ export async function renderForecast(v) {
   $('#cloudBtn', v).onclick = () => openCloudMap({ t: sel?.t ?? null, lat: sel?.spot?.lat ?? null, lon: sel?.spot?.lon ?? null });
   // Sky view: for the chosen session's spot and time, or right here, right now.
   const svb = $('#skyViewBtn', v);
-  if (svb) svb.onclick = () => import('./skyar.js?v=8.10').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
+  if (svb) svb.onclick = () => import('./skyar.js?v=8.11').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
   const re = $('#retryEmpty', v); if (re) re.onclick = () => refreshForecasts(re);
 }
 // Redraw the Forecast after a day or session change. Where View Transitions exist, the call slides

@@ -1,20 +1,20 @@
 // Tidelight: The Spots tab: your spot library, the map, search and the spot form.
-import { fmtWeekday, fmtDayDate, esc, cap, toast, uid, dayKey } from './util.js?v=8.10';
-import { coverUrl, deletePhotos, photoUrl, addPhotoFile } from './photos.js?v=8.10';
-import { huntsOf, HUNT_LABEL, HUNT_ORDER, huntWord } from './hunts.js?v=8.10';
-import { searchPlaces, fetchSpotForecast } from './api.js?v=8.10';
-import { DIFFICULTIES, evaluateSpot, spotFloor } from './scoring.js?v=8.10';
-import { readExif } from './ai.js?v=8.10';
-import { update } from './storage.js?v=8.10';
-import { SESSION_TYPES, SUN_ICON, TYPE_NAME, band, huntPhrase, nextDays, sessionWhen, skeleton, spotTile } from './forecast.js?v=8.10';
-import { $, $$, S, closeSheet, ensureForecasts, forecasts, hikeSummary, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.10';
-import { openScout } from './tools.js?v=8.10';
-import { render } from './app.js?v=8.10';
-import { alignmentText, openNow } from './field.js?v=8.10';
-import { openTideWindows, seasonView, wireSeason } from './planners.js?v=8.10';
-import { compass16, SEAS_TOPS, SEAS_DEFAULT_TOP } from './seas.js?v=8.10';
-import { afterSpotSave, seasSpotSection, wireSeasSpot } from './seasui.js?v=8.10';
-import { EXAMPLE_NOTE, PHOTO_CREDIT, addExamples, hasExamples, isExample, keepExample, removeExample, removeExamples } from './examples.js?v=8.10';
+import { fmtWeekday, fmtDayDate, esc, cap, toast, uid, dayKey } from './util.js?v=8.11';
+import { coverUrl, deletePhotos, photoUrl, addPhotoFile } from './photos.js?v=8.11';
+import { huntsOf, HUNT_LABEL, HUNT_ORDER, huntWord } from './hunts.js?v=8.11';
+import { searchPlaces, fetchSpotForecast } from './api.js?v=8.11';
+import { DIFFICULTIES, evaluateSpot, spotFloor } from './scoring.js?v=8.11';
+import { readExif } from './ai.js?v=8.11';
+import { update } from './storage.js?v=8.11';
+import { SESSION_TYPES, SUN_ICON, TYPE_NAME, band, huntPhrase, nextDays, sessionWhen, skeleton, spotTile } from './forecast.js?v=8.11';
+import { $, $$, S, closeSheet, ensureForecasts, forecasts, hikeSummary, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.11';
+import { openScout } from './tools.js?v=8.11';
+import { render } from './app.js?v=8.11';
+import { alignmentText, openNow } from './field.js?v=8.11';
+import { openTideWindows, seasonView, wireSeason } from './planners.js?v=8.11';
+import { compass16, SEAS_TOPS, SEAS_DEFAULT_TOP } from './seas.js?v=8.11';
+import { afterSpotSave, seasSpotSection, wireSeasSpot } from './seasui.js?v=8.11';
+import { EXAMPLE_NOTE, PHOTO_CREDIT, addExamples, hasExamples, isExample, keepExample, removeExample, removeExamples } from './examples.js?v=8.11';
 const COMPASS_POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'].map((n, i) => [`${n} (${i * 22.5}°)`, i * 22.5]);
 
 /* ================= spots ================= */

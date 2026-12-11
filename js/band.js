@@ -30,26 +30,56 @@ export function drawBand(canvas, day, T = 0) {
     [noon, 'midday'], [ss - 130 * M, 'morning'], [ss - 60 * M, 'golden'], [ss + 8 * M, 'sunset'], [ss + 45 * M, 'bluehour'],
     [ss + 110 * M, 'night'], [day.from + 24 * H, 'night'],
   ];
-  const tmp = drawBand.tmp ||= document.createElement('canvas');
-  if (tmp.width !== canvas.width || tmp.height !== canvas.height) { tmp.width = canvas.width; tmp.height = canvas.height; }
-  const tx = tmp.getContext('2d'); tx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const paint = (c, k, x0, x1) => {
-    const im = A[k]; if (!im) return;
-    if (k === 'night') { const sw = Math.min(im.width, (x1 - x0) / W * im.width * 1.6 + 2), sx = (x0 / W * im.width * 0.6) % (im.width - sw); c.drawImage(im, sx, im.height * 0.2, sw, im.height * 0.75, x0, 0, x1 - x0, Hh); }
-    else c.drawImage(im, 0, 0, im.width, im.height, x0, 0, x1 - x0, Hh);
-  };
-  for (let i = 0; i < keys.length - 1; i++) {
-    const [ta, ka] = keys[i], [tb, kb] = keys[i + 1], x0 = Math.max(0, X(ta)), x1 = Math.min(W, X(tb));
-    if (x1 <= x0) continue;
-    paint(ctx, ka, x0 - 0.5, x1 + 0.5);
-    if (ka !== kb) {
-      tx.clearRect(0, 0, W, Hh); paint(tx, kb, x0 - 0.5, x1 + 0.5);
-      tx.globalCompositeOperation = 'destination-in';
-      const g = tx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
-      tx.fillStyle = g; tx.fillRect(x0 - 1, 0, x1 - x0 + 2, Hh); tx.globalCompositeOperation = 'source-over';
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(tmp, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const slot = W / 24;
+  // Everything that doesn't move is drawn once per day and screen size, then copied each frame (8.11):
+  // the sky blend is most of the work, and only the clouds, stars and rain need redrawing.
+  const wet = day.hours.map(h => (h.rain > 0.05 ? h.rain : 0));
+  const sig = `${canvas.width}x${canvas.height}|${day.from}|${sr}|${ss}|${day.moon}|${wet.join(',')}|${SKY.filter(k => A[k]).length}${A.sun ? 's' : ''}`;
+  if (canvas._bgSig !== sig) {
+    const bg = canvas._bg ||= document.createElement('canvas');
+    bg.width = canvas.width; bg.height = canvas.height;
+    {
+      const ctx = bg.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const tmp = drawBand.tmp ||= document.createElement('canvas');
+        if (tmp.width !== canvas.width || tmp.height !== canvas.height) { tmp.width = canvas.width; tmp.height = canvas.height; }
+        const tx = tmp.getContext('2d'); tx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const paint = (c, k, x0, x1) => {
+          const im = A[k]; if (!im) return;
+          if (k === 'night') { const sw = Math.min(im.width, (x1 - x0) / W * im.width * 1.6 + 2), sx = (x0 / W * im.width * 0.6) % (im.width - sw); c.drawImage(im, sx, im.height * 0.2, sw, im.height * 0.75, x0, 0, x1 - x0, Hh); }
+          else c.drawImage(im, 0, 0, im.width, im.height, x0, 0, x1 - x0, Hh);
+        };
+        for (let i = 0; i < keys.length - 1; i++) {
+          const [ta, ka] = keys[i], [tb, kb] = keys[i + 1], x0 = Math.max(0, X(ta)), x1 = Math.min(W, X(tb));
+          if (x1 <= x0) continue;
+          paint(ctx, ka, x0 - 0.5, x1 + 0.5);
+          if (ka !== kb) {
+            tx.clearRect(0, 0, W, Hh); paint(tx, kb, x0 - 0.5, x1 + 0.5);
+            tx.globalCompositeOperation = 'destination-in';
+            const g = tx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+            tx.fillStyle = g; tx.fillRect(x0 - 1, 0, x1 - x0 + 2, Hh); tx.globalCompositeOperation = 'source-over';
+            ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(tmp, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+        }
+        // sun at sunrise and sunset on the horizon, moon in the night
+        const glow = (im, x, y, s, a = 1) => { if (!im) return; ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'screen'; ctx.drawImage(im, x - s / 2, y - s / 2, s, s); ctx.restore(); };
+        glow(A.sun, X(sr), Hh * 1.02, Hh * 0.5, 0.8); glow(A.sun, X(ss), Hh * 1.02, Hh * 0.5, 0.8);
+        if (day.moon) glow(A.moon, X(day.moon), Hh * 0.3, Hh * 0.38, 0.95);
+      // the grey of wet hours
+      for (let i = 0; i < wet.length; i++) {
+        if (!wet[i]) continue;
+        let j = i; while (j + 1 < wet.length && wet[j + 1]) j++;
+        const x0 = X(day.hours[i].t) - slot * 0.3, x1 = X(day.hours[j].t) + slot * 1.3, w = x1 - x0;
+        const g = ctx.createLinearGradient(x0, 0, x1, 0);
+        g.addColorStop(0, 'rgba(26,34,52,0)');
+        for (let k = i; k <= j; k++) g.addColorStop(Math.min(0.999, Math.max(0.001, (X(day.hours[k].t) + slot * 0.5 - x0) / w)), `rgba(26,34,52,${0.55 * wet[k]})`);
+        g.addColorStop(1, 'rgba(26,34,52,0)');
+        ctx.fillStyle = g; ctx.fillRect(x0, 0, w, Hh);
+        i = j;
+      }
     }
+    canvas._bgSig = sig;
   }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(canvas._bg, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // twinkle: a few brighter stars in the dark hours
   const dark = t => (t < sr - 60 * M || t > ss + 70 * M) ? 1 : 0;
   for (let i = 0; i < 40; i++) {
@@ -57,10 +87,6 @@ export function drawBand(canvas, day, T = 0) {
     const y = rnd(i, 2) * Hh * 0.7, tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(T * (1.2 + rnd(i, 3) * 2) + i));
     ctx.fillStyle = `rgba(255,255,255,${0.55 * tw})`; ctx.beginPath(); ctx.arc(x, y, 0.6 + rnd(i, 4) * 0.7, 0, Math.PI * 2); ctx.fill();
   }
-  // sun at sunrise and sunset on the horizon, moon in the night
-  const glow = (im, x, y, s, a = 1) => { if (!im) return; ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'screen'; ctx.drawImage(im, x - s / 2, y - s / 2, s, s); ctx.restore(); };
-  glow(A.sun, X(sr), Hh * 1.02, Hh * 0.5, 0.8); glow(A.sun, X(ss), Hh * 1.02, Hh * 0.5, 0.8);
-  if (day.moon) glow(A.moon, X(day.moon), Hh * 0.3, Hh * 0.38, 0.95);
   // forecast cloud: drifting puffs, lit by the time of day
   const tint = t => {
     const d = Math.min(Math.abs(t - sr), Math.abs(t - ss)) / M;
@@ -70,7 +96,6 @@ export function drawBand(canvas, day, T = 0) {
     return [246, 246, 252];
   };
   const SH = { low: [360, 200], mid: [420, 130], high: [560, 110] };
-  const slot = W / 24;
   for (const k of ['high', 'mid', 'low']) {
     const im = A[k]; if (!im) continue;
     const yb = k === 'high' ? 0.2 : k === 'mid' ? 0.42 : 0.66;
@@ -99,17 +124,11 @@ export function drawBand(canvas, day, T = 0) {
       }
     });
   }
-  // rain: a grey, wet sky through each run of wet hours, with streaks falling through it
-  const wet = day.hours.map(h => (h.rain > 0.05 ? h.rain : 0));
+  // rain: streaks falling through each run of wet hours (the grey is in the still layer)
   for (let i = 0; i < wet.length; i++) {
     if (!wet[i]) continue;
     let j = i; while (j + 1 < wet.length && wet[j + 1]) j++;
     const x0 = X(day.hours[i].t) - slot * 0.3, x1 = X(day.hours[j].t) + slot * 1.3, w = x1 - x0;
-    const g = ctx.createLinearGradient(x0, 0, x1, 0);
-    g.addColorStop(0, 'rgba(26,34,52,0)');
-    for (let k = i; k <= j; k++) g.addColorStop(Math.min(0.999, Math.max(0.001, (X(day.hours[k].t) + slot * 0.5 - x0) / w)), `rgba(26,34,52,${0.55 * wet[k]})`);
-    g.addColorStop(1, 'rgba(26,34,52,0)');
-    ctx.fillStyle = g; ctx.fillRect(x0, 0, w, Hh);
     ctx.save(); ctx.lineCap = 'round';
     const n = Math.round(w * 0.55);
     for (let d = 0; d < n; d++) {

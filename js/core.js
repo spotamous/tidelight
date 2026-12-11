@@ -1,12 +1,12 @@
 // Tidelight: Shared by every screen: screen state (ui), forecasts, the rule-based briefing, shared fragments and the sheet.
-import { getState } from './storage.js?v=8.10';
-import { clearCache, savedForecast, FORECAST_TTL, fetchKp, fetchForecasts } from './api.js?v=8.10';
-import { huntsOf, setKp, HUNT_VERB, HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.10';
-import { evaluateSpot, hikeMinutes, hikeIsEstimate } from './scoring.js?v=8.10';
-import { fmtDay, fmtTime, compass, esc, cap, haversineKm, tzOffset, deviceOffset } from './util.js?v=8.10';
-import { huntPhrase, savedAgo, toneDot } from './forecast.js?v=8.10';
-import { fieldState } from './field.js?v=8.10';
-import { render } from './app.js?v=8.10';
+import { getState } from './storage.js?v=8.11';
+import { clearCache, savedForecast, FORECAST_TTL, fetchKp, fetchForecasts } from './api.js?v=8.11';
+import { huntsOf, setKp, HUNT_VERB, HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.11';
+import { evaluateSpot, hikeMinutes, hikeIsEstimate } from './scoring.js?v=8.11';
+import { fmtDay, fmtTime, compass, esc, cap, haversineKm, tzOffset, deviceOffset } from './util.js?v=8.11';
+import { huntPhrase, savedAgo, toneDot } from './forecast.js?v=8.11';
+import { fieldState } from './field.js?v=8.11';
+import { render } from './app.js?v=8.11';
 
 export function $(sel, el = document) { return el.querySelector(sel); }
 export function $$(sel, el = document) { return [...el.querySelectorAll(sel)]; }

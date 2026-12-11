@@ -63,7 +63,7 @@ export function loadFogTex() {
       FOG.a = a; FOG.l = l; FOG.n = n; res();
     };
     im.onerror = () => res();
-    im.src = new URL('img/v8/fog-tex.webp?v=1', document.baseURI).href;
+    im.src = new URL('img/v8/fog-tex.webp?v=2', document.baseURI).href;
   }));
 }
 export function paintFog(canvas, grid, o = {}) {

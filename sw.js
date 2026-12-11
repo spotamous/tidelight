@@ -3,10 +3,13 @@
 // - Forecast, tide and aurora data: network first, falling back to the last saved copy.
 // - Map tiles you've viewed are kept for offline use; live radar is never cached.
 // Bump VERSION with each release (matches APP_VERSION in js/version.js).
-const VERSION = '8.10';
+const VERSION = '8.11';
 const SHELL = `tidelight-shell-${VERSION}`;
 const DATA = 'tidelight-data';
 const TILES = 'tidelight-tiles';
+// Artwork has its own store that survives updates (8.11): each picture carries a ?v= tag, so a changed
+// picture gets a new address and an unchanged one is never downloaded twice.
+const IMG = 'tidelight-img';
 const MAX_TILES = 600;
 
 // The whole app, saved as soon as an update installs, so it all works offline even if you never
@@ -16,17 +19,86 @@ const CODE = ['app', 'core', 'forecast', 'event', 'crews', 'plans', 'spots', 'fi
 const STYLES = ['styles', 'glass', 'festive', 'v8'];
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png?v=3', './icons/icon-192.png?v=3',
   ...CODE.map(f => `./js/${f}.js?v=${VERSION}`), ...STYLES.map(f => `./css/${f}.css?v=${VERSION}`)];
+// The app's artwork, saved after an update installs so every screen has its pictures offline.
+const ART = [
+  './img/v8/band-moon.webp?v=1',
+  './img/v8/band-rain.webp?v=1',
+  './img/v8/band-sun.webp?v=1',
+  './img/v8/bg-sky.jpg?v=1',
+  './img/v8/cloud-high.webp?v=1',
+  './img/v8/cloud-low.webp?v=1',
+  './img/v8/cloud-mid.webp?v=1',
+  './img/v8/earth-dusk.jpg?v=1',
+  './img/v8/fog-tex.webp?v=2',
+  './img/v8/hunt-astro.webp?v=1',
+  './img/v8/hunt-aurora.webp?v=1',
+  './img/v8/hunt-colour.webp?v=1',
+  './img/v8/hunt-fog.webp?v=1',
+  './img/v8/hunt-forest.webp?v=1',
+  './img/v8/hunt-lightning.webp?v=1',
+  './img/v8/hunt-rainbow.webp?v=1',
+  './img/v8/hunt-storm.webp?v=1',
+  './img/v8/hunt-waterfall.webp?v=1',
+  './img/v8/i3-cloud.webp?v=1',
+  './img/v8/i3-drizzle.webp?v=1',
+  './img/v8/i3-fog.webp?v=1',
+  './img/v8/i3-mostly.webp?v=1',
+  './img/v8/i3-night-cloud.webp?v=1',
+  './img/v8/i3-night-partly.webp?v=1',
+  './img/v8/i3-night-rain.webp?v=1',
+  './img/v8/i3-night.webp?v=1',
+  './img/v8/i3-overcast.webp?v=1',
+  './img/v8/i3-partly.webp?v=1',
+  './img/v8/i3-rain.webp?v=1',
+  './img/v8/i3-storm.webp?v=1',
+  './img/v8/i3-sun.webp?v=1',
+  './img/v8/i3-sunset.webp?v=1',
+  './img/v8/i3-thin.webp?v=1',
+  './img/v8/i3-wind.webp?v=1',
+  './img/v8/map-ac1.webp?v=1',
+  './img/v8/map-band1.webp?v=1',
+  './img/v8/map-band2.webp?v=1',
+  './img/v8/map-ci1.webp?v=1',
+  './img/v8/map-cu1.webp?v=1',
+  './img/v8/map-cu2.webp?v=1',
+  './img/v8/photographer.webp?v=1',
+  './img/v8/scene-astro.webp?v=1',
+  './img/v8/scene-aurora.webp?v=1',
+  './img/v8/scene-coast.webp?v=1',
+  './img/v8/scene-colour.webp?v=1',
+  './img/v8/scene-fog.webp?v=1',
+  './img/v8/scene-forest.webp?v=1',
+  './img/v8/scene-lightning.webp?v=1',
+  './img/v8/scene-rainbow.webp?v=1',
+  './img/v8/scene-storm.webp?v=1',
+  './img/v8/scene-waterfall.webp?v=1',
+  './img/v8/sky-bluehour.jpg?v=1',
+  './img/v8/sky-golden.jpg?v=1',
+  './img/v8/sky-midday.jpg?v=1',
+  './img/v8/sky-morning.jpg?v=1',
+  './img/v8/sky-night.jpg?v=1',
+  './img/v8/sky-predawn.jpg?v=1',
+  './img/v8/sky-sunrise.jpg?v=1',
+  './img/v8/sky-sunset.jpg?v=1',
+  './img/v8/tex-low.png?v=1',
+];
 const DATA_HOSTS = ['open-meteo.com', 'services.swpc.noaa.gov', 'api.rainviewer.com'];
 const LIB_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'tysonwaldron.com'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+  // Pictures: fetch only the ones not already saved, in the background. A miss is fine; it's fetched when first shown.
+  caches.open(IMG).then(async c => { for (const u of ART) { try { if (!(await c.match(u))) await c.add(u); } catch { /* try again next time */ } } });
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k.startsWith('tidelight-shell-') && k !== SHELL).map(k => caches.delete(k))))
+      .then(() => caches.open(IMG)).then(async c => {   // drop artwork the app no longer uses (old versions)
+        const keep = new Set(ART.map(u => new URL(u, self.location).href));
+        for (const r of await c.keys()) if (r.url.includes('/img/v8/') && !keep.has(r.url)) await c.delete(r);
+      }).catch(() => {})
       .then(() => self.clients.claim())
   );
 });
@@ -76,6 +148,8 @@ self.addEventListener('fetch', event => {
     if (req.mode === 'navigate') {
       // Never let a weak signal hold up opening the app: after 2.5 s, open the saved copy (the fresh one is saved for next time).
       event.respondWith(networkFirst(req, SHELL, 2500).catch(() => caches.match('./index.html')));
+    } else if (url.pathname.includes('/img/')) {
+      event.respondWith(cacheFirst(req, IMG));   // pictures: their own store, kept across updates
     } else {
       // JS/CSS carry a ?v= version tag, so a cached copy is always the right one for that version.
       event.respondWith(cacheFirst(req, SHELL));

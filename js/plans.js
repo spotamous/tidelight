@@ -1,18 +1,18 @@
 // Tidelight: The Plans tab: upcoming, crew and history views, gear lists, alarms and rating a shoot.
-import { update } from './storage.js?v=8.10';
-import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast } from './util.js?v=8.10';
-import { gearFor } from './gear.js?v=8.10';
-import { currentUser, unshareFromCrew } from './sync.js?v=8.10';
-import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.10';
-import { fetchHistorical } from './api.js?v=8.10';
-import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.10';
-import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.10';
-import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.10';
-import { untilText } from './field.js?v=8.10';
-import { render, setTab } from './app.js?v=8.10';
-import { snap, forecastOf } from './records.js?v=8.10';
-import { coverUrl } from './photos.js?v=8.10';
-import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.10';
+import { update } from './storage.js?v=8.11';
+import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast } from './util.js?v=8.11';
+import { gearFor } from './gear.js?v=8.11';
+import { currentUser, unshareFromCrew } from './sync.js?v=8.11';
+import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.11';
+import { fetchHistorical } from './api.js?v=8.11';
+import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.11';
+import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.11';
+import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.11';
+import { untilText } from './field.js?v=8.11';
+import { render, setTab } from './app.js?v=8.11';
+import { snap, forecastOf } from './records.js?v=8.11';
+import { coverUrl } from './photos.js?v=8.11';
+import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.11';
 
 /* ================= plans ================= */
 

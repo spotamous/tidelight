@@ -1,20 +1,20 @@
 // Tidelight: The You tab: light profile, account, alerts, settings, kit, data and feedback.
-import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.10';
-import { pageAccuracy } from './accuracy.js?v=8.10';
-import { accuracyReport, accuracyLine } from './records.js?v=8.10';
-import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.10';
-import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.10';
-import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.10';
-import { APP_VERSION } from './version.js?v=8.10';
-import { update, exportData, importData, resetAll } from './storage.js?v=8.10';
-import { fetchHistorical } from './api.js?v=8.10';
-import { VAPID_PUBLIC_KEY } from './config.js?v=8.10';
-import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.10';
-import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.10';
-import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.10';
-import { hasNews, openTour, openWelcome, openWhatsNew } from './welcome.js?v=8.10';
-import { openSpotDetail } from './spots.js?v=8.10';
-import { render, setTab } from './app.js?v=8.10';
+import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.11';
+import { pageAccuracy } from './accuracy.js?v=8.11';
+import { accuracyReport, accuracyLine } from './records.js?v=8.11';
+import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.11';
+import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.11';
+import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.11';
+import { APP_VERSION } from './version.js?v=8.11';
+import { update, exportData, importData, resetAll } from './storage.js?v=8.11';
+import { fetchHistorical } from './api.js?v=8.11';
+import { VAPID_PUBLIC_KEY } from './config.js?v=8.11';
+import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.11';
+import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.11';
+import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.11';
+import { hasNews, openTour, openWelcome, openWhatsNew } from './welcome.js?v=8.11';
+import { openSpotDetail } from './spots.js?v=8.11';
+import { render, setTab } from './app.js?v=8.11';
 
 /* ================= coach ================= */
 

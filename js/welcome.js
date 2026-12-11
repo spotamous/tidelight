@@ -1,25 +1,26 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=8.10';
-import { APP_VERSION } from './version.js?v=8.10';
-import { esc, toast, getPosition, uid } from './util.js?v=8.10';
-import { openSkyAR } from './skyar.js?v=8.10';
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.10';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.10';
-import { searchPlaces, placeName } from './api.js?v=8.10';
-import { update } from './storage.js?v=8.10';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.10';
-import { render, setTab } from './app.js?v=8.10';
-import { openAligner, openTideWindows } from './planners.js?v=8.10';
-import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.10';
-import { loadBandArt, drawBand } from './band.js?v=8.10';
-import { PIN_ICON } from './here.js?v=8.10';
-import { loadCrew } from './crews.js?v=8.10';
+import { openAccuracy } from './accuracy.js?v=8.11';
+import { APP_VERSION } from './version.js?v=8.11';
+import { esc, toast, getPosition, uid } from './util.js?v=8.11';
+import { openSkyAR } from './skyar.js?v=8.11';
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.11';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.11';
+import { searchPlaces, placeName } from './api.js?v=8.11';
+import { update } from './storage.js?v=8.11';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.11';
+import { render, setTab } from './app.js?v=8.11';
+import { openAligner, openTideWindows } from './planners.js?v=8.11';
+import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.11';
+import { loadBandArt, drawBand } from './band.js?v=8.11';
+import { PIN_ICON } from './here.js?v=8.11';
+import { loadCrew } from './crews.js?v=8.11';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.11', date: '11 Dec', title: 'Lighter on your battery', items: ['The light band uses far less battery. It draws the still sky once, then only moves the clouds, stars and rain, and it rests when you scroll it off screen.', 'Pictures are kept between updates, so they\'re not downloaded again each time. They\'re saved ahead too, so every screen has its pictures with no reception.', 'The scene photos are lighter to download, with no difference you\'ll see.', 'Fixed an error when closing the cloud map while it was still loading.'] },
   { v: '8.10', date: '11 Dec', title: 'Rating a shoot, redone', items: ['Rating a shoot has the new look: the spot\'s photo, the day\'s sunrise, sunset, cloud and wind, and a big amber score.', 'More reasons to pick from. What made it good now includes afterglow, sun rays, blue hour, reflections, lightning, big waves, waterfall flow, stars and aurora.', 'Downsides now include flat and grey, the sun never breaking through, the colour fading fast, haze or smoke, fog hiding the view, a calm sea and a bright moon.', 'Reasons that aren\'t about the light, like a closed track or leaving early, still don\'t count against the score.'] },
   { v: '8.9', date: '11 Dec', title: 'Pictures that fit the place', items: ['Spots without their own photo now show a scene of what they\'re for: a waterfall, rainforest, fog, storm, aurora, the Milky Way and more.', 'Coastal spots get a coast scene, so two places no longer share the same generic sky.', 'In lists and on Spots, those spots show their hunt as a 3D icon, to match the weather icons.', 'Your own photos still come first wherever you\'ve added one.'] },
   { v: '8.8', date: '11 Dec', title: 'Fog, and the celestial pole', items: ['The cloud map has a Fog layer. Fog shows as a soft pale veil on the ground, so a foggy valley or summit no longer just reads as low cloud.', 'Tap a foggy place and the card says so, with how thick the fog is.', 'Sky view marks the celestial pole, the point the stars turn around, for lining up star trails. It shows how high it sits and which way the stars turn.', 'When the pole is off screen, an amber arrow at the edge shows which way to turn. You can switch it off under Layers.'] },

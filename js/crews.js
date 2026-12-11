@@ -1,16 +1,16 @@
 // Tidelight: Crews: shared plans, crewmates, invites and shared spots.
-import { currentUser, myCrews, crewMembers, crewPlans, shareToCrew, createCrew, joinCrew, leaveCrew } from './sync.js?v=8.10';
-import { photoUrl, addPhotoFile } from './photos.js?v=8.10';
-import { huntsOf, HUNT_LABEL } from './hunts.js?v=8.10';
-import { toast, haversineKm, esc, fmtDay, fmtTime, uid, dayKey, fmtWeekday, fmtDayDate } from './util.js?v=8.10';
-import { update } from './storage.js?v=8.10';
-import { driveMinutes, evaluateSpot } from './scoring.js?v=8.10';
-import { gearFor } from './gear.js?v=8.10';
-import { fetchSpotForecast } from './api.js?v=8.10';
-import { $, $$, S, closeSheet, forecasts, hikeSummary, indexEvents, openSheet, sessionName } from './core.js?v=8.10';
-import { SESSION_TYPES, TYPE_NAME, avatar, avatarStack, band, huntPhrase, runCounts, skeleton, toneDot } from './forecast.js?v=8.10';
-import { render } from './app.js?v=8.10';
-import { openSpotDetail } from './spots.js?v=8.10';
+import { currentUser, myCrews, crewMembers, crewPlans, shareToCrew, createCrew, joinCrew, leaveCrew } from './sync.js?v=8.11';
+import { photoUrl, addPhotoFile } from './photos.js?v=8.11';
+import { huntsOf, HUNT_LABEL } from './hunts.js?v=8.11';
+import { toast, haversineKm, esc, fmtDay, fmtTime, uid, dayKey, fmtWeekday, fmtDayDate } from './util.js?v=8.11';
+import { update } from './storage.js?v=8.11';
+import { driveMinutes, evaluateSpot } from './scoring.js?v=8.11';
+import { gearFor } from './gear.js?v=8.11';
+import { fetchSpotForecast } from './api.js?v=8.11';
+import { $, $$, S, closeSheet, forecasts, hikeSummary, indexEvents, openSheet, sessionName } from './core.js?v=8.11';
+import { SESSION_TYPES, TYPE_NAME, avatar, avatarStack, band, huntPhrase, runCounts, skeleton, toneDot } from './forecast.js?v=8.11';
+import { render } from './app.js?v=8.11';
+import { openSpotDetail } from './spots.js?v=8.11';
 
 /* ================= crews ================= */
 
