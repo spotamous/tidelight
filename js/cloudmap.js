@@ -8,7 +8,7 @@ import { openHereAt } from './here.js?v=8.8';
 import { openSpotDetail } from './spots.js?v=8.8';
 import { compass16, COMPASS_NAME } from './seas.js?v=8.8';
 import { drawLightScene } from './lightscene.js?v=8.8';
-import { loadCloudArt, loadCloudTex, paintCloudsArt, paintFog, paintRain } from './cloudsat.js?v=8.8';
+import { loadCloudArt, loadCloudTex, loadFogTex, paintCloudsArt, paintFog, paintRain } from './cloudsat.js?v=8.8';
 import { STORM_POINTS } from './storms.js?v=8.8';
 
 const LAYERS = { low: [79, 209, 165], mid: [167, 139, 250], high: [96, 165, 250], total: [214, 220, 226], fog: [203, 213, 225] };   // the card's dots and bars
@@ -158,7 +158,7 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
   window.addEventListener('resize', onResize);
   el.querySelector('[data-cm="close"]').focus();
   load();
-  Promise.all([loadCloudArt(), loadCloudTex()]).then(() => paint());
+  Promise.all([loadCloudArt(), loadCloudTex(), loadFogTex()]).then(() => paint());
 }
 function onResize() { if (cm) { cm.map.invalidateSize(); paint(); } }
 export function closeCloudMap() {

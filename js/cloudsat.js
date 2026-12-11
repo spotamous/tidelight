@@ -49,30 +49,49 @@ export function paintRain(canvas, grid, o = {}) {
 
 // Fog: cloud on the ground. A soft, pale veil that hugs the land, patchy at its edges, drawn over
 // the cloud so a foggy valley reads differently from low cloud overhead.
+// The fog artwork: a seamless top-down texture of mist (8.8). Its density decides where thin fog shows.
+const FOG = {};
+let fogLoading;
+export function loadFogTex() {
+  return (fogLoading ||= new Promise(res => {
+    const im = new Image();
+    im.onload = () => {
+      const n = 384, c = document.createElement('canvas'); c.width = c.height = n;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, n, n);
+      const d = g.getImageData(0, 0, n, n).data, a = new Float32Array(n * n), l = new Float32Array(n * n);
+      for (let i = 0; i < n * n; i++) { a[i] = d[i * 4 + 3] / 255; l[i] = d[i * 4] / 255; }
+      FOG.a = a; FOG.l = l; FOG.n = n; res();
+    };
+    im.onerror = () => res();
+    im.src = new URL('img/v8/fog-tex.webp?v=1', document.baseURI).href;
+  }));
+}
 export function paintFog(canvas, grid, o = {}) {
   const arr = grid.fog; if (!arr) return;
   const { gw, gh } = grid;
   let any = false; for (let i = 0; i < arr.length; i++) if (arr[i] > 0.05) { any = true; break; }
   if (!any) return;
-  const W = canvas.width, H = canvas.height, sc = 0.5, w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc));
+  const W = canvas.width, H = canvas.height, sc = 1, w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc));
   const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
   const tc = tmp.getContext('2d'), img = tc.createImageData(w, h), out = img.data;
-  const T = TEX.low, n = T ? T.n : 1, z = o.zoom || 1, ox = o.ox || 0, oy = o.oy || 0;
+  const T = FOG.a ? FOG : null, n = T ? T.n : 1, z = o.zoom || 1, ox = o.ox || 0, oy = o.oy || 0;
   for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
     const gx = Math.min(gw - 1.001, px / w * (gw - 1)), gy = Math.min(gh - 1.001, py / h * (gh - 1));
     const x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0, i = y0 * gw + x0;
     const f = (arr[i] * (1 - fx) + arr[i + 1] * fx) * (1 - fy) + (arr[i + gw] * (1 - fx) + arr[i + gw + 1] * fx) * fy;
     if (f < 0.05) continue;
-    // patchy at the edges, solid where it's thick; the pattern stays fixed to the ground
-    const tx = ((((px / sc + ox) * 0.9 / z) | 0) % n + n) % n, ty = ((((py / sc + oy) * 0.9 / z) | 0) % n + n) % n;
-    const t = T ? T.a[ty * n + tx] : 0.5;
-    const a = Math.max(0, Math.min(1, (f * 1.25 - 0.15) + (t - 0.5) * (1 - f) * 0.9));
-    const j = (py * w + px) * 4;
-    out[j] = 214; out[j + 1] = 222; out[j + 2] = 232; out[j + 3] = 200 * a;
+    // the mist stays fixed to the ground as you pan; thin fog keeps only its densest wisps, thick fog fills in
+    const tx = ((((px / sc + ox) * 0.7 / z) | 0) % n + n) % n, ty = ((((py / sc + oy) * 0.7 / z) | 0) % n + n) % n, k = ty * n + tx;
+    const t = T ? T.a[k] : 0.5, lum = T ? T.l[k] : 0.85;
+    // see-through even when thick, so the land and towns still show faintly beneath
+    const a = Math.max(0, Math.min(1, (t + f * 0.95 - 0.8) / 0.6)) * (0.5 + 0.38 * t);
+    if (a <= 0.01) continue;
+    const j = (py * w + px) * 4, v = 185 + 65 * lum;
+    out[j] = v; out[j + 1] = v + 5; out[j + 2] = Math.min(255, v + 14); out[j + 3] = 255 * a;
   }
   tc.putImageData(img, 0, 0);
   const ctx = canvas.getContext('2d');
-  ctx.save(); ctx.filter = 'blur(6px)'; ctx.globalAlpha = 0.85; ctx.drawImage(tmp, 0, 0, W, H); ctx.restore();
+  ctx.save(); ctx.filter = 'blur(0.8px)'; ctx.drawImage(tmp, 0, 0, W, H); ctx.restore();
 }
 
 // Clouds made from real cloud artwork (top-down, lit lavender and white). For each height the
