@@ -1,25 +1,26 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=8.13';
-import { APP_VERSION } from './version.js?v=8.13';
-import { esc, toast, getPosition, uid } from './util.js?v=8.13';
-const openSkyAR = (...a) => import('./skyar.js?v=8.13').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.13';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.13';
-import { searchPlaces, placeName } from './api.js?v=8.13';
-import { update } from './storage.js?v=8.13';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.13';
-import { render, setTab } from './app.js?v=8.13';
-import { openAligner, openTideWindows } from './planners.js?v=8.13';
-import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.13';
-import { loadBandArt, drawBand } from './band.js?v=8.13';
-import { PIN_ICON } from './here.js?v=8.13';
-import { loadCrew } from './crews.js?v=8.13';
+import { openAccuracy } from './accuracy.js?v=8.14';
+import { APP_VERSION } from './version.js?v=8.14';
+import { esc, toast, getPosition, uid } from './util.js?v=8.14';
+const openSkyAR = (...a) => import('./skyar.js?v=8.14').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.14';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.14';
+import { searchPlaces, placeName } from './api.js?v=8.14';
+import { update } from './storage.js?v=8.14';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.14';
+import { render, setTab } from './app.js?v=8.14';
+import { openAligner, openTideWindows } from './planners.js?v=8.14';
+import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.14';
+import { loadBandArt, drawBand } from './band.js?v=8.14';
+import { PIN_ICON } from './here.js?v=8.14';
+import { loadCrew } from './crews.js?v=8.14';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.14', date: '13 Dec', title: 'Fewer false storm alarms', items: ['Storm scores now need the weather models to actually build showers or thunder nearby. Storm energy on its own no longer counts for much.', 'A hot, clear day with nothing building used to score around 40. Now it reads "No storms expected". Real storm days score the same as before.', 'When there\'s energy but nothing building, the storm card says so.'] },
   { v: '8.13', date: '11 Dec', title: 'Fog alerts, and roomier Spots', items: ['New fog alerts. At 7pm you get a heads-up when tomorrow\'s sunrise looks foggy at a spot with Fog on. If it looks less likely later that evening, you hear that too.', 'Set the fog score you want in You, Alerts. Lower catches more misty mornings. Higher means only thick fog.', 'On Spots, the day squares now run the full width of each card, so they\'re bigger and easier to tap. The spot\'s photo sits behind them.'] },
   { v: '8.12', date: '11 Dec', title: 'Quicker to open', items: ['The app opens faster. Sky view, the cloud map and the welcome screens now load the first time you open them, not every time the app starts.', 'Old code and styles that nothing used any more are gone, so there\'s less to download.'] },
   { v: '8.11', date: '11 Dec', title: 'Lighter on your battery', items: ['The light band uses far less battery. It draws the still sky once, then only moves the clouds, stars and rain, and it rests when you scroll it off screen.', 'Pictures are kept between updates, so they\'re not downloaded again each time. They\'re saved ahead too, so every screen has its pictures with no reception.', 'The scene photos are lighter to download, with no difference you\'ll see.', 'Fixed an error when closing the cloud map while it was still loading.'] },

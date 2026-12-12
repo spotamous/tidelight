@@ -215,12 +215,26 @@ function fogScore(hours, idx, spot, elevation) {
 }
 
 /* ---------- Storms: instability + trigger near the session ---------- */
-function stormAt(h) {
+// 8.14: energy alone isn't a storm. A hot clear day can carry plenty of storm energy and never build a
+// cloud, so the score now needs the model to actually build something (thunder or showers) within 3 hours.
+// Checked against Tyson's storm nights and ordinary evenings: storm nights keep their scores, and a hot
+// clear afternoon drops from about 40 to under 20.
+function buildsNear(hours, i) {
+  let th = false, rain = 0;
+  for (let j = Math.max(0, i - 3); j <= Math.min(hours.length - 1, i + 3); j++) {
+    const h = hours[j]; if (!h) continue;
+    if (THUNDER(h.code)) th = true;
+    rain = Math.max(rain, h.precip ?? h.rain ?? 0);
+  }
+  return th ? 1 : rain >= 0.4 ? 0.85 : rain >= 0.2 ? 0.6 : rain > 0.05 ? 0.4 : 0.05;
+}
+function stormAt(h, builds = null) {
   const c = h.cape != null ? clamp((h.cape - 200) / 1800) : 0;
   const li = h.li != null ? clamp(-h.li / 6) : c;
   const th = THUNDER(h.code) ? 1 : SHOWERY(h.code) ? 0.3 : 0;
   const cinF = h.cin != null ? 1 - 0.5 * clamp((Math.abs(h.cin) - 50) / 200) : 1;
-  return clamp(0.4 * c + 0.25 * li + 0.35 * th) * cinF;
+  const b = builds ?? (THUNDER(h.code) ? 1 : (h.precip ?? 0) >= 0.4 ? 0.85 : (h.precip ?? 0) > 0.05 ? 0.4 : 0.05);
+  return clamp(0.4 * c + 0.25 * li + 0.35 * th) * cinF * (0.2 + 0.8 * b);
 }
 
 const pct = x => Math.round(clamp(x) * 100);
@@ -250,21 +264,26 @@ function stormFactors(h) {
 function stormScore(hours, idx, type) {
   const w = type === 'sunset' ? win(hours, idx - 4, idx + 2) : win(hours, idx - 2, idx + 2);
   let best = -1, bh = null;
-  for (const h of w) { const s = stormAt(h); if (s > best) { best = s; bh = h; } }
+  const i0 = hours.indexOf(w[0]);
+  let bb = 0;
+  w.forEach((h, k) => { const b = buildsNear(hours, i0 + k), s = stormAt(h, b); if (s > best) { best = s; bh = h; bb = b; } });
   if (!bh) return null;
-  return { score: Math.round(100 * best), factors: stormFactors(bh), peak: bh.t, parts: stormParts(bh) };
+  const f = stormFactors(bh);
+  if (bb <= 0.05 && bh.cape >= 300) f.push({ k: 'bad', t: 'No showers or storms forecast to build, so the energy may go unused' });
+  return { score: Math.round(100 * best), factors: f, peak: bh.t, parts: stormParts(bh) };
 }
 
 /* ---------- Lightning: storm potential in darkness, when it's easiest to shoot ---------- */
 function lightningScore(hours, idx, type) {
   const w = type === 'sunset' ? win(hours, idx + 1, idx + 5) : win(hours, idx - 4, idx - 1);
   let best = -1, bh = null;
-  for (const h of w) {
+  const i0 = hours.indexOf(w[0]);
+  w.forEach((h, k) => {
     const c = h.cape != null ? clamp((h.cape - 200) / 1800) : 0;
     const li = h.li != null ? clamp(-h.li / 6) : c;
-    const s = clamp(0.55 * (THUNDER(h.code) ? 1 : 0) + 0.3 * c + 0.15 * li);
+    const s = clamp(0.55 * (THUNDER(h.code) ? 1 : 0) + 0.3 * c + 0.15 * li) * (0.2 + 0.8 * buildsNear(hours, i0 + k));
     if (s > best) { best = s; bh = h; }
-  }
+  });
   if (!bh) return null;
   const f = stormFactors(bh);
   f.unshift({ k: 'neutral', t: type === 'sunset' ? 'Looks at the hours after dark' : 'Looks at the dark hours before dawn' });
@@ -549,7 +568,7 @@ function computeDayHunts({ spot, data, i0, i1 }) {
   return out;
 }
 
-return { HUNT_ORDER, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, HUNT_VERB, huntWord, huntsOf, fogScore, stormAt, stormScore, lightningScore, rainbowScore, computeHunts, setKp, geomagLat, kpNeeded, auroraScore, coreAltAz, astroScore, computeNightHunts, forestAt, waterfallAt, computeDayHunts };
+return { HUNT_ORDER, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, HUNT_VERB, huntWord, huntsOf, fogScore, buildsNear, stormAt, stormScore, lightningScore, rainbowScore, computeHunts, setKp, geomagLat, kpNeeded, auroraScore, coreAltAz, astroScore, computeNightHunts, forestAt, waterfallAt, computeDayHunts };
 })();
 
 /* ===== js/scoring.js ===== */
@@ -2218,10 +2237,18 @@ function stormHour(m, i) {
   // Evening inhibition grows as the ground cools, but storms already going ride above it.
   const lid = h.cin == null ? 1 : 1 - 0.6 * clamp((Math.abs(h.cin) - 50) / 250);
   const moist = h.dew == null ? 1 : clamp((h.dew - 3) / 9, 0.2, 1);
-  const builds = THUNDER(h.code) ? 1 : h.rain >= 0.5 ? 0.8 : h.rain > 0.05 ? 0.6 : 0.35;
+  // 8.14: does the model build anything within 3 hours? Energy on a hot clear day with nothing building
+  // used to score around 40. Now it needs showers or thunder nearby to score well.
+  let th = false, near = 0;
+  for (let j = Math.max(0, i - 3); j <= Math.min(m.time.length - 1, i + 3); j++) {
+    if (THUNDER(at(m.weather_code, j))) th = true;
+    near = Math.max(near, at(m.precipitation, j) ?? 0);
+  }
+  const builds = th ? 1 : near >= 0.4 ? 0.85 : near >= 0.2 ? 0.6 : near > 0.05 ? 0.4 : 0.05;
+  h.builds = builds;
   h.org = h.shear == null ? 0.3 : clamp((h.shear - 15) / 30);
   h.thunder = THUNDER(h.code);
-  h.chance = clamp(inst * lid * moist * (0.55 + 0.45 * builds) * (0.85 + 0.3 * h.org));
+  h.chance = clamp(inst * lid * moist * (0.2 + 0.8 * builds) * (0.85 + 0.3 * h.org));
   return h;
 }
 

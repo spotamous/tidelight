@@ -1,6 +1,6 @@
 // Extra things to hunt for at a spot, beyond sunrise/sunset colour.
 // Each scorer returns { score 0–100, factors: [{k: good|bad|neutral, t}], ...extras } or null when not applicable.
-import { clamp, compass, fmtTime, angleDiff } from './util.js?v=8.13';
+import { clamp, compass, fmtTime, angleDiff } from './util.js?v=8.14';
 
 export const HUNT_ORDER = ['colour', 'fog', 'storm', 'lightning', 'rainbow', 'forest', 'waterfall', 'aurora', 'astro'];
 export const NIGHT_HUNTS = ['aurora', 'astro'];     // scored as their own "Night" session
@@ -75,12 +75,26 @@ export function fogScore(hours, idx, spot, elevation) {
 }
 
 /* ---------- Storms: instability + trigger near the session ---------- */
-export function stormAt(h) {
+// 8.14: energy alone isn't a storm. A hot clear day can carry plenty of storm energy and never build a
+// cloud, so the score now needs the model to actually build something (thunder or showers) within 3 hours.
+// Checked against Tyson's storm nights and ordinary evenings: storm nights keep their scores, and a hot
+// clear afternoon drops from about 40 to under 20.
+export function buildsNear(hours, i) {
+  let th = false, rain = 0;
+  for (let j = Math.max(0, i - 3); j <= Math.min(hours.length - 1, i + 3); j++) {
+    const h = hours[j]; if (!h) continue;
+    if (THUNDER(h.code)) th = true;
+    rain = Math.max(rain, h.precip ?? h.rain ?? 0);
+  }
+  return th ? 1 : rain >= 0.4 ? 0.85 : rain >= 0.2 ? 0.6 : rain > 0.05 ? 0.4 : 0.05;
+}
+export function stormAt(h, builds = null) {
   const c = h.cape != null ? clamp((h.cape - 200) / 1800) : 0;
   const li = h.li != null ? clamp(-h.li / 6) : c;
   const th = THUNDER(h.code) ? 1 : SHOWERY(h.code) ? 0.3 : 0;
   const cinF = h.cin != null ? 1 - 0.5 * clamp((Math.abs(h.cin) - 50) / 200) : 1;
-  return clamp(0.4 * c + 0.25 * li + 0.35 * th) * cinF;
+  const b = builds ?? (THUNDER(h.code) ? 1 : (h.precip ?? 0) >= 0.4 ? 0.85 : (h.precip ?? 0) > 0.05 ? 0.4 : 0.05);
+  return clamp(0.4 * c + 0.25 * li + 0.35 * th) * cinF * (0.2 + 0.8 * b);
 }
 
 const pct = x => Math.round(clamp(x) * 100);
@@ -110,21 +124,26 @@ function stormFactors(h) {
 export function stormScore(hours, idx, type) {
   const w = type === 'sunset' ? win(hours, idx - 4, idx + 2) : win(hours, idx - 2, idx + 2);
   let best = -1, bh = null;
-  for (const h of w) { const s = stormAt(h); if (s > best) { best = s; bh = h; } }
+  const i0 = hours.indexOf(w[0]);
+  let bb = 0;
+  w.forEach((h, k) => { const b = buildsNear(hours, i0 + k), s = stormAt(h, b); if (s > best) { best = s; bh = h; bb = b; } });
   if (!bh) return null;
-  return { score: Math.round(100 * best), factors: stormFactors(bh), peak: bh.t, parts: stormParts(bh) };
+  const f = stormFactors(bh);
+  if (bb <= 0.05 && bh.cape >= 300) f.push({ k: 'bad', t: 'No showers or storms forecast to build, so the energy may go unused' });
+  return { score: Math.round(100 * best), factors: f, peak: bh.t, parts: stormParts(bh) };
 }
 
 /* ---------- Lightning: storm potential in darkness, when it's easiest to shoot ---------- */
 export function lightningScore(hours, idx, type) {
   const w = type === 'sunset' ? win(hours, idx + 1, idx + 5) : win(hours, idx - 4, idx - 1);
   let best = -1, bh = null;
-  for (const h of w) {
+  const i0 = hours.indexOf(w[0]);
+  w.forEach((h, k) => {
     const c = h.cape != null ? clamp((h.cape - 200) / 1800) : 0;
     const li = h.li != null ? clamp(-h.li / 6) : c;
-    const s = clamp(0.55 * (THUNDER(h.code) ? 1 : 0) + 0.3 * c + 0.15 * li);
+    const s = clamp(0.55 * (THUNDER(h.code) ? 1 : 0) + 0.3 * c + 0.15 * li) * (0.2 + 0.8 * buildsNear(hours, i0 + k));
     if (s > best) { best = s; bh = h; }
-  }
+  });
   if (!bh) return null;
   const f = stormFactors(bh);
   f.unshift({ k: 'neutral', t: type === 'sunset' ? 'Looks at the hours after dark' : 'Looks at the dark hours before dawn' });

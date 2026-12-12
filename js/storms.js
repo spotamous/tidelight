@@ -5,8 +5,8 @@
 // rain), and wind shear, which organises cells into long-lived structured storms. Hours are then weighted
 // for the light: storms around sunset and lightning after dark rank above a midday downpour.
 // Shared with the alerts function, so no screen code here.
-import { fetchStormModel } from './api.js?v=8.13';
-import { clamp, haversineKm } from './util.js?v=8.13';
+import { fetchStormModel } from './api.js?v=8.14';
+import { clamp, haversineKm } from './util.js?v=8.14';
 
 export const STORM_AREAS = [
   { id: 'mallee', name: 'Mallee', pts: [['Mildura', -34.19, 142.16], ['Ouyen', -35.07, 142.32], ['Swan Hill', -35.34, 143.55], ['Hopetoun', -35.73, 142.37]] },
@@ -62,10 +62,18 @@ export function stormHour(m, i) {
   // Evening inhibition grows as the ground cools, but storms already going ride above it.
   const lid = h.cin == null ? 1 : 1 - 0.6 * clamp((Math.abs(h.cin) - 50) / 250);
   const moist = h.dew == null ? 1 : clamp((h.dew - 3) / 9, 0.2, 1);
-  const builds = THUNDER(h.code) ? 1 : h.rain >= 0.5 ? 0.8 : h.rain > 0.05 ? 0.6 : 0.35;
+  // 8.14: does the model build anything within 3 hours? Energy on a hot clear day with nothing building
+  // used to score around 40. Now it needs showers or thunder nearby to score well.
+  let th = false, near = 0;
+  for (let j = Math.max(0, i - 3); j <= Math.min(m.time.length - 1, i + 3); j++) {
+    if (THUNDER(at(m.weather_code, j))) th = true;
+    near = Math.max(near, at(m.precipitation, j) ?? 0);
+  }
+  const builds = th ? 1 : near >= 0.4 ? 0.85 : near >= 0.2 ? 0.6 : near > 0.05 ? 0.4 : 0.05;
+  h.builds = builds;
   h.org = h.shear == null ? 0.3 : clamp((h.shear - 15) / 30);
   h.thunder = THUNDER(h.code);
-  h.chance = clamp(inst * lid * moist * (0.55 + 0.45 * builds) * (0.85 + 0.3 * h.org));
+  h.chance = clamp(inst * lid * moist * (0.2 + 0.8 * builds) * (0.85 + 0.3 * h.org));
   return h;
 }
 

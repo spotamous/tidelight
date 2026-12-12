@@ -1,25 +1,25 @@
 // Tidelight: The You tab: light profile, account, alerts, settings, kit, data and feedback.
-import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.13';
-import { pageAccuracy } from './accuracy.js?v=8.13';
-import { accuracyReport, accuracyLine } from './records.js?v=8.13';
-import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.13';
-import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.13';
-import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.13';
-import { APP_VERSION } from './version.js?v=8.13';
-import { update, exportData, importData, resetAll } from './storage.js?v=8.13';
-import { fetchHistorical } from './api.js?v=8.13';
-import { VAPID_PUBLIC_KEY } from './config.js?v=8.13';
-import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.13';
-import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.13';
-import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.13';
+import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.14';
+import { pageAccuracy } from './accuracy.js?v=8.14';
+import { accuracyReport, accuracyLine } from './records.js?v=8.14';
+import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.14';
+import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.14';
+import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.14';
+import { APP_VERSION } from './version.js?v=8.14';
+import { update, exportData, importData, resetAll } from './storage.js?v=8.14';
+import { fetchHistorical } from './api.js?v=8.14';
+import { VAPID_PUBLIC_KEY } from './config.js?v=8.14';
+import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.14';
+import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.14';
+import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.14';
 // The welcome screens load when first opened (8.12).
-const welcomeMod = () => import('./welcome.js?v=8.13');
+const welcomeMod = () => import('./welcome.js?v=8.14');
 const hasNews = () => localStorage.getItem('tidelight:seenVersion') !== APP_VERSION;
 const openTour = (...a) => welcomeMod().then(m => m.openTour(...a));
 const openWelcome = (...a) => welcomeMod().then(m => m.openWelcome(...a));
 const openWhatsNew = (...a) => welcomeMod().then(m => m.openWhatsNew(...a));
-import { openSpotDetail } from './spots.js?v=8.13';
-import { render, setTab } from './app.js?v=8.13';
+import { openSpotDetail } from './spots.js?v=8.14';
+import { render, setTab } from './app.js?v=8.14';
 
 /* ================= coach ================= */
 
