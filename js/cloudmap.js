@@ -1,15 +1,15 @@
 // Tidelight: cloud map (7.9, redrawn for 8.0). Cloud over a zoomable map, hour by hour for four days.
 // Cloud is read for a grid of points across whatever's on screen and blended smoothly between them; 8.0
 // draws it from real cloud artwork seen from above (cloudsat.js), with rain as radar-style cells.
-import { esc, fmtTime, fmtDay, clamp } from './util.js?v=8.15';
-import { S } from './core.js?v=8.15';
-import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.15';
-import { openHereAt } from './here.js?v=8.15';
-import { openSpotDetail } from './spots.js?v=8.15';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.15';
-import { drawLightScene } from './lightscene.js?v=8.15';
-import { loadCloudArt, loadCloudTex, loadFogTex, paintCloudsArt, paintFog, paintRain } from './cloudsat.js?v=8.15';
-import { STORM_POINTS } from './storms.js?v=8.15';
+import { esc, fmtTime, fmtDay, clamp, toast } from './util.js?v=8.16';
+import { S } from './core.js?v=8.16';
+import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.16';
+import { openHereAt } from './here.js?v=8.16';
+import { openSpotDetail } from './spots.js?v=8.16';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.16';
+import { drawLightScene } from './lightscene.js?v=8.16';
+import { loadCloudArt, loadCloudTex, loadFogTex, paintCloudsArt, paintFog, paintRain } from './cloudsat.js?v=8.16';
+import { STORM_POINTS } from './storms.js?v=8.16';
 
 const LAYERS = { low: [79, 209, 165], mid: [167, 139, 250], high: [96, 165, 250], total: [214, 220, 226], fog: [203, 213, 225] };   // the card's dots and bars
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total', fog: 'Fog' };
@@ -30,7 +30,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=8.15').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=8.16').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };
@@ -126,9 +126,14 @@ export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } =
   el.querySelector('[data-cm="model"]').onchange = e => { cm.model = e.target.value; save('model', cm.model); load(); };
   el.querySelectorAll('[data-layer]').forEach(b => b.onclick = () => {
     const k = b.dataset.layer, L = cm.layers;
-    if (k === 'fog') cm.layers = { ...L, fog: !L.fog };
+    // 8.16: fog can be shown on its own. Cloud layers can all be turned off while Fog is on;
+    // something always stays on, so the map is never empty.
+    const anyCloud = x => x.total || x.low || x.mid || x.high;
+    if (k === 'fog') { cm.layers = { ...L, fog: !L.fog }; if (!cm.layers.fog && !anyCloud(cm.layers)) Object.assign(cm.layers, { low: true, mid: true, high: true }); }
     else if (k === 'total') { const on = !L.total; cm.layers = { ...L, low: !on, mid: !on, high: !on, total: on }; }
-    else { L[k] = !L[k]; L.total = false; if (!L.low && !L.mid && !L.high) L[k] = true; }
+    else { L[k] = !L[k]; L.total = false; if (!anyCloud(L) && !L.fog) L[k] = true; }
+    const only = cm.layers.fog && !anyCloud(cm.layers);
+    if (only && !cm.fogOnlyHinted) { cm.fogOnlyHinted = true; toast('Showing fog only.'); }
     save('layers', cm.layers); drawLayerButtons(); paint(); refreshCard();
   });
   const range = el.querySelector('#cmRange');

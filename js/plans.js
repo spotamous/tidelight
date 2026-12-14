@@ -1,18 +1,18 @@
 // Tidelight: The Plans tab: upcoming, crew and history views, gear lists, alarms and rating a shoot.
-import { update } from './storage.js?v=8.15';
-import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast, compass, windText } from './util.js?v=8.15';
-import { gearFor } from './gear.js?v=8.15';
-import { currentUser, unshareFromCrew } from './sync.js?v=8.15';
-import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.15';
-import { fetchHistorical } from './api.js?v=8.15';
-import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.15';
-import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.15';
-import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.15';
-import { untilText } from './field.js?v=8.15';
-import { render, setTab } from './app.js?v=8.15';
-import { snap, forecastOf } from './records.js?v=8.15';
-import { coverUrl } from './photos.js?v=8.15';
-import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.15';
+import { update } from './storage.js?v=8.16';
+import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast, compass, windText } from './util.js?v=8.16';
+import { gearFor } from './gear.js?v=8.16';
+import { currentUser, unshareFromCrew } from './sync.js?v=8.16';
+import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.16';
+import { fetchHistorical } from './api.js?v=8.16';
+import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.16';
+import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.16';
+import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.16';
+import { untilText } from './field.js?v=8.16';
+import { render, setTab } from './app.js?v=8.16';
+import { snap, forecastOf } from './records.js?v=8.16';
+import { coverUrl } from './photos.js?v=8.16';
+import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.16';
 
 /* ================= plans ================= */
 

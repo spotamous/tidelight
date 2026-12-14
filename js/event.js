@@ -1,20 +1,20 @@
 // Tidelight: A session's briefing: the full detail sheet for one sunrise, sunset or night.
-import { cap, esc, fmtTime, toast, compass } from './util.js?v=8.15';
-import { gearFor } from './gear.js?v=8.15';
-import { coverUrl } from './photos.js?v=8.15';
-import { HUNT_LABEL } from './hunts.js?v=8.15';
-import { currentUser } from './sync.js?v=8.15';
-import { MIN_KEEPERS, personalModelSummary, tempAt } from './scoring.js?v=8.15';
-const openSkyAR = (...a) => import('./skyar.js?v=8.15').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { hasAI, aiBriefing, briefingContext } from './ai.js?v=8.15';
-import { $, briefing, closeSheet, eventIndex, huntList, openSheet, placeTz, S, sessionName } from './core.js?v=8.15';
-import { ideasFor } from './ideas.js?v=8.15';
-import { avatarStack, cloudChips, commitPanel, huntPhrase, sceneOfEvent, labModel, partBar, phaseColor, runCounts, sessionWhen, skyClass, skyOf, toneDot, toneOf, whySentence } from './forecast.js?v=8.15';
-import { crewGoing, crewState, goingText, openShareSheet } from './crews.js?v=8.15';
-import { tideChart, wireTide } from './tools.js?v=8.15';
-import { drawHere, saveHere } from './here.js?v=8.15';
-import { openShareCard } from './planners.js?v=8.15';
-import { addPlan } from './plans.js?v=8.15';
+import { cap, esc, fmtTime, toast, compass } from './util.js?v=8.16';
+import { gearFor } from './gear.js?v=8.16';
+import { coverUrl } from './photos.js?v=8.16';
+import { HUNT_LABEL } from './hunts.js?v=8.16';
+import { currentUser } from './sync.js?v=8.16';
+import { MIN_KEEPERS, personalModelSummary, tempAt } from './scoring.js?v=8.16';
+const openSkyAR = (...a) => import('./skyar.js?v=8.16').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { hasAI, aiBriefing, briefingContext } from './ai.js?v=8.16';
+import { $, briefing, closeSheet, eventIndex, huntList, openSheet, placeTz, S, sessionName } from './core.js?v=8.16';
+import { ideasFor } from './ideas.js?v=8.16';
+import { avatarStack, cloudChips, commitPanel, huntPhrase, sceneOfEvent, labModel, partBar, phaseColor, runCounts, sessionWhen, skyClass, skyOf, toneDot, toneOf, whySentence } from './forecast.js?v=8.16';
+import { crewGoing, crewState, goingText, openShareSheet } from './crews.js?v=8.16';
+import { tideChart, wireTide } from './tools.js?v=8.16';
+import { drawHere, saveHere } from './here.js?v=8.16';
+import { openShareCard } from './planners.js?v=8.16';
+import { addPlan } from './plans.js?v=8.16';
 
 /* ================= event detail ================= */
 
