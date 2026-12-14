@@ -1,18 +1,18 @@
 // Tidelight: The Plans tab: upcoming, crew and history views, gear lists, alarms and rating a shoot.
-import { update } from './storage.js?v=8.14';
-import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast } from './util.js?v=8.14';
-import { gearFor } from './gear.js?v=8.14';
-import { currentUser, unshareFromCrew } from './sync.js?v=8.14';
-import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.14';
-import { fetchHistorical } from './api.js?v=8.14';
-import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.14';
-import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.14';
-import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.14';
-import { untilText } from './field.js?v=8.14';
-import { render, setTab } from './app.js?v=8.14';
-import { snap, forecastOf } from './records.js?v=8.14';
-import { coverUrl } from './photos.js?v=8.14';
-import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.14';
+import { update } from './storage.js?v=8.15';
+import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast, compass, windText } from './util.js?v=8.15';
+import { gearFor } from './gear.js?v=8.15';
+import { currentUser, unshareFromCrew } from './sync.js?v=8.15';
+import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.15';
+import { fetchHistorical } from './api.js?v=8.15';
+import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.15';
+import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.15';
+import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.15';
+import { untilText } from './field.js?v=8.15';
+import { render, setTab } from './app.js?v=8.15';
+import { snap, forecastOf } from './records.js?v=8.15';
+import { coverUrl } from './photos.js?v=8.15';
+import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.15';
 
 /* ================= plans ================= */
 
@@ -91,6 +91,18 @@ export function planDrift(p) {
   const why = whyLine(e);
   return `<p class="drift down">Now ${e.score}, down ${-d} since you planned it (${p.score}).${why ? ` ${esc(why)}.` : ''}${e.score < 50 ? ' Worth checking another spot.' : ''}</p>`;
 }
+// 8.15: the wind for a plan: what's forecast now, and what it was when you planned it if that's changed.
+export function planWind(p) {
+  const was = p.fc || {}, e = eventIndex.get(p.key), now = e?.hour;
+  if (now?.wind == null && was.wind == null) return '';
+  const nowT = now?.wind != null ? windText(now.wind, now.wdir) : '';
+  const wasT = was.wind != null ? windText(was.wind, was.wdir) : '';
+  const turned = now?.wdir != null && was.wdir != null && Math.abs(((now.wdir - was.wdir + 540) % 360) - 180) >= 45;
+  const changed = nowT && wasT && (turned || Math.abs(now.wind - was.wind) >= 8);
+  const line = nowT ? `Wind ${nowT}.` : `Wind ${wasT} when you planned it.`;
+  return `<p class="plan-wind small">${IC_WIND}${esc(line)}${changed ? ` ${esc(`When you planned it: ${wasT}.`)}` : ''}</p>`;
+}
+const IC_WIND = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/></svg>';
 export const planAlarm = p => p.leave - (S().settings.readyMin ?? 30) * 60;
 export function gearChecklist(p, open) {
   const gear = p.gear || [];
@@ -142,6 +154,7 @@ export async function renderPlans(v, refreshed = false) {
       <h2 class="nu-name">${esc(next.spotName)}</h2>
       <p class="nu-when">${esc(cap(planWhen(next)))}.</p>
       ${planDrift(next)}
+      ${planWind(next)}
       <dl class="call-times nu-times">
         ${S().settings.home ? `<div><dt>Alarm</dt><dd class="num">${fmtTime(planAlarm(next), next.offset)}</dd></div>` : ''}
         <div><dt>${S().settings.home ? 'Leave' : 'Be there by'}</dt><dd class="num">${fmtTime(next.leave, next.offset)}</dd></div>
@@ -158,6 +171,7 @@ export async function renderPlans(v, refreshed = false) {
       ${later.map(p => `<details class="plan-item" ${openGear.has('item:' + p.id) ? 'open' : ''} data-item="${p.id}">
         <summary><span class="pi-name">${esc(p.spotName)}</span><span class="pi-when">${esc(cap(planWhen(p)))}${eventIndex.get(p.key) ? `, now ${eventIndex.get(p.key).score}` : ''}</span><span class="pi-leave num">Leave ${fmtTime(p.leave, p.offset)}</span></summary>
         ${planDrift(p)}
+        ${planWind(p)}
         ${gearChecklist(p, false)}
         ${planActions(p, false)}
       </details>`).join('')}
@@ -281,7 +295,7 @@ export function openRating(id) {
     T?.sunrise && !isNaN(T.sunrise) ? [SUN, 'Sunrise', fmtTime(T.sunrise.getTime() / 1000, p.offset), 'warm'] : null,
     T?.sunset && !isNaN(T.sunset) ? [SUN, 'Sunset', fmtTime(T.sunset.getTime() / 1000, p.offset), 'warm'] : null,
     cloud != null ? [IC('<path d="M7.5 18.5h9.8a4.2 4.2 0 0 0 .6-8.4 5.8 5.8 0 0 0-11.2-1.2A4.8 4.8 0 0 0 7.5 18.5z"/>'), 'Cloud', `${cloud}%`, ''] : null,
-    fc.wind != null ? [IC('<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>'), 'Wind', `${fc.wind} km/h`, ''] : null,
+    fc.wind != null ? [IC('<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>'), 'Wind', `${fc.wind} km/h${fc.wdir != null ? ` ${compass(fc.wdir)}` : ''}`, ''] : null,
   ].filter(Boolean);
   openSheet(`
     <div class="rate8">

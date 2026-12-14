@@ -578,3 +578,32 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
   .sg8-card:has(.sg8-tile) .sg8-name { padding-left: 52px; min-height: 40px; }
   .sg8 .sg-cell, .sg8 .sg-none { height: 52px; }
 }
+
+/* =================== 8.15: Sky view date picker =================== */
+.skyar .sa-datepick { font: 400 1.05rem var(--serif); color: var(--ink, #f3ead9); }
+.skyar .sa-cal { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 30; max-width: 460px; margin: 0 auto;
+  padding: 16px 14px 14px; border-radius: 26px; background: var(--lg-fill, rgba(22, 26, 40, .95)); box-shadow: var(--lg-shadow, 0 10px 40px rgba(0, 0, 0, .5)); border: 1px solid rgba(240, 170, 100, .28);
+  color: #f3ead9; }
+.skyar .sa-cal[hidden] { display: none; }
+.skyar .sa-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.skyar .sa-cal-head b { font: 400 1.35rem var(--serif); }
+.skyar .sa-cal-head .sa-btn { flex: 0 0 48px; min-height: 44px; font-size: 1.4rem; }
+.skyar .sa-cal-wd, .skyar .sa-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.skyar .sa-cal-wd span { text-align: center; font: 500 .78rem var(--sans); color: rgba(243, 234, 217, .55); padding-bottom: 2px; }
+.skyar .sa-cal-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; padding: 4px 0; border-radius: 14px;
+  border: 1px solid transparent; background: rgba(255, 255, 255, .04); color: inherit; font: inherit; cursor: pointer; }
+.skyar .sa-cal-day b { font: 400 1rem var(--sans); }
+.skyar .sa-cal-day svg .dark { fill: rgba(255, 255, 255, .1); stroke: rgba(255, 255, 255, .22); stroke-width: .8; }
+.skyar .sa-cal-day svg .lit { fill: #efe4cf; }
+.skyar .sa-cal-day.dark { background: rgba(120, 140, 255, .1); }
+.skyar .sa-cal-day.dark b::after { content: ''; display: block; width: 4px; height: 4px; margin: 2px auto 0; border-radius: 50%; background: #9fb0ff; }
+.skyar .sa-cal-day.today { border-color: rgba(255, 255, 255, .3); }
+.skyar .sa-cal-day.on { background: rgba(240, 170, 100, .22); border-color: #F5B77A; }
+.skyar .sa-cal-key { display: flex; align-items: center; gap: 8px; margin: 10px 2px 8px; font: 400 .82rem var(--sans); color: rgba(243, 234, 217, .7); }
+.skyar .sa-cal-dot { flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: #9fb0ff; }
+.skyar .sa-cal-foot { display: flex; flex-wrap: wrap; gap: 8px; }
+.skyar .sa-cal-foot .sa-btn { flex: 1 1 auto; min-height: 44px; font-size: .95rem; }
+
+/* ---- 8.15: wind on plans ---- */
+.plan-wind { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0 2px; color: rgba(243, 234, 217, .8); line-height: 1.4; }
+.plan-wind svg { flex: 0 0 auto; margin-top: 2px; color: #F5B77A; }

@@ -1,25 +1,26 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=8.14';
-import { APP_VERSION } from './version.js?v=8.14';
-import { esc, toast, getPosition, uid } from './util.js?v=8.14';
-const openSkyAR = (...a) => import('./skyar.js?v=8.14').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.14';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.14';
-import { searchPlaces, placeName } from './api.js?v=8.14';
-import { update } from './storage.js?v=8.14';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.14';
-import { render, setTab } from './app.js?v=8.14';
-import { openAligner, openTideWindows } from './planners.js?v=8.14';
-import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.14';
-import { loadBandArt, drawBand } from './band.js?v=8.14';
-import { PIN_ICON } from './here.js?v=8.14';
-import { loadCrew } from './crews.js?v=8.14';
+import { openAccuracy } from './accuracy.js?v=8.15';
+import { APP_VERSION } from './version.js?v=8.15';
+import { esc, toast, getPosition, uid } from './util.js?v=8.15';
+const openSkyAR = (...a) => import('./skyar.js?v=8.15').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.15';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.15';
+import { searchPlaces, placeName } from './api.js?v=8.15';
+import { update } from './storage.js?v=8.15';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.15';
+import { render, setTab } from './app.js?v=8.15';
+import { openAligner, openTideWindows } from './planners.js?v=8.15';
+import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.15';
+import { loadBandArt, drawBand } from './band.js?v=8.15';
+import { PIN_ICON } from './here.js?v=8.15';
+import { loadCrew } from './crews.js?v=8.15';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.15', date: '14 Dec', title: 'Steadier Sky view, planets and a moon calendar', items: ['Sky view holds still when you hold still. Small wobbles from the compass are now ignored, and real turns are still followed quickly.', 'Planets are in Sky view: Mercury, Venus, Mars, Jupiter and Saturn, with how bright each one is. Turn them off under Layers.', 'Tap the date in Sky view for a calendar of the month. Each night shows its moon, and dark nights for the Milky Way are marked. There\'s a shortcut to the next new moon.', 'Plans now keep the wind direction. Your plan shows the wind forecast now, and what it was when you planned it if it has changed.'] },
   { v: '8.14', date: '13 Dec', title: 'Fewer false storm alarms', items: ['Storm scores now need the weather models to actually build showers or thunder nearby. Storm energy on its own no longer counts for much.', 'A hot, clear day with nothing building used to score around 40. Now it reads "No storms expected". Real storm days score the same as before.', 'When there\'s energy but nothing building, the storm card says so.'] },
   { v: '8.13', date: '11 Dec', title: 'Fog alerts, and roomier Spots', items: ['New fog alerts. At 7pm you get a heads-up when tomorrow\'s sunrise looks foggy at a spot with Fog on. If it looks less likely later that evening, you hear that too.', 'Set the fog score you want in You, Alerts. Lower catches more misty mornings. Higher means only thick fog.', 'On Spots, the day squares now run the full width of each card, so they\'re bigger and easier to tap. The spot\'s photo sits behind them.'] },
   { v: '8.12', date: '11 Dec', title: 'Quicker to open', items: ['The app opens faster. Sky view, the cloud map and the welcome screens now load the first time you open them, not every time the app starts.', 'Old code and styles that nothing used any more are gone, so there\'s less to download.'] },

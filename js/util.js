@@ -61,6 +61,9 @@ export function compass(deg) {
   return dirs[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
 }
 
+// 8.15: wind as people say it: "18 km/h from the SW".
+export const windText = (speed, dir) => speed == null ? '' : `${Math.round(speed)} km/h${dir != null ? ` from the ${compass(dir)}` : ''}`;
+
 export function angleDiff(a, b) {
   const d = Math.abs(((a - b) % 360 + 540) % 360 - 180);
   return d;

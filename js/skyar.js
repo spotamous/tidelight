@@ -1,7 +1,7 @@
 // Sky view: the live camera with the sun's path, the moon's path and phase, and the Milky Way drawn
 // over it, at any time you scrub to. Uses the camera, the motion sensors and the compass; without
 // them (a computer, or sensors refused) you drag to look around a drawn sky instead.
-import { esc, fmtTime, toast, getPosition, compass, tzOffset, deviceOffset } from './util.js?v=8.14';
+import { esc, fmtTime, toast, getPosition, compass, tzOffset, deviceOffset } from './util.js?v=8.15';
 
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const LENS_FOV = 67;                       // phone main camera, degrees across the long side of the frame
@@ -19,6 +19,42 @@ function raDecToAltAz(ra, dec, d, lat, lon) {
   const alt = Math.asin(Math.sin(phi) * Math.sin(de) + Math.cos(phi) * Math.cos(de) * Math.cos(H));
   const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(de) * Math.cos(phi));
   return { az: (az * R2D + 180 + 360) % 360, alt: alt * R2D };
+}
+// 8.15: the bright planets, from JPL's approximate orbital elements (Standish, good for 1800 to 2050).
+// Accurate to well under a degree, which is plenty for finding them and framing a shot.
+const PLANET_EL = {   // a, e, I, L, long. perihelion, long. node, then their rates per century
+  Mercury: [0.38709927, 0.20563593, 7.00497902, 252.2503235, 77.45779628, 48.33076593, 0.00000037, 0.00001906, -0.00594749, 149472.67411175, 0.16047689, -0.12534081],
+  Venus: [0.72333566, 0.00677672, 3.39467605, 181.9790995, 131.60246718, 76.67984255, 0.0000039, -0.00004107, -0.0007889, 58517.81538729, 0.00268329, -0.27769418],
+  Earth: [1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0, 0.00000562, -0.00004392, -0.01294668, 35999.37244981, 0.32327364, 0],
+  Mars: [1.52371034, 0.0933941, 1.84969142, -4.55343205, -23.94362959, 49.55953891, 0.00001847, 0.00007882, -0.00813131, 19140.30268499, 0.44441088, -0.29257343],
+  Jupiter: [5.202887, 0.04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909, -0.00011607, -0.00013253, -0.00183714, 3034.74612775, 0.21252668, 0.20469106],
+  Saturn: [9.53667594, 0.05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448, -0.0012506, -0.00050991, 0.00193609, 1222.49362201, -0.41897216, -0.28867794],
+};
+const PLANET_H = { Mercury: [-0.6, 0.038], Venus: [-4.47, 0.013], Mars: [-1.52, 0.016], Jupiter: [-9.4, 0.005], Saturn: [-9.3, 0.044] };   // brightness, and how it fades with phase
+export const PLANET_COLOUR = { Mercury: '#E8DCC8', Venus: '#FFF6DC', Mars: '#FF9B70', Jupiter: '#FFE2B8', Saturn: '#F2D9A0' };
+function helio(name, T) {
+  const el = PLANET_EL[name], v = i => el[i] + el[i + 6] * T;
+  const a = v(0), e = v(1), I = v(2) * D2R, L = v(3), wb = v(4), Om = v(5);
+  const w = (wb - Om) * D2R, O = Om * D2R;
+  let M = ((L - wb) % 360 + 540) % 360 - 180; M *= D2R;
+  let E = M + e * Math.sin(M);
+  for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(O), sO = Math.sin(O), cI = Math.cos(I), sI = Math.sin(I);
+  return [(cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp, (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp, sw * sI * xp + cw * sI * yp];
+}
+export function planetsAt(d) {
+  const T = (d.getTime() / 864e5 + 2440587.5 - 2451545) / 36525, eps = 23.43928 * D2R;
+  const E = helio('Earth', T), out = [];
+  for (const name of ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn']) {
+    const P = helio(name, T), g = [P[0] - E[0], P[1] - E[1], P[2] - E[2]];
+    const x = g[0], y = g[1] * Math.cos(eps) - g[2] * Math.sin(eps), z = g[1] * Math.sin(eps) + g[2] * Math.cos(eps);
+    const dist = Math.hypot(x, y, z), r = Math.hypot(...P), re = Math.hypot(...E);
+    const phase = Math.acos(Math.max(-1, Math.min(1, (r * r + dist * dist - re * re) / (2 * r * dist)))) * R2D;
+    const [H, k] = PLANET_H[name];
+    out.push({ name, ra: (Math.atan2(y, x) * R2D + 360) % 360, dec: Math.asin(z / dist) * R2D, mag: Math.max(-4.9, H + 5 * Math.log10(r * dist) + k * phase) });
+  }
+  return out;
 }
 // Galactic longitude/latitude to RA/Dec (J2000). The core is l = 0.
 function galToEq(l, b) {
@@ -165,6 +201,28 @@ function deviceBasis(alpha, beta, gamma) {
   return { x, y, z };
 }
 
+// 8.15: steadier sky. The old filter took 22% of every reading, so a phone held still still wandered with
+// the compass's own noise (often a few degrees). Now the filter looks at how fast the view is changing:
+// tiny changes (sensor noise while you hold still) are followed very slowly, so the sky sits still, and
+// real turns are followed quickly, so it doesn't lag when you sweep across the sky.
+export function steady(prev, fwd, up) {
+  if (!prev) { const right = norm(cross(fwd, up)); up = norm(cross(right, fwd)); return { fwd, up, right, tf: fwd, tu: up, vel: [0, 0, 0] }; }
+  // 1. A moderate low-pass takes the edge off the raw readings.
+  const tf = norm(mix(prev.tf, fwd, 0.18)), tu = norm(mix(prev.tu, up, 0.18));
+  // 2. How fast is it really turning? Frame-to-frame changes are averaged as a direction, so noise
+  //    cancels out and only a steady turn reads as speed.
+  const vel = mix(prev.vel, [tf[0] - prev.tf[0], tf[1] - prev.tf[1], tf[2] - prev.tf[2]], 0.3);
+  const speed = Math.hypot(vel[0], vel[1], vel[2]) * R2D;   // degrees per frame
+  // 3. Held still: the view doesn't move at all until the reading has really moved away (over 1.2°).
+  const off = Math.acos(Math.max(-1, Math.min(1, dot(prev.fwd, tf)))) * R2D;
+  const roll = Math.acos(Math.max(-1, Math.min(1, dot(prev.up, tu)))) * R2D;
+  const resting = speed < 0.12 && off < 1.2 && roll < 2;
+  const k = resting ? 0 : Math.min(0.75, 0.06 + speed * 0.6);
+  fwd = norm(mix(prev.fwd, tf, k)); up = norm(mix(prev.up, tu, k));
+  const right = norm(cross(fwd, up)); up = norm(cross(right, fwd));
+  return { fwd, up, right, tf, tu, vel };
+}
+
 /* ---------- state ---------- */
 let S = null;   // the open view
 
@@ -190,6 +248,7 @@ export async function openSkyAR(opts = {}) {
       <div class="sa-mwstyle" role="group" aria-label="Milky Way style"><button data-mwstyle="photo">Photo</button><button data-mwstyle="drawn">Drawn</button></div>
       <label class="sa-fov sa-mwop"><span>Milky Way strength <b class="num"><span data-mwopv></span>%</b></span><input type="range" min="15" max="100" step="5" data-mwop></label>
       <label><input type="checkbox" data-layer="mwnames" checked> Night sky targets</label>
+      <label><input type="checkbox" data-layer="planets" checked> Planets</label>
       <label><input type="checkbox" data-layer="pole" checked> Celestial pole, for star trails</label>
       <label><input type="checkbox" data-layer="grid" checked> Grid</label>
       <label class="sa-fov"><span>Lens field of view <b class="num"><span data-fovv></span>°</b></span><input type="range" min="40" max="110" step="1" data-fov></label>
@@ -197,13 +256,14 @@ export async function openSkyAR(opts = {}) {
       <p class="sa-hint">Milky Way photo: ESO/S. Brunier (CC BY 4.0).</p>
     </div>
     <div class="sa-banner" hidden></div>
+    <div class="sa-cal" role="dialog" aria-label="Pick a date" hidden></div>
     <section class="sa-panel">
       <div class="sa-when"><b class="sa-time num">–</b><span class="sa-date">–</span></div>
       <input class="sa-slider" type="range" min="0" max="${MIN_DAY - 5}" step="5" aria-label="Time">
       <div class="sa-events"></div>
       <div class="sa-row">
         <button class="sa-btn" data-sa="prev" aria-label="Day before">‹</button>
-        <input class="sa-datepick" type="date" aria-label="Date">
+        <button class="sa-btn sa-datepick" data-sa="pick" aria-haspopup="dialog" aria-label="Pick a date">–</button>
         <button class="sa-btn" data-sa="next" aria-label="Day after">›</button>
         <button class="sa-btn" data-sa="now">Now</button>
       </div>
@@ -230,7 +290,7 @@ export async function openSkyAR(opts = {}) {
     lat: opts.lat ?? null, lon: opts.lon ?? null, place: opts.name || null,
     mwStyle: (() => { try { return localStorage.getItem('tidelight:arMwStyle') || 'photo'; } catch { return 'photo'; } })(),
     mwOpacity: (() => { try { const v = Number(localStorage.getItem('tidelight:arMwOpacity')); return v > 0 && v <= 1 ? v : 0.5; } catch { return 0.5; } })(),
-    layers: { sun: true, moon: true, mw: true, mwnames: localStorage.getItem('tidelight:arMwNames') !== '0', pole: localStorage.getItem('tidelight:arPole') !== '0', grid: true, ...(opts.layers || {}) },
+    layers: { sun: true, moon: true, mw: true, mwnames: localStorage.getItem('tidelight:arMwNames') !== '0', pole: localStorage.getItem('tidelight:arPole') !== '0', planets: localStorage.getItem('tidelight:arPlanets') !== '0', grid: true, ...(opts.layers || {}) },
     focus: opts.focus || null,          // 'moon' | 'sun' | 'core': open looking for it
     fov: Number(localStorage.getItem('tidelight:arFov')) || LENS_FOV,
     day: dayStart(start), minute: minuteOfWindow(start),
@@ -239,7 +299,7 @@ export async function openSkyAR(opts = {}) {
     calibrating: false, raf: 0, stream: null, cache: null, listeners: [],
   };
   // layers & lens
-  root.querySelectorAll('[data-layer]').forEach(cb => { cb.checked = S.layers[cb.dataset.layer]; cb.onchange = () => { S.layers[cb.dataset.layer] = cb.checked; if (cb.dataset.layer === 'mwnames') { try { localStorage.setItem('tidelight:arMwNames', cb.checked ? '1' : '0'); } catch {} } if (cb.dataset.layer === 'pole') { try { localStorage.setItem('tidelight:arPole', cb.checked ? '1' : '0'); } catch {} } }; });
+  root.querySelectorAll('[data-layer]').forEach(cb => { cb.checked = S.layers[cb.dataset.layer]; cb.onchange = () => { S.layers[cb.dataset.layer] = cb.checked; if (cb.dataset.layer === 'mwnames') { try { localStorage.setItem('tidelight:arMwNames', cb.checked ? '1' : '0'); } catch {} } if (cb.dataset.layer === 'pole') { try { localStorage.setItem('tidelight:arPole', cb.checked ? '1' : '0'); } catch {} } if (cb.dataset.layer === 'planets') { try { localStorage.setItem('tidelight:arPlanets', cb.checked ? '1' : '0'); } catch {} } }; });
   const styleBtns = root.querySelectorAll('[data-mwstyle]');
   const showStyle = () => { styleBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mwstyle === S.mwStyle))); q('.sa-mwop').hidden = S.mwStyle !== 'photo'; };
   styleBtns.forEach(b => b.onclick = () => { S.mwStyle = b.dataset.mwstyle; try { localStorage.setItem('tidelight:arMwStyle', S.mwStyle); } catch {} if (S.mwStyle === 'photo') loadMwPhoto().then(t => { if (!t) toast('Couldn\'t load the Milky Way photo. Showing the drawn one.'); }); showStyle(); });
@@ -253,7 +313,7 @@ export async function openSkyAR(opts = {}) {
   const sl = q('.sa-slider');
   sl.value = S.minute;
   sl.oninput = () => { S.minute = Number(sl.value); S.cache = null; updateTimeUI(); };
-  q('.sa-datepick').onchange = e => { const [y, m, d] = e.target.value.split('-').map(Number); if (y) { const noon = Date.UTC(y, m - 1, d, 12) / 1000; S.day = new Date((noon - offAt(noon)) * 1000); S.cache = null; updateTimeUI(); } };
+  q('.sa-cal').addEventListener('click', onCalClick);
   // drag to look (no sensors), and to fine-tune after calibrating
   let drag = null;
   S.canvas.addEventListener('pointerdown', e => { if (!S.sensors) { drag = { x: e.clientX, y: e.clientY, az: S.manual.az, alt: S.manual.alt }; S.canvas.setPointerCapture(e.pointerId); } });
@@ -292,6 +352,7 @@ async function onClick(e) {
   if (act === 'layers') { const p = S.q('.sa-layers'); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); return; }
   if (act === 'now') { const n = new Date(); S.day = dayStart(n); S.minute = minuteOfWindow(n); S.cache = null; updateTimeUI(); return; }
   if (act === 'prev' || act === 'next') { S.day = new Date(S.day.getTime() + (act === 'next' ? 864e5 : -864e5)); S.cache = null; updateTimeUI(); return; }
+  if (act === 'pick') return openCal();
   if (act === 'cal') return calibrate();
   if (act === 'setcal') return setCalibration();
   if (act === 'resetcal') { S.userCorr = 0; S.corrSet = false; try { localStorage.removeItem('tidelight:arCorr'); } catch {} hideBanner(); toast('Calibration cleared.'); return; }
@@ -365,8 +426,11 @@ function listenSensors() {
           S.jumpFrames = (S.jumpFrames || 0) + 1;
           if (S.jumpFrames > 30) { S.compassOffset = want; S.jumpFrames = 0; }
         } else {
+          // 8.15: the magnetic heading wobbles a few degrees even with the phone still, and following it
+          // dragged the whole sky about. Small differences are now learned very slowly.
           S.jumpFrames = 0;
-          S.compassOffset = (S.compassOffset + d * 0.02 + 360) % 360;
+          const gain = Math.abs(d) < 4 ? 0.002 : 0.012;
+          S.compassOffset = (S.compassOffset + d * gain + 360) % 360;
         }
       }
       alpha = alpha + S.compassOffset;
@@ -404,10 +468,9 @@ function cameraFrame() {
     right = [x[0] * Math.cos(ang) - y[0] * Math.sin(ang), x[1] * Math.cos(ang) - y[1] * Math.sin(ang), x[2] * Math.cos(ang) - y[2] * Math.sin(ang)];
     up = [x[0] * Math.sin(ang) + y[0] * Math.cos(ang), x[1] * Math.sin(ang) + y[1] * Math.cos(ang), x[2] * Math.sin(ang) + y[2] * Math.cos(ang)];
     fwd = [-z[0], -z[1], -z[2]];
-    // smooth out sensor jitter, then square the axes up again
-    if (S.smooth) { fwd = norm(mix(S.smooth.fwd, fwd, 0.22)); up = norm(mix(S.smooth.up, up, 0.22)); }
-    right = norm(cross(fwd, up)); up = norm(cross(right, fwd));
-    S.smooth = { fwd, up };
+    // smooth out sensor jitter, then square the axes up again (8.15: heavier when the phone is still)
+    S.smooth = steady(S.smooth, fwd, up);
+    ({ fwd, up, right } = S.smooth);
     // compass correction: rotate the frame about the vertical by the declination and your calibration
     const c = (S.decl + S.userCorr) * D2R;
     const rot = v => [v[0] * Math.cos(c) + v[1] * Math.sin(c), -v[0] * Math.sin(c) + v[1] * Math.cos(c), v[2]];
@@ -594,6 +657,7 @@ function computePaths() {
   out.rift = RIFT.map(([l, b, w]) => ({ l, up: at(l, b + w), dn: at(l, b - w) }));
   out.coalsack = raDecToAltAz(COALSACK.ra, COALSACK.dec, sel, lat, lon);
   out.mwSpots = MW_SPOTS.map(sp => ({ ...sp, ...raDecToAltAz(sp.ra, sp.dec, sel, lat, lon) }));
+  out.planets = planetsAt(sel).map(pl => ({ ...pl, ...raDecToAltAz(pl.ra, pl.dec, sel, lat, lon) }));
   out.selSun = sunAt(sel, lat, lon); out.selMoon = moonAt(sel, lat, lon); out.selCore = coreAt(sel, lat, lon);
   out.illum = SC.getMoonIllumination(sel);
   out.sunDark = out.selSun.alt < -18;
@@ -744,6 +808,26 @@ function draw() {
       label(P.selCore.alt > 0 ? 'Milky Way core' : 'Core (below the horizon)', cq.x, cq.y - 26, { align: 'center', size: 12, color: '#F1E9FF' });
     }
   }
+  // 8.15: the planets. Brighter ones get a bigger dot; ones lost in the sun's glare are left out.
+  if (S.layers.planets && P.planets) {
+    const sunV = vec(P.selSun.az, P.selSun.alt);
+    for (const pl of P.planets) {
+      if (pl.alt < -1) continue;
+      if (Math.acos(Math.max(-1, Math.min(1, dot(vec(pl.az, pl.alt), sunV)))) * R2D < 10) continue;
+      const q = proj(pl.az, pl.alt);
+      if (!q || !inView(q)) continue;
+      const col = PLANET_COLOUR[pl.name], r = Math.max(2.5, Math.min(6.5, 4.5 - pl.mag * 0.7));
+      g.save();
+      const glow = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * 3.2);
+      glow.addColorStop(0, col); glow.addColorStop(0.35, col + '88'); glow.addColorStop(1, col + '00');
+      g.fillStyle = glow; g.beginPath(); g.arc(q.x, q.y, r * 3.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, r * 0.55, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.arc(q.x, q.y, r + 6, 0, Math.PI * 2); g.stroke();
+      g.restore();
+      label(pl.name, q.x + r + 10, q.y - 2, { size: 15, color: col, weight: 400, serif: true });
+      label(`${pl.mag < 0 ? '−' : ''}${Math.abs(pl.mag).toFixed(1)} mag${pl.alt < 3 ? ', on the horizon' : ''}`, q.x + r + 10, q.y + 13, { size: 10.5, color: 'rgba(243,234,217,.75)' });
+    }
+  }
   // the sun: its path through the day, hour marks, and where it is at the chosen time
   if (S.layers.sun) {
     const spath = P.sun.map(p => (p.alt > -12 ? proj(p.az, p.alt) : null));
@@ -855,6 +939,65 @@ const CHIP_ICON = l => /Moon/.test(l) ? CI('<path d="M19.5 14.5A8 8 0 1 1 9.5 4.
   : /Core/.test(l) ? CI('<path d="M3 15c5-6 13-8 18-7"/><circle cx="13" cy="10.5" r="2.4"/>')
   : /Dark|First light/.test(l) ? CI('<path d="M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-1.9z"/>')
   : CI('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>');
+/* ---------- 8.15: date picker ---------- */
+// A month of nights, each with its moon, so dark nights for the Milky Way stand out at a glance.
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// The moon as it looks that night: phase 0 new, 0.5 full. South of the equator it's lit from the other side.
+export function moonGlyph(phase, south, r = 9) {
+  const f = (1 - Math.cos(2 * Math.PI * phase)) / 2, rx = Math.abs(Math.cos(2 * Math.PI * phase)) * r;
+  let litRight = phase < 0.5; if (south) litRight = !litRight;
+  const side = litRight ? 1 : 0, bulge = f < 0.5 ? (litRight ? 0 : 1) : (litRight ? 1 : 0);
+  const lit = f < 0.02 ? '' : f > 0.98 ? `<circle cx="0" cy="0" r="${r}" class="lit"/>`
+    : `<path class="lit" d="M0 ${-r}A${r} ${r} 0 0 ${side} 0 ${r}A${rx.toFixed(2)} ${r} 0 0 ${bulge} 0 ${-r}Z"/>`;
+  return `<svg viewBox="${-r - 1} ${-r - 1} ${2 * r + 2} ${2 * r + 2}" width="${2 * r + 2}" height="${2 * r + 2}" aria-hidden="true"><circle cx="0" cy="0" r="${r}" class="dark"/>${lit}</svg>`;
+}
+const noonOf = (y, m, d) => { const noon = Date.UTC(y, m, d, 12) / 1000; return new Date((noon - offAt(noon)) * 1000); };
+function openCal() {
+  const dd = localDay(S.day);
+  S.calMonth = { y: dd.getUTCFullYear(), m: dd.getUTCMonth() };
+  renderCal(); const c = S.q('.sa-cal'); c.hidden = false;
+  c.querySelector('.on')?.focus();
+}
+function renderCal() {
+  const { y, m } = S.calMonth, SC = window.SunCalc, south = (S.lat ?? -37) < 0;
+  const sel = localDay(S.day), today = localDay(dayStart(new Date()));
+  const same = (a, Y, M, D) => a.getUTCFullYear() === Y && a.getUTCMonth() === M && a.getUTCDate() === D;
+  const first = new Date(Date.UTC(y, m, 1)).getUTCDay(), lead = (first + 6) % 7, days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  let cells = '';
+  for (let i = 0; i < lead; i++) cells += '<span class="sa-cal-pad"></span>';
+  for (let d = 1; d <= days; d++) {
+    const night = new Date(noonOf(y, m, d).getTime() + 10 * 3600e3);   // about 10pm that night
+    const il = SC ? SC.getMoonIllumination(night) : { phase: 0, fraction: 0 };
+    const dark = il.fraction < 0.25;
+    cells += `<button class="sa-cal-day${same(sel, y, m, d) ? ' on' : ''}${same(today, y, m, d) ? ' today' : ''}${dark ? ' dark' : ''}" data-day="${d}" aria-label="${d} ${MONTH[m]}, moon ${Math.round(il.fraction * 100)}% lit"${same(sel, y, m, d) ? ' aria-current="date"' : ''}><b class="num">${d}</b>${moonGlyph(il.phase, south, 8)}</button>`;
+  }
+  // the next new moon from the selected night: the darkest skies of the month
+  let nm = '';
+  if (SC) {
+    const base = noonOf(sel.getUTCFullYear(), sel.getUTCMonth(), sel.getUTCDate()).getTime();
+    for (let k = 0; k < 31; k++) { const t = new Date(base + k * 864e5 + 10 * 3600e3); const ph = SC.getMoonIllumination(t).phase; const t2 = SC.getMoonIllumination(new Date(t.getTime() + 864e5)).phase; if (ph > 0.9 && t2 < 0.1 || ph < 0.034) { const L = localDay(t); nm = `<button class="sa-btn" data-calgo="${L.getUTCFullYear()}-${L.getUTCMonth()}-${L.getUTCDate()}">New moon, ${WD[L.getUTCDay()]} ${L.getUTCDate()} ${MON[L.getUTCMonth()]}</button>`; break; } }
+  }
+  S.q('.sa-cal').innerHTML = `
+    <div class="sa-cal-head"><button class="sa-btn" data-calnav="-1" aria-label="Month before">‹</button><b>${MONTH[m]} ${y}</b><button class="sa-btn" data-calnav="1" aria-label="Month after">›</button></div>
+    <div class="sa-cal-wd" aria-hidden="true">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span>${x}</span>`).join('')}</div>
+    <div class="sa-cal-grid">${cells}</div>
+    <p class="sa-cal-key"><span class="sa-cal-dot"></span>Dark nights, with the moon under a quarter lit. Best for the Milky Way.</p>
+    <div class="sa-cal-foot"><button class="sa-btn" data-calgo="tonight">Tonight</button>${nm}<button class="sa-btn" data-calgo="close">Done</button></div>`;
+}
+function onCalClick(e) {
+  const nav = e.target.closest('[data-calnav]'), go = e.target.closest('[data-calgo]'), day = e.target.closest('[data-day]');
+  const pick = (Y, M, D) => { S.day = dayStart(noonOf(Y, M, D)); S.cache = null; S.q('.sa-cal').hidden = true; updateTimeUI(); };
+  if (nav) { let { y, m } = S.calMonth; m += Number(nav.dataset.calnav); if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } S.calMonth = { y, m }; renderCal(); return; }
+  if (day) return pick(S.calMonth.y, S.calMonth.m, Number(day.dataset.day));
+  if (go) {
+    const v = go.dataset.calgo;
+    if (v === 'close') { S.q('.sa-cal').hidden = true; return; }
+    if (v === 'tonight') { const n = new Date(); S.day = dayStart(n); S.cache = null; S.q('.sa-cal').hidden = true; updateTimeUI(); return; }
+    const [Y, M, D] = v.split('-').map(Number); return pick(Y, M, D);
+  }
+  if (e.target.classList.contains('sa-cal')) S.q('.sa-cal').hidden = true;
+}
 function updateTimeUI() {
   if (!S) return;
   const d = selTime();
@@ -862,7 +1005,7 @@ function updateTimeUI() {
   S.q('.sa-date').textContent = d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: zone || undefined });
   S.q('.sa-slider').value = S.minute;
   S.q('.sa-slider').style.setProperty('--val', `${(S.minute / (MIN_DAY - 5) * 100).toFixed(1)}%`);
-  const dd = localDay(S.day); S.q('.sa-datepick').value = `${dd.getUTCFullYear()}-${String(dd.getUTCMonth() + 1).padStart(2, '0')}-${String(dd.getUTCDate()).padStart(2, '0')}`;
+  { const dd = localDay(S.day); S.q('.sa-datepick').textContent = `${WD[dd.getUTCDay()]} ${dd.getUTCDate()} ${MON[dd.getUTCMonth()]}`; }
   if (S.lat == null || !window.SunCalc) return;
   // the night's moments, to jump to
   const SC = window.SunCalc, t0 = S.day, t1 = new Date(S.day.getTime() + 864e5);

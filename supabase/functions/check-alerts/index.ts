@@ -73,6 +73,9 @@ function compass(deg) {
   return dirs[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
 }
 
+// 8.15: wind as people say it: "18 km/h from the SW".
+const windText = (speed, dir) => speed == null ? '' : `${Math.round(speed)} km/h${dir != null ? ` from the ${compass(dir)}` : ''}`;
+
 function angleDiff(a, b) {
   const d = Math.abs(((a - b) % 360 + 540) % 360 - 180);
   return d;
@@ -134,7 +137,7 @@ function localMidnight(t, offset) {
   return Math.floor((t + offset) / 86400) * 86400 - offset;
 }
 
-return { clamp, haversineKm, esc, fmtTime, dayKey, fmtDay, fmtDayDate, fmtWeekday, fmtDate, compass, angleDiff, cap, uid, downloadFile, toast, getPosition, tzOffset, deviceOffset, localMidnight };
+return { clamp, haversineKm, esc, fmtTime, dayKey, fmtDay, fmtDayDate, fmtWeekday, fmtDate, compass, windText, angleDiff, cap, uid, downloadFile, toast, getPosition, tzOffset, deviceOffset, localMidnight };
 })();
 
 /* ===== js/hunts.js ===== */
@@ -1266,7 +1269,7 @@ const qs = o => new URLSearchParams(o).toString();
 
 function clearCache() { cache.clear(); seasCache?.clear(); stormCache?.clear(); }
 
-const BASE = 'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability,precipitation,visibility,wind_speed_10m,temperature_2m';
+const BASE = 'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability,precipitation,visibility,wind_speed_10m,wind_direction_10m,temperature_2m';
 const FOG_STORM = 'relative_humidity_2m,dew_point_2m,cape,lifted_index,convective_inhibition,wind_gusts_10m,weather_code';
 const HOURLY_SETS = [`${BASE},${FOG_STORM}`, `${BASE},relative_humidity_2m,dew_point_2m,cape,wind_gusts_10m,weather_code`, BASE];
 const MODEL_SETS = [['ecmwf_ifs025', 'gfs_seamless', 'bom_access_global'], ['ecmwf_ifs025', 'gfs_seamless']];
@@ -1569,7 +1572,7 @@ function normalize(wx, marine) {
       t,
       total: H.cloud_cover[i], low: H.cloud_cover_low[i], mid: H.cloud_cover_mid[i], high: H.cloud_cover_high[i],
       pp: H.precipitation_probability?.[i] ?? null, precip: H.precipitation?.[i] ?? 0,
-      vis: H.visibility?.[i] ?? null, wind: H.wind_speed_10m?.[i] ?? null, temp: H.temperature_2m?.[i] ?? null,
+      vis: H.visibility?.[i] ?? null, wind: H.wind_speed_10m?.[i] ?? null, wdir: H.wind_direction_10m?.[i] ?? null, temp: H.temperature_2m?.[i] ?? null,
       rh: H.relative_humidity_2m?.[i] ?? null, dew: H.dew_point_2m?.[i] ?? null,
       cape: H.cape?.[i] ?? null, li: H.lifted_index?.[i] ?? null, cin: H.convective_inhibition?.[i] ?? null,
       gust: H.wind_gusts_10m?.[i] ?? null, code: H.weather_code?.[i] ?? null,
