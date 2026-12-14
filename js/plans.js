@@ -198,9 +198,11 @@ export async function renderPlans(v, refreshed = false) {
       ${[['upcoming', `Upcoming${upcoming.length ? ` (${upcoming.length})` : ''}`], ['crew', 'Crew'], ['history', 'History']]
         .map(([k, t]) => `<button role="tab" aria-selected="${ui.plansView === k}" class="${ui.plansView === k ? 'on' : ''}" data-pview="${k}">${t}</button>`).join('')}
     </div>
+    <button class="btn log-unplanned" id="logUnplanned"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Shot something unplanned?</button>
     <div class="plans-view">${ui.plansView === 'upcoming' ? upcomingView() : ui.plansView === 'crew' ? crewPanel() : historyView()}</div>`;
 
   $$('[data-pview]', v).forEach(b => b.onclick = () => { ui.plansView = b.dataset.pview; renderPlans(v); });
+  $('#logUnplanned', v).onclick = () => openUnplanned(v);
   if (ui.focusPlanKey) {
     const fp = S().plans.find(p => p.key === ui.focusPlanKey); ui.focusPlanKey = null;
     const el = fp && ($(`[data-item="${fp.id}"]`, v) || $('.next-up', v));
@@ -257,23 +259,46 @@ export async function renderPlans(v, refreshed = false) {
 
   const box = $('#unplanned', v);
   if (!box) return;
-  const planned = new Set(S().plans.map(p => p.key));
-  const recent = all.filter(e => e.t < now - 3600 && e.t > now - 2 * 86400 && !planned.has(e.key)).sort((a, b) => b.t - a.t).slice(0, 8);
+  const recent = recentUnplanned(all, now);
   if (!recent.length) return;
   box.innerHTML = `<h3 class="sec">Shot something unplanned?</h3>
     <p class="small muted">Log it here and it moves to Upcoming for you to rate. Unplanned sessions count towards your hit rate too.</p>
-    ${recent.map(e => `<div class="hist-row">
+    ${unplannedRows(recent)}`;
+  wireUnplanned(box, v);
+}
+// 8.15: shoots from the last two days that weren't planned, to log for rating. Also opened from the
+// button at the top of Plans, so it's easy to find straight after a shoot.
+function recentUnplanned(all, now) {
+  const planned = new Set(S().plans.map(p => p.key));
+  return all.filter(e => e.t < now - 3600 && e.t > now - 2 * 86400 && !planned.has(e.key)).sort((a, b) => b.t - a.t).slice(0, 8);
+}
+const unplannedRows = recent => recent.map(e => `<div class="hist-row">
       <span class="hist-name">${esc(e.spot.name)}<small>${esc(cap(sessionName(e)))}, predicted ${e.score}</small></span>
       <button class="btn" data-log="${esc(e.key)}">I shot this</button>
-    </div>`).join('')}`;
+    </div>`).join('');
+function wireUnplanned(box, v, inSheet = false) {
   $$('[data-log]', box).forEach(b => b.onclick = () => {
     const e = eventIndex.get(b.dataset.log);
     if (!e) return;
     addPlan(e);
+    if (inSheet) closeSheet();
     ui.plansView = 'upcoming';
     toast('Logged. Rate it at the top of Upcoming.');
     renderPlans(v);
+    if (inSheet) { const p = S().plans.find(x => x.key === e.key); if (p) openRating(p.id); }
   });
+}
+async function openUnplanned(v) {
+  openSheet(`<h2 class="bf-name">Shot something unplanned?</h2><p class="small muted">Finding your recent sessions…</p>`);
+  if (S().spots.length) await ensureForecasts();
+  const recent = S().spots.length ? recentUnplanned(allEvents({ includePast: true }), Date.now() / 1000) : [];
+  const body = $('#sheetBody') || document.querySelector('.sheet-body');
+  if (!body) return;
+  body.innerHTML = `<h2 class="bf-name">Shot something unplanned?</h2>
+    <p class="small muted">Pick the session you shot. It's saved with its forecast, and you can rate the light straight away. Unplanned shoots count towards your hit rate too.</p>
+    ${recent.length ? unplannedRows(recent) : '<p class="muted">No sessions at your spots in the last two days. Shoots show up here once they\'ve passed, for two days.</p>'}
+`;
+  wireUnplanned(body, v, true);
 }
 export const RATING_WORDS = ['Nothing happened', 'Nothing much', 'Not worth it', 'Flat', 'A little something', 'Decent, nothing special', 'Good', 'Really good', 'Properly good', 'Excellent', 'One of the best'];
 // Rate a session's light 0–10, with optional reasons. Takes about five seconds.

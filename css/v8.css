@@ -607,3 +607,7 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 /* ---- 8.15: wind on plans ---- */
 .plan-wind { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0 2px; color: rgba(243, 234, 217, .8); line-height: 1.4; }
 .plan-wind svg { flex: 0 0 auto; margin-top: 2px; color: #F5B77A; }
+
+/* ---- 8.15: log an unplanned shoot from the top of Plans ---- */
+.log-unplanned { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 4px 0 18px; }
+.log-unplanned svg { color: #F5B77A; }
