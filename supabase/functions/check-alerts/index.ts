@@ -1030,6 +1030,9 @@ const hikeIsEstimate = spot => !spot.hikeMin && !!spot.hikeKm;
 function driveMinutes(spot, settings) {
   if (spot.driveMin) return Number(spot.driveMin);
   if (!settings.home) return null;
+  // 8.18: a spot more than about 600 km from home (Bali with home in Melbourne, say) isn't a drive.
+  // Leave the travel out and show "be there by" instead of a leave time days early.
+  if (haversineKm(settings.home, spot) > 600) return null;
   const km = haversineKm(settings.home, spot) * 1.3; // roads aren't straight
   return Math.round(km / (settings.driveSpeedKmh || 60) * 60);
 }
@@ -2445,7 +2448,7 @@ function goBody(e) {
   const access = e.access && !e.access.inside ? ' Tide blocks access, check the briefing.' : '';
   const walk = e.hike ? ` (incl. ${e.hike} min hike)` : '';
   const sure = e.topHunt === 'colour' && e.confidence?.level === 'high' ? ' Models agree.' : '';
-  return `${when}. Score ${e.score}${hunt}.${sure} Leave ${fmtTime(e.leave, e.offset)}${walk}.${access}`;
+  return `${when}. Score ${e.score}${hunt}.${sure} ${e.drive != null ? 'Leave' : 'Be there by'} ${fmtTime(e.leave, e.offset)}${walk}.${access}`;
 }
 
 async function sendToUser(admin, uid, payload) {
@@ -2695,11 +2698,11 @@ async function checkUser(admin, uid) {
         const e = fresh[0], { why, above } = fogBits(e);
         const walk = e.hike ? ` (incl. ${e.hike} min hike)` : '';
         toSend.push({ title: `Fog likely at sunrise: ${e.spot.name} ${e.hunts.fog.score}`,
-          body: `Sunrise ${fmtTime(e.t, e.offset)}. ${why ? `${why.charAt(0).toUpperCase()}${why.slice(1)}.` : ''}${above} Leave ${fmtTime(e.leave, e.offset)}${walk}.`.replace(/\s+/g, ' ').trim(),
+          body: `Sunrise ${fmtTime(e.t, e.offset)}. ${why ? `${why.charAt(0).toUpperCase()}${why.slice(1)}.` : ''}${above} ${e.drive != null ? 'Leave' : 'Be there by'} ${fmtTime(e.leave, e.offset)}${walk}.`.replace(/\s+/g, ' ').trim(),
           tag: `fog-${e.key}`, url: './' });
       } else if (fresh.length > 1) {
         toSend.push({ title: `Fog likely at sunrise at ${fresh.length} spots`,
-          body: fresh.slice(0, 3).map(e => `${e.spot.name}: fog ${e.hunts.fog.score}, leave ${fmtTime(e.leave, e.offset)}`).join('\n'),
+          body: fresh.slice(0, 3).map(e => `${e.spot.name}: fog ${e.hunts.fog.score}, ${e.drive != null ? 'leave' : 'be there by'} ${fmtTime(e.leave, e.offset)}`).join('\n'),
           tag: 'fog-group', url: './' });
       }
       fresh.forEach(e => toLog.push({ kind: 'fog', key: e.key, score: e.hunts.fog.score }));

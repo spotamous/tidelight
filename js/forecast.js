@@ -1,24 +1,24 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.17';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.17';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, buildsNear, setKp, huntWord } from './hunts.js?v=8.17';
-import { update } from './storage.js?v=8.17';
-import { unshareFromCrew, syncNow } from './sync.js?v=8.17';
-import { coverUrl } from './photos.js?v=8.17';
-import { fetchForecasts, fetchKp } from './api.js?v=8.17';
-import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.17';
-import { render } from './app.js?v=8.17';
-import { openSpotForm, openSpotDetail } from './spots.js?v=8.17';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.17';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.17';
-import { untilText } from './field.js?v=8.17';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=8.17';
-import { PIN_ICON, openHere } from './here.js?v=8.17';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.18';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.18';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, buildsNear, setKp, huntWord } from './hunts.js?v=8.18';
+import { update } from './storage.js?v=8.18';
+import { unshareFromCrew, syncNow } from './sync.js?v=8.18';
+import { coverUrl } from './photos.js?v=8.18';
+import { fetchForecasts, fetchKp } from './api.js?v=8.18';
+import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.18';
+import { render } from './app.js?v=8.18';
+import { openSpotForm, openSpotDetail } from './spots.js?v=8.18';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.18';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.18';
+import { untilText } from './field.js?v=8.18';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=8.18';
+import { PIN_ICON, openHere } from './here.js?v=8.18';
 // The cloud map (and its artwork code) loads when first needed, not at start (8.12).
-const cloudMod = () => import('./cloudmap.js?v=8.17');
+const cloudMod = () => import('./cloudmap.js?v=8.18');
 const openCloudMap = (...a) => cloudMod().then(m => m.openCloudMap(...a));
 const prefetchCloud = (...a) => setTimeout(() => cloudMod().then(m => m.prefetchCloud(...a)), 2500);
-import { loadBandArt, drawBand } from './band.js?v=8.17';
+import { loadBandArt, drawBand } from './band.js?v=8.18';
 
 /* ================= forecast ================= */
 
@@ -1040,7 +1040,7 @@ export async function renderForecast(v) {
   $('#cloudBtn', v).onclick = () => openCloudMap({ t: sel?.t ?? null, lat: sel?.spot?.lat ?? null, lon: sel?.spot?.lon ?? null });
   // Sky view: for the chosen session's spot and time, or right here, right now.
   const svb = $('#skyViewBtn', v);
-  if (svb) svb.onclick = () => import('./skyar.js?v=8.17').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
+  if (svb) svb.onclick = () => import('./skyar.js?v=8.18').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
   const re = $('#retryEmpty', v); if (re) re.onclick = () => refreshForecasts(re);
 }
 // Redraw the Forecast after a day or session change. Where View Transitions exist, the call slides

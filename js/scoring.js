@@ -1,5 +1,5 @@
-import { clamp, haversineKm, angleDiff, compass } from './util.js?v=8.17';
-import { computeHunts, computeNightHunts, computeDayHunts, huntsOf, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, huntWord } from './hunts.js?v=8.17';
+import { clamp, haversineKm, angleDiff, compass } from './util.js?v=8.18';
+import { computeHunts, computeNightHunts, computeDayHunts, huntsOf, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, huntWord } from './hunts.js?v=8.18';
 
 /* ---------- helpers ---------- */
 
@@ -453,6 +453,9 @@ export const hikeIsEstimate = spot => !spot.hikeMin && !!spot.hikeKm;
 export function driveMinutes(spot, settings) {
   if (spot.driveMin) return Number(spot.driveMin);
   if (!settings.home) return null;
+  // 8.18: a spot more than about 600 km from home (Bali with home in Melbourne, say) isn't a drive.
+  // Leave the travel out and show "be there by" instead of a leave time days early.
+  if (haversineKm(settings.home, spot) > 600) return null;
   const km = haversineKm(settings.home, spot) * 1.3; // roads aren't straight
   return Math.round(km / (settings.driveSpeedKmh || 60) * 60);
 }

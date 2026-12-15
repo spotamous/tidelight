@@ -1,6 +1,6 @@
 // Free, keyless data from Open-Meteo (https://open-meteo.com). Personal / non-commercial use.
-import { nearestIndex, tideInfo } from './scoring.js?v=8.17';
-import { huntsOf, DAY_HUNTS } from './hunts.js?v=8.17';
+import { nearestIndex, tideInfo } from './scoring.js?v=8.18';
+import { huntsOf, DAY_HUNTS } from './hunts.js?v=8.18';
 
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 const MARINE = 'https://marine-api.open-meteo.com/v1/marine';

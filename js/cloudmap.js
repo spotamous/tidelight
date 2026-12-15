@@ -1,15 +1,15 @@
 // Tidelight: cloud map (7.9, redrawn for 8.0). Cloud over a zoomable map, hour by hour for four days.
 // Cloud is read for a grid of points across whatever's on screen and blended smoothly between them; 8.0
 // draws it from real cloud artwork seen from above (cloudsat.js), with rain as radar-style cells.
-import { esc, fmtTime, fmtDay, clamp, toast } from './util.js?v=8.17';
-import { S } from './core.js?v=8.17';
-import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.17';
-import { openHereAt } from './here.js?v=8.17';
-import { openSpotDetail } from './spots.js?v=8.17';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.17';
-import { drawLightScene } from './lightscene.js?v=8.17';
-import { loadCloudArt, loadCloudTex, loadFogTex, paintCloudsArt, paintFog, paintRain } from './cloudsat.js?v=8.17';
-import { STORM_POINTS } from './storms.js?v=8.17';
+import { esc, fmtTime, fmtDay, clamp, toast } from './util.js?v=8.18';
+import { S } from './core.js?v=8.18';
+import { fetchCloudPoints, cloudPoint, loadCloudCache, CLOUD_MODELS, placeName } from './api.js?v=8.18';
+import { openHereAt } from './here.js?v=8.18';
+import { openSpotDetail } from './spots.js?v=8.18';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.18';
+import { drawLightScene } from './lightscene.js?v=8.18';
+import { loadCloudArt, loadCloudTex, loadFogTex, paintCloudsArt, paintFog, paintRain } from './cloudsat.js?v=8.18';
+import { STORM_POINTS } from './storms.js?v=8.18';
 
 const LAYERS = { low: [79, 209, 165], mid: [167, 139, 250], high: [96, 165, 250], total: [214, 220, 226], fog: [203, 213, 225] };   // the card's dots and bars
 const LABEL = { low: 'Low', mid: 'Mid', high: 'High', total: 'Total', fog: 'Fog' };
@@ -30,7 +30,7 @@ const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latOfY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 
 export function openCloudMap({ t = null, lat = null, lon = null, zoom = null } = {}) {
-  if (!window.L) { import('./core.js?v=8.17').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
+  if (!window.L) { import('./core.js?v=8.18').then(m => m.openSheet('<h2>Cloud map</h2><p class="muted">The map library didn\'t load. Check your connection and try again.</p>')); return; }
   closeCloudMap();
   const st = S();
   const c = lat != null ? { lat, lon } : st.settings.home || st.spots[0] || { lat: -37.8, lon: 144.96 };
@@ -382,12 +382,16 @@ function axis(f, n) {
     return { idx, w, i, t: v - i };
   });
 }
-const BIG_TOWNS = new Set(['Melbourne', 'Geelong', 'Ballarat', 'Bendigo', 'Mildura', 'Warrnambool', 'Shepparton', 'Traralgon', 'Horsham', 'Wodonga', 'Sale', 'Bairnsdale', 'Hamilton', 'Portland']);
+const BIG_TOWNS = new Set(['Denpasar', 'Melbourne', 'Geelong', 'Ballarat', 'Bendigo', 'Mildura', 'Warrnambool', 'Shepparton', 'Traralgon', 'Horsham', 'Wodonga', 'Sale', 'Bairnsdale', 'Hamilton', 'Portland']);
 const EXTRA_TOWNS = [
   { name: 'Portland', lat: -38.34, lon: 141.6 }, { name: 'Port Campbell', lat: -38.62, lon: 142.99 }, { name: 'Apollo Bay', lat: -38.76, lon: 143.67 },
   { name: 'Lorne', lat: -38.54, lon: 143.97 }, { name: 'Cowes', lat: -38.45, lon: 145.24 }, { name: 'Halls Gap', lat: -37.14, lon: 142.52 },
   { name: 'Daylesford', lat: -37.35, lon: 144.14 }, { name: 'Mansfield', lat: -37.05, lon: 146.08 }, { name: 'Bright', lat: -36.73, lon: 146.96 },
   { name: 'Marysville', lat: -37.51, lon: 145.75 }, { name: 'Lakes Entrance', lat: -37.88, lon: 147.98 }, { name: 'Mount Gambier', lat: -37.83, lon: 140.78 },
+  // 8.18: Bali, for Tyson's trip and anyone else shooting there
+  { name: 'Denpasar', lat: -8.65, lon: 115.22 }, { name: 'Ubud', lat: -8.507, lon: 115.263 }, { name: 'Canggu', lat: -8.647, lon: 115.138 }, { name: 'Uluwatu', lat: -8.829, lon: 115.085 },
+  { name: 'Sanur', lat: -8.69, lon: 115.262 }, { name: 'Tanah Lot', lat: -8.621, lon: 115.087 }, { name: 'Mount Batur', lat: -8.242, lon: 115.375 }, { name: 'Mount Agung', lat: -8.343, lon: 115.508 },
+  { name: 'Amed', lat: -8.335, lon: 115.66 }, { name: 'Lovina', lat: -8.16, lon: 115.03 }, { name: 'Nusa Penida', lat: -8.73, lon: 115.54 }, { name: 'Munduk', lat: -8.265, lon: 115.07 },
 ];
 function paint() {
   if (!cm || !cm.grid || !cm.times.length) return;

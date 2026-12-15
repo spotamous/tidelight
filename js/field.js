@@ -1,15 +1,15 @@
 // Tidelight: In the field: right now, the field compass, phone heading, sun line-ups with a view, and field mode.
-import { fmtTime, dayKey, fmtDay, esc, getPosition, haversineKm, toast, compass, angleDiff, cap } from './util.js?v=8.17';
-import { WEATHER_TEXT, placeName, fetchHourly, searchPlaces, fetchCurrent, fetchRadarFrames } from './api.js?v=8.17';
-import { nearestIndex, tideInfo } from './scoring.js?v=8.17';
-import { coverUrl } from './photos.js?v=8.17';
-import { HUNT_LABEL, huntWord } from './hunts.js?v=8.17';
-import { $, $$, BEHIND_SHEET, closeSheet, eventIndex, forecasts, openSheet, placeTz, S, sessionName, ui } from './core.js?v=8.17';
-import { TYPE_NAME, spotTile, hourWeather, icon3d } from './forecast.js?v=8.17';
-import { syncAgo } from './you.js?v=8.17';
-import { openExposure } from './tools.js?v=8.17';
-import { QUICK, dueToAsk, markAsked, openQuickRate } from './accuracy.js?v=8.17';
-import { ratePlan } from './plans.js?v=8.17';
+import { fmtTime, dayKey, fmtDay, esc, getPosition, haversineKm, toast, compass, angleDiff, cap } from './util.js?v=8.18';
+import { WEATHER_TEXT, placeName, fetchHourly, searchPlaces, fetchCurrent, fetchRadarFrames } from './api.js?v=8.18';
+import { nearestIndex, tideInfo } from './scoring.js?v=8.18';
+import { coverUrl } from './photos.js?v=8.18';
+import { HUNT_LABEL, huntWord } from './hunts.js?v=8.18';
+import { $, $$, BEHIND_SHEET, closeSheet, eventIndex, forecasts, openSheet, placeTz, S, sessionName, ui } from './core.js?v=8.18';
+import { TYPE_NAME, spotTile, hourWeather, icon3d } from './forecast.js?v=8.18';
+import { syncAgo } from './you.js?v=8.18';
+import { openExposure } from './tools.js?v=8.18';
+import { QUICK, dueToAsk, markAsked, openQuickRate } from './accuracy.js?v=8.18';
+import { ratePlan } from './plans.js?v=8.18';
 
 /* ================= right now ================= */
 
@@ -265,6 +265,7 @@ export const DECLINATION = [
   [-35.28, 149.13, 12.5], [-31.95, 115.86, -0.5], [-12.46, 130.84, 3.6], [-16.92, 145.77, 7.8], [-23.7, 133.88, 5.0],
   [-34.19, 142.16, 9.8], [-38.15, 144.36, 11.4], [-37.56, 143.85, 11.0], [-36.76, 144.28, 11.2], [-38.34, 141.6, 10.5],
   [-37.0, 147.5, 12.6], [-36.85, 174.76, 20.0], [-43.53, 172.64, 24.0], [-41.29, 174.78, 22.5], [-19.26, 146.82, 8.3],
+  [-8.65, 115.22, 1.2], [-6.2, 106.85, 0.7], [-8.58, 116.1, 1.3],   // 8.18: Bali, Jakarta, Lombok (approximate)
 ];
 export function declinationAt(lat, lon) {
   let wsum = 0, dsum = 0, nearest = Infinity;

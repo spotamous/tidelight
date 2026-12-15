@@ -1,7 +1,7 @@
 // Sky view: the live camera with the sun's path, the moon's path and phase, and the Milky Way drawn
 // over it, at any time you scrub to. Uses the camera, the motion sensors and the compass; without
 // them (a computer, or sensors refused) you drag to look around a drawn sky instead.
-import { esc, fmtTime, toast, getPosition, compass, tzOffset, deviceOffset } from './util.js?v=8.17';
+import { esc, fmtTime, toast, getPosition, compass, tzOffset, deviceOffset } from './util.js?v=8.18';
 
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const LENS_FOV = 67;                       // phone main camera, degrees across the long side of the frame
@@ -164,7 +164,7 @@ const coreAt = (d, lat, lon) => raDecToAltAz(CORE.ra, CORE.dec, d, lat, lon);
 // Magnetic declination, roughly, from reference points around Australia and New Zealand (degrees east).
 // Calibrating on the sun or moon replaces this with a measured correction.
 const DECL = [[-31.95, 115.86, -0.9], [-34.93, 138.6, 8.0], [-37.81, 144.96, 11.7], [-33.87, 151.21, 12.9], [-27.47, 153.03, 11.2],
-  [-42.88, 147.33, 15.5], [-12.46, 130.84, 3.9], [-16.92, 145.77, 7.6], [-23.7, 133.88, 5.2], [-35.28, 149.13, 12.4],
+  [-42.88, 147.33, 15.5], [-12.46, 130.84, 3.9], [-8.65, 115.22, 1.2], [-6.2, 106.85, 0.7], [-8.58, 116.1, 1.3], [-16.92, 145.77, 7.6], [-23.7, 133.88, 5.2], [-35.28, 149.13, 12.4],
   [-36.85, 174.76, 20.0], [-43.53, 172.63, 24.0], [-20.73, 139.49, 6.6], [-19.26, 146.82, 8.0], [-38.15, 144.36, 11.4],
   // further afield, for travellers (rounded; calibrating on the sun or moon is still the way to be exact)
   [43.65, -79.38, -10.0], [45.5, -73.57, -13.5], [44.65, -63.57, -16.5], [47.56, -52.71, -18.5], [49.9, -97.14, 1.5],
