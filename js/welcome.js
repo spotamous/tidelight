@@ -1,25 +1,26 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=8.16';
-import { APP_VERSION } from './version.js?v=8.16';
-import { esc, toast, getPosition, uid } from './util.js?v=8.16';
-const openSkyAR = (...a) => import('./skyar.js?v=8.16').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.16';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.16';
-import { searchPlaces, placeName } from './api.js?v=8.16';
-import { update } from './storage.js?v=8.16';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.16';
-import { render, setTab } from './app.js?v=8.16';
-import { openAligner, openTideWindows } from './planners.js?v=8.16';
-import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.16';
-import { loadBandArt, drawBand } from './band.js?v=8.16';
-import { PIN_ICON } from './here.js?v=8.16';
-import { loadCrew } from './crews.js?v=8.16';
+import { openAccuracy } from './accuracy.js?v=8.17';
+import { APP_VERSION } from './version.js?v=8.17';
+import { esc, toast, getPosition, uid } from './util.js?v=8.17';
+const openSkyAR = (...a) => import('./skyar.js?v=8.17').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.17';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.17';
+import { searchPlaces, placeName } from './api.js?v=8.17';
+import { update } from './storage.js?v=8.17';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.17';
+import { render, setTab } from './app.js?v=8.17';
+import { openAligner, openTideWindows } from './planners.js?v=8.17';
+import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.17';
+import { loadBandArt, drawBand } from './band.js?v=8.17';
+import { PIN_ICON } from './here.js?v=8.17';
+import { loadCrew } from './crews.js?v=8.17';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.17', date: '15 Dec', title: 'Look back at past shoots', items: ['New Past shoots, in Plans under History. It lists every shoot you\'ve been to, with low, mid and high cloud at the time, Tidelight\'s score and your rating. Filter by spot, by sunrise or sunset, or just the ones you rated 7 or more.', 'Tap a shoot for the full sky that day: cloud, rain, wind and direction, visibility, humidity and the moon.', 'Compare with an upcoming session puts that shoot next to a coming one, row by row, and says how alike the two skies are.', 'Session briefings now list your rated shoots that had a similar sky, so you can see how they turned out.'] },
   { v: '8.16', date: '14 Dec', title: 'Fog on its own in the cloud map', items: ['In the cloud map you can now show fog by itself. Turn off Low, Mid and High and leave Fog on.', 'Turning Fog off brings the cloud layers back, so the map is never empty.'] },
   { v: '8.15', date: '14 Dec', title: 'Steadier Sky view, planets and a moon calendar', items: ['Sky view holds still when you hold still. Small wobbles from the compass are now ignored, and real turns are still followed quickly.', 'Planets are in Sky view: Mercury, Venus, Mars, Jupiter and Saturn, with how bright each one is. Turn them off under Layers.', 'Tap the date in Sky view for a calendar of the month. Each night shows its moon, and dark nights for the Milky Way are marked. There\'s a shortcut to the next new moon.', 'Plans now keep the wind direction. Your plan shows the wind forecast now, and what it was when you planned it if it has changed.', 'Shot something you didn\'t plan? There\'s now a button for it at the top of Plans. Pick the session and rate the light straight away.'] },
   { v: '8.14', date: '13 Dec', title: 'Fewer false storm alarms', items: ['Storm scores now need the weather models to actually build showers or thunder nearby. Storm energy on its own no longer counts for much.', 'A hot, clear day with nothing building used to score around 40. Now it reads "No storms expected". Real storm days score the same as before.', 'When there\'s energy but nothing building, the storm card says so.'] },

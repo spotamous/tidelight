@@ -1,30 +1,30 @@
 // Tidelight: The entry point: the tab router and start-up. Everything else lives in the modules it imports.
-import { startErrorReports, flushErrors, report } from './report.js?v=8.16';
-import { fillActuals, fillSignals } from './records.js?v=8.16';
-import { maybePromptRating, openQuickRate } from './accuracy.js?v=8.16';
-import { esc, toast, fmtTime, uid } from './util.js?v=8.16';
-import { setNewPassword, onPasswordRecovery, initSync, currentUser, onSyncStatus } from './sync.js?v=8.16';
-import { update } from './storage.js?v=8.16';
-import { loadAllPhotos } from './photos.js?v=8.16';
-import { restoreForecasts } from './api.js?v=8.16';
-import { $, $$, S, closeSheet, eventIndex, forecasts, openSheet, refreshInBackground, ui } from './core.js?v=8.16';
-import { TYPE_NAME, applyMotion, applyTheme, commitPanel, homeTimer, motionOK, openLab, renderForecast, undoPlan } from './forecast.js?v=8.16';
-import { addPlan, downloadIcs, openGear, plansTimer, renderPlans } from './plans.js?v=8.16';
-import { openSpotForm, renderSpots } from './spots.js?v=8.16';
-import { openLightDial, openLightningTimer, renderTools } from './tools.js?v=8.16';
-import { applyTextSize, renderAccount, renderAlerts, renderYou } from './you.js?v=8.16';
-import { afterPlanned, crewState, loadCrew, openSharedSpot } from './crews.js?v=8.16';
-import { closeField, openCompass, openField, openNow } from './field.js?v=8.16';
-import { openEvent } from './event.js?v=8.16';
-import { APP_VERSION } from './version.js?v=8.16';
+import { startErrorReports, flushErrors, report } from './report.js?v=8.17';
+import { fillActuals, fillSignals } from './records.js?v=8.17';
+import { maybePromptRating, openQuickRate } from './accuracy.js?v=8.17';
+import { esc, toast, fmtTime, uid } from './util.js?v=8.17';
+import { setNewPassword, onPasswordRecovery, initSync, currentUser, onSyncStatus } from './sync.js?v=8.17';
+import { update } from './storage.js?v=8.17';
+import { loadAllPhotos } from './photos.js?v=8.17';
+import { restoreForecasts } from './api.js?v=8.17';
+import { $, $$, S, closeSheet, eventIndex, forecasts, openSheet, refreshInBackground, ui } from './core.js?v=8.17';
+import { TYPE_NAME, applyMotion, applyTheme, commitPanel, homeTimer, motionOK, openLab, renderForecast, undoPlan } from './forecast.js?v=8.17';
+import { addPlan, downloadIcs, openGear, plansTimer, renderPlans } from './plans.js?v=8.17';
+import { openSpotForm, renderSpots } from './spots.js?v=8.17';
+import { openLightDial, openLightningTimer, renderTools } from './tools.js?v=8.17';
+import { applyTextSize, renderAccount, renderAlerts, renderYou } from './you.js?v=8.17';
+import { afterPlanned, crewState, loadCrew, openSharedSpot } from './crews.js?v=8.17';
+import { closeField, openCompass, openField, openNow } from './field.js?v=8.17';
+import { openEvent } from './event.js?v=8.17';
+import { APP_VERSION } from './version.js?v=8.17';
 // The welcome and What's new screens load only when they're needed, not on every open (8.12).
-const welcomeMod = () => import('./welcome.js?v=8.16');
+const welcomeMod = () => import('./welcome.js?v=8.17');
 const hasNews = () => localStorage.getItem('tidelight:seenVersion') !== APP_VERSION;
 const needsWelcome = () => !localStorage.getItem('tidelight:welcomed') && !S().spots.some(s => !s.example);
 const closeWelcome = (...a) => { if ($('#welcome')) welcomeMod().then(m => m.closeWelcome(...a)); };
 const maybeWelcome = () => { if (needsWelcome()) welcomeMod().then(m => m.maybeWelcome()); };
 const openWhatsNew = () => welcomeMod().then(m => m.openWhatsNew());
-import { seedExamplesIfNew } from './examples.js?v=8.16';
+import { seedExamplesIfNew } from './examples.js?v=8.17';
 
 /* ================= router ================= */
 
@@ -175,7 +175,7 @@ export async function openLink(hash) {
   if (hash === '#stormcheck') {
     history.replaceState(null, '', location.pathname + location.search);
     closeWelcome(false);
-    import('./stormcheck.js?v=8.16').then(m => m.openStormCheck());
+    import('./stormcheck.js?v=8.17').then(m => m.openStormCheck());
     return;
   }
   // from a big-seas alert: the Big seas view

@@ -1,13 +1,13 @@
 // Tidelight: rating a shoot in one tap, what happened at a shoot, and How accurate is Tidelight?
-import { update } from './storage.js?v=8.16';
-import { esc, fmtTime, toast } from './util.js?v=8.16';
-import { tuningReport } from './scoring.js?v=8.16';
-import { $, $$, S, closeSheet, openSheet, ui } from './core.js?v=8.16';
-import { TYPE_NAME } from './forecast.js?v=8.16';
-import { openRating, planWhen, ratePlan } from './plans.js?v=8.16';
-import { render, setTab } from './app.js?v=8.16';
-import { youHead } from './you.js?v=8.16';
-import { CALL_WORD, KIND_LABEL, accuracyReport, accuracySplit, accuracyLine, callOf, fillActuals, forecastOf, isRated, missWords, notLightsFault, ratedS10, verdict, weatherRows } from './records.js?v=8.16';
+import { update } from './storage.js?v=8.17';
+import { esc, fmtTime, toast } from './util.js?v=8.17';
+import { tuningReport } from './scoring.js?v=8.17';
+import { $, $$, S, closeSheet, openSheet, ui } from './core.js?v=8.17';
+import { TYPE_NAME } from './forecast.js?v=8.17';
+import { openRating, planWhen, ratePlan } from './plans.js?v=8.17';
+import { render, setTab } from './app.js?v=8.17';
+import { youHead } from './you.js?v=8.17';
+import { CALL_WORD, KIND_LABEL, accuracyReport, accuracySplit, accuracyLine, callOf, fillActuals, forecastOf, isRated, missWords, notLightsFault, ratedS10, verdict, weatherRows } from './records.js?v=8.17';
 
 const svg = (d, w = 26) => `<svg class="qr-ic" viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // One tap each. The numbers are what they mean on the 0 to 10 scale.

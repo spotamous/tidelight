@@ -1,18 +1,18 @@
 // Tidelight: The Plans tab: upcoming, crew and history views, gear lists, alarms and rating a shoot.
-import { update } from './storage.js?v=8.16';
-import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast, compass, windText } from './util.js?v=8.16';
-import { gearFor } from './gear.js?v=8.16';
-import { currentUser, unshareFromCrew } from './sync.js?v=8.16';
-import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.16';
-import { fetchHistorical } from './api.js?v=8.16';
-import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.16';
-import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.16';
-import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.16';
-import { untilText } from './field.js?v=8.16';
-import { render, setTab } from './app.js?v=8.16';
-import { snap, forecastOf } from './records.js?v=8.16';
-import { coverUrl } from './photos.js?v=8.16';
-import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.16';
+import { update } from './storage.js?v=8.17';
+import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast, compass, windText } from './util.js?v=8.17';
+import { gearFor } from './gear.js?v=8.17';
+import { currentUser, unshareFromCrew } from './sync.js?v=8.17';
+import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.17';
+import { fetchHistorical } from './api.js?v=8.17';
+import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.17';
+import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.17';
+import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.17';
+import { untilText } from './field.js?v=8.17';
+import { render, setTab } from './app.js?v=8.17';
+import { snap, forecastOf } from './records.js?v=8.17';
+import { coverUrl } from './photos.js?v=8.17';
+import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.17';
 
 /* ================= plans ================= */
 
@@ -178,6 +178,7 @@ export async function renderPlans(v, refreshed = false) {
     </section>` : ''}`;
 
   const historyView = () => `
+    <button class="btn jr-open" id="openJournal"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7.5 18.5h9.8a4.2 4.2 0 0 0 .6-8.4 5.8 5.8 0 0 0-11.2-1.2A4.8 4.8 0 0 0 7.5 18.5z"/></svg>Past shoots: the sky on each one</button>
     ${accuracySummary()}
     ${rated.length ? `<section><h3 class="sec">Rated sessions</h3>
       ${rated.slice(0, 40).map(p => {
@@ -203,6 +204,8 @@ export async function renderPlans(v, refreshed = false) {
 
   $$('[data-pview]', v).forEach(b => b.onclick = () => { ui.plansView = b.dataset.pview; renderPlans(v); });
   $('#logUnplanned', v).onclick = () => openUnplanned(v);
+  const oj = $('#openJournal', v);
+  if (oj) oj.onclick = () => import('./journal.js?v=8.17').then(m => m.openJournal());
   if (ui.focusPlanKey) {
     const fp = S().plans.find(p => p.key === ui.focusPlanKey); ui.focusPlanKey = null;
     const el = fp && ($(`[data-item="${fp.id}"]`, v) || $('.next-up', v));

@@ -611,3 +611,31 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 /* ---- 8.15: log an unplanned shoot from the top of Plans ---- */
 .log-unplanned { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 4px 0 18px; }
 .log-unplanned svg { color: #F5B77A; }
+
+/* =================== 8.17: past shoots =================== */
+.jr-open { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0 0 16px; }
+.jr-open svg { color: #F5B77A; }
+.jr-filters { display: grid; gap: 10px; margin: 12px 0 14px; }
+.jr-spot select { width: 100%; min-height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); color: inherit; font: inherit; }
+.jr-filters .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.jr-list { display: grid; gap: 6px; margin: 6px 0 10px; }
+.jr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 12px; text-align: left;
+  border-radius: 16px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .045); color: inherit; font: inherit; cursor: pointer; }
+.jr-row:active { background: rgba(240, 170, 100, .12); }
+.jr-name { display: flex; flex-direction: column; min-width: 0; font-weight: 500; }
+.jr-name small { font-weight: 400; color: rgba(243, 234, 217, .62); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jr-bars { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
+.jr-bars i { width: 6px; height: var(--v); border-radius: 2px; background: #4FD1A5; }
+.jr-bars i.mid { background: #A78BFA; }
+.jr-bars i.high { background: #60A5FA; }
+.jr-score { min-width: 26px; text-align: right; font-size: 1.05rem; }
+.jr-you { min-width: 46px; text-align: right; color: #F5B77A; font-size: .95rem; }
+.jr-you.none { color: rgba(243, 234, 217, .45); font-size: .78rem; }
+.jr-sim { min-width: 58px; text-align: right; font-size: .82rem; color: rgba(243, 234, 217, .75); }
+.jr-hero { height: 150px; margin: -4px -4px 14px; border-radius: 20px; background-size: cover; background-position: center 40%; }
+.jr-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.jr-note { margin: 8px 0; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .05); font-style: italic; }
+.jr-cmp th small { display: block; font-weight: 400; font-size: .75rem; color: rgba(243, 234, 217, .55); }
+@media (max-width: 380px) { .jr-sim { min-width: 0; } .jr-row { gap: 7px; padding: 8px 10px; } }
+.jr-lede { margin: 4px 0 12px; line-height: 1.45; color: rgba(243, 234, 217, .85); }
+.jr-lede b { color: #F5B77A; font-weight: 600; }
