@@ -31,7 +31,7 @@ export function pastShoots() {
 function likeness(a, b) {
   if (!a || !b) return null;
   const d = (k, scale, w) => (a[k] == null || b[k] == null ? null : w * Math.min(1, Math.abs(a[k] - b[k]) / scale));
-  const W = { low: 3, mid: 2, high: 2, precip: 1.5, wind: 0.8 }, S_ = { low: 60, mid: 60, high: 60, precip: 2, wind: 30 };
+  const W = { low: 3, mid: 2, high: 2, precip: 1.5, wind: 0.8, tidePos: 1.2 }, S_ = { low: 60, mid: 60, high: 60, precip: 2, wind: 30, tidePos: 60 };
   let got = 0, wsum = 0;
   for (const k in W) { const x = d(k, S_[k], W[k]); if (x != null) { got += x; wsum += W[k]; } }
   if (wsum < 5) return null;   // need at least the three cloud layers
@@ -49,7 +49,9 @@ export function similarShoots(e, n = 3) {
 }
 function conditionsNow(e) {
   const h = e.hour || {};
-  return { low: h.low, mid: h.mid, high: h.high, precip: h.precip ?? 0, wind: h.wind, wdir: h.wdir, vis: h.vis != null ? h.vis / 1000 : null, pp: h.pp };
+  const t = e.tide;
+  return { low: h.low, mid: h.mid, high: h.high, precip: h.precip ?? 0, wind: h.wind, wdir: h.wdir, vis: h.vis != null ? h.vis / 1000 : null, pp: h.pp, wave: h.wave ?? null,
+    tidePos: t ? Math.round(t.pos * 100) : null, tideH: t?.height != null ? Math.round(t.height * 100) / 100 : null, tideUp: t?.rising ?? null };
 }
 
 /* ---------- the rows both screens use ---------- */
@@ -57,6 +59,8 @@ const ROWS = [
   ['score', 'Tidelight score', v => `${v}`],
   ['low', 'Low cloud', v => `${v}%`, 25], ['mid', 'Mid cloud', v => `${v}%`, 25], ['high', 'High cloud', v => `${v}%`, 25],
   ['precip', 'Rain', v => `${v} mm`, 0.5], ['wind', 'Wind', (v, c) => `${Math.round(v)} km/h${c.wdir != null ? ` ${compass(c.wdir)}` : ''}`, 12],
+  ['tidePos', 'Tide', (v, c) => `${c.tideH != null ? `${c.tideH.toFixed(1)} m, ` : ''}${v < 20 ? 'low' : v > 80 ? 'high' : `${v}% of range`}${c.tideUp != null ? `, ${c.tideUp ? 'rising' : 'falling'}` : ''}`, 30],
+  ['wave', 'Waves', v => `${v.toFixed(1)} m`, 0.8],
   ['vis', 'Visibility', v => `${Math.round(v)} km`, 10], ['rh', 'Humidity', v => `${Math.round(v)}%`, 20], ['moon', 'Moon', v => `${v}% lit`, 30],
 ];
 const val = (c, k, fmt) => (c?.[k] == null ? '–' : fmt(Math.round(c[k] * 10) / 10, c));
@@ -113,7 +117,7 @@ export function openShoot(id) {
     ${tags.length ? `<p class="jr-tags">${tags.map(t => `<span class="chip on">${esc(t)}</span>`).join('')}</p>` : ''}
     ${p.note ? `<p class="jr-note">${esc(p.note)}</p>` : ''}
     <h3 class="sec">The sky at ${fmtTime(p.t, p.offset)}</h3>
-    <table class="rec-table jr-table">${ROWS.filter(([key]) => key !== 'score').map(([key, label, fmt]) => `<tr><td>${label}</td><td>${esc(val(c, key, fmt))}</td></tr>`).join('')}</table>
+    <table class="rec-table jr-table">${ROWS.filter(([key]) => key !== 'score' && !(['tidePos', 'wave'].includes(key) && c[key] == null)).map(([key, label, fmt]) => `<tr><td>${label}</td><td>${esc(val(c, key, fmt))}</td></tr>`).join('')}</table>
     <p class="small muted">${k?.src === 'recorded' ? 'From the weather records for this spot, fetched after the shoot.' : 'From the last forecast before the shoot. The recorded weather is added a few hours afterwards, when you\'re online.'}</p>
     <div class="sheet-actions"><div class="row">
       <button class="btn primary" id="jrCompare">Compare with an upcoming session</button>
@@ -152,7 +156,8 @@ export function openCompare(id, key, back = null) {
   const b = { ...conditionsNow(e), rh: e.hour?.rh, score: e.score, moon: moonAt(e.t) };
   const s10 = isRated(p) ? ratedS10(p) : null, sim = likeness(b, k?.c);
   const diffs = ROWS.filter(([key, , , big]) => big && a[key] != null && b[key] != null && key !== 'moon' && Math.abs(b[key] - a[key]) >= big)
-    .map(([key, label]) => `${b[key] > a[key] ? 'more' : 'less'} ${label.toLowerCase()}`);
+    .map(([key, label]) => key === 'tidePos' ? (b[key] > a[key] ? 'a higher tide' : 'a lower tide') : key === 'wave' ? (b[key] > a[key] ? 'bigger waves' : 'smaller waves')
+      : `${b[key] > a[key] ? 'more' : 'less'} ${label.toLowerCase()}`);
   const summary = sim == null ? '' : sim >= 80 ? `A very similar sky to this shoot${diffs.length ? `, with ${diffs.slice(0, 2).join(' and ')}` : ''}.`
     : sim >= 60 ? `Fairly similar to this shoot. The main differences are ${diffs.slice(0, 2).join(' and ') || 'small'}.`
     : `Quite a different sky from this shoot${diffs.length ? `: ${diffs.slice(0, 2).join(' and ')}` : ''}.`;
@@ -162,7 +167,7 @@ export function openCompare(id, key, back = null) {
     ${summary ? `<div class="rec-verdict ${sim >= 70 ? 'ok' : ''}"><h4>${sim}% alike</h4><p>${esc(summary)}</p></div>` : ''}
     <table class="rec-table jr-cmp">
       <tr><th></th><th>Then<small>${esc(shortWhen(p))}</small></th><th>Coming<small>${esc(new Date((e.t + e.offset) * 1000).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'UTC' }))}</small></th></tr>
-      ${ROWS.map(([key, label, fmt, big]) => {
+      ${ROWS.filter(([key]) => !(['tidePos', 'wave'].includes(key) && a[key] == null && b[key] == null)).map(([key, label, fmt, big]) => {
         const off = big && a[key] != null && b[key] != null && Math.abs(b[key] - a[key]) >= big;
         return `<tr><td>${label}</td><td>${esc(val(a, key, fmt))}</td><td class="${off ? 'off' : ''}">${esc(val(b, key, fmt))}</td></tr>`;
       }).join('')}

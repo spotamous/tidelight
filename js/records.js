@@ -34,6 +34,9 @@ export function snap(e) {
     if (k.deep != null) out.deep = k.deep;
   }
   if (h.rh != null) out.rh = r0(h.rh);
+  // 8.17: the tide and waves at coastal spots, so past shoots can be compared on them too
+  if (e.tide) { out.tidePos = r0(e.tide.pos * 100); if (e.tide.height != null) out.tideH = Math.round(e.tide.height * 100) / 100; if (e.tide.rising != null) out.tideUp = e.tide.rising; }
+  if (h.wave != null) out.wave = r1(h.wave);
   return out;
 }
 // Plans made before 7.1 kept their forecast only as the scoring features: enough for cloud, rain and wind.
@@ -70,7 +73,9 @@ function needsActual(p, now) {
   const a = p.actual;
   if (!a) return true;
   if (a.error) return now - a.at > 12 * HOUR;
-  return !a.final && now > p.t + 24 * HOUR;
+  if (!a.final && now > p.t + 24 * HOUR) return true;
+  // 8.17: shoots at coastal spots recorded before the tide was kept get it fetched once more
+  return a.v !== 2 && !!S().spots.find(s => s.id === p.spotId)?.coastal;
 }
 function spotFor(p) {
   const sp = S().spots.find(s => s.id === p.spotId);
@@ -91,7 +96,7 @@ export async function actualFor(p) {
   if (!e || Math.abs(e.t - p.t) > 3 * HOUR) throw new Error('No matching session in the weather records');
   const series = data.hours.filter(h => h.t >= p.t - 3 * HOUR && h.t <= p.t + 2 * HOUR)
     .map(h => ({ t: h.t, low: r0(h.low), mid: r0(h.mid), high: r0(h.high), precip: r1(h.precip) }));
-  return { at: now, final: now > p.t + 24 * HOUR, score: e.score, fc: snap(e), series };
+  return { at: now, final: now > p.t + 24 * HOUR, score: e.score, fc: snap(e), series, v: 2 };
 }
 let filling = null;
 // Fill in what happened for recent shoots that don't have it yet. Quiet: failures just try again later.
