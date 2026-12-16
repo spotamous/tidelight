@@ -1,11 +1,11 @@
 // Tidelight 8.17: past shoots. Look back at what the sky was doing on shoots you've been to, and put an
 // upcoming session side by side with one of them before you decide to go.
-import { cap, esc, fmtTime, compass } from './util.js?v=8.19';
-import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, openSheet } from './core.js?v=8.19';
-import { forecastOf, isRated, ratedS10 } from './records.js?v=8.19';
-import { RATING_TAGS } from './scoring.js?v=8.19';
-import { TYPE_NAME, sceneOfEvent } from './forecast.js?v=8.19';
-import { coverUrl } from './photos.js?v=8.19';
+import { cap, esc, fmtTime, compass } from './util.js?v=8.20';
+import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, openSheet } from './core.js?v=8.20';
+import { forecastOf, isRated, ratedS10 } from './records.js?v=8.20';
+import { RATING_TAGS } from './scoring.js?v=8.20';
+import { TYPE_NAME, sceneOfEvent } from './forecast.js?v=8.20';
+import { coverUrl } from './photos.js?v=8.20';
 
 const DAY = 86400;
 const when = p => new Date((p.t + (p.offset || 0)) * 1000).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -177,7 +177,7 @@ export function openCompare(id, key, back = null) {
       <button class="btn primary" id="jrOpenEv">Open the briefing</button>
       <button class="btn" id="jrShoot">This past shoot</button>
     </div></div>`);
-  $('#jrOpenEv').onclick = () => { closeSheet(); import('./event.js?v=8.19').then(m => m.openEvent(key)); };
+  $('#jrOpenEv').onclick = () => { closeSheet(); import('./event.js?v=8.20').then(m => m.openEvent(key)); };
   $('#jrShoot').onclick = () => (back ? back() : openShoot(p.id));
 }
 
@@ -192,6 +192,6 @@ export function fillSimilar(e, sect) {
       <span class="jr-name">${esc(p.spotName)}<small>${esc(TYPE_NAME[p.type] || cap(p.type))}, ${esc(shortWhen(p))}</small></span>
       ${cloudBar(conditionsOf(p)?.c)}<span class="jr-you num">${ratedS10(p)}/10</span><span class="jr-sim num">${sim}% alike</span></button>`).join('')}</div>
     <p class="small muted">Shoots you've rated under a similar sky. Tap one to see them side by side. <button class="link-btn" id="jrAll">All past shoots</button></p>`;
-  $$('[data-jsim]', box).forEach(b => b.onclick = () => openCompare(b.dataset.jsim, e.key, () => import('./event.js?v=8.19').then(m => m.openEvent(e.key))));
+  $$('[data-jsim]', box).forEach(b => b.onclick = () => openCompare(b.dataset.jsim, e.key, () => import('./event.js?v=8.20').then(m => m.openEvent(e.key))));
   $('#jrAll', box).onclick = openJournal;
 }

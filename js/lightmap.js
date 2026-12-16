@@ -3,9 +3,11 @@
 // the closer to the pin), rays for sunrise, sunset, the sun and the moon at the chosen time, and a timeline
 // along the bottom to drag through the day. Drag the pin to try another standpoint, or tap "Line it up" and
 // then something on the map to find the dates the sun or moon rises or sets behind it.
-import { cap, compass, esc, fmtTime, fmtDayDate, getPosition, toast } from './util.js?v=8.19';
-import { BAND, day3am, lightBand, phaseAt } from './forecast.js?v=8.19';
-import { dayPhases, moonPhaseName } from './tools.js?v=8.19';
+import { cap, compass, esc, fmtTime, fmtDayDate, getPosition, toast } from './util.js?v=8.20';
+import { BAND, day3am, lightBand, phaseAt } from './forecast.js?v=8.20';
+import { dayPhases, moonPhaseName } from './tools.js?v=8.20';
+import { searchPlaces } from './api.js?v=8.20';
+import { S } from './core.js?v=8.20';
 
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const COL = { sunrise: '#F7B267', sunset: '#FF7B54', sun: '#FFD866', moon: '#9FD8FF', moonrs: '#9FB5D6', target: '#F2EEE8' };
@@ -29,6 +31,7 @@ const ICON = {
   centre: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   sky: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 18h18"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M12 4v2M5 7l1.4 1.4M19 7l-1.4 1.4"/></svg>',
   cloud: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7.5 18.5h9.8a4.2 4.2 0 0 0 .6-8.4 5.8 5.8 0 0 0-11.2-1.2A4.8 4.8 0 0 0 7.5 18.5z"/></svg>',
+  search: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   target: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>',
 };
 
@@ -51,6 +54,11 @@ export function openLightMap({ name, lat, lon, offset, t, back = null }) {
     <div class="lm-top">
       <button class="lm-round" data-lm="close" aria-label="Close">${ICON.back}</button>
       <div class="lm-title"><b>Light map</b><span class="lm-place"></span></div>
+      <button class="lm-round" data-lm="search" aria-label="Find a place" aria-expanded="false">${ICON.search}</button>
+    </div>
+    <div class="lm-search" hidden>
+      <input type="search" class="lm-q" placeholder="Your spots, or search any place" aria-label="Find a place" enterkeyhint="search" autocomplete="off">
+      <div class="lm-results" role="listbox" aria-label="Places"></div>
     </div>
     <div class="lm-chips" role="group" aria-label="The day's light"></div>
     <div class="lm-tools">
@@ -269,6 +277,46 @@ export function openLightMap({ name, lat, lon, offset, t, back = null }) {
   const setTime = (tt, snap) => { LM.cur = Math.max(LM.midnight, Math.min(LM.midnight + 86340, snap ? tt : Math.round(tt / 300) * 300)); redraw(); };
   const setDay = () => { computeDay(); chips(); redraw(); if (LM.root.style.getPropertyValue('--lm-panel')) sizePanel(); };
 
+  /* ---------- find a place: your spots first, then a search of anywhere (8.20) ---------- */
+  const movePin = (la, lo, nm) => {
+    LM.lat = la; LM.lon = lo; pin.setLatLng([la, lo]); q('.lm-place').textContent = nm;
+    marksCache.clear(); centreOn([la, lo], Math.max(map.getZoom(), 14)); setDay();
+  };
+  const closeSearch = () => { q('.lm-search').hidden = true; root.classList.remove('searching'); q('[data-lm="search"]').setAttribute('aria-expanded', 'false'); };
+  let found = [], seq = 0, timer = null;
+  const row = (r, i, kind) => `<button class="lm-res" role="option" data-pick="${kind}:${i}"><b>${esc(r.name)}</b>${r.detail ? `<small>${esc(r.detail)}</small>` : ''}</button>`;
+  const showResults = (spots, places, state) => {
+    found = { spots, places };
+    q('.lm-results').innerHTML = `${spots.length ? `<p class="lm-res-h">Your spots</p>${spots.map((r, i) => row(r, i, 's')).join('')}` : ''}
+      ${state === 'loading' ? '<p class="lm-res-h">Searching…</p>' : places.length ? `<p class="lm-res-h">Places</p>${places.map((r, i) => row(r, i, 'p')).join('')}` : state === 'none' ? '<p class="lm-res-none">No places found. Try a nearby town, or a beach or lookout name.</p>' : state === 'error' ? '<p class="lm-res-none">Search isn\'t available right now. You can still drag the pin.</p>' : ''}`;
+    root.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+      const [k, i] = b.dataset.pick.split(':'); const r = (k === 's' ? found.spots : found.places)[Number(i)];
+      if (!r) return; closeSearch(); movePin(r.lat, r.lon, r.name);
+    });
+  };
+  const mySpots = text => {
+    const t = text.trim().toLowerCase(), here = { lat: LM.lat, lon: LM.lon };
+    return S().spots.filter(sp => sp.lat != null && (!t || sp.name.toLowerCase().includes(t)))
+      .map(sp => ({ name: sp.name, detail: `${km(here, sp) < 1 ? 'Here' : `${Math.round(km(here, sp))} km away`}`, lat: sp.lat, lon: sp.lon, d: km(here, sp) }))
+      .sort((a, b) => a.d - b.d).slice(0, t ? 8 : 6);
+  };
+  const runSearch = () => {
+    const text = q('.lm-q').value, spots = mySpots(text);
+    clearTimeout(timer);
+    if (text.trim().length < 3) { showResults(spots, [], ''); return; }
+    showResults(spots, [], 'loading');
+    const my = ++seq;
+    timer = setTimeout(async () => {
+      try { const res = await searchPlaces(text.trim(), S().settings.home || { lat: LM.lat, lon: LM.lon }); if (my === seq && LM) showResults(spots, res, res.length ? '' : 'none'); }
+      catch { if (my === seq && LM) showResults(spots, [], 'error'); }
+    }, 550);   // the place search allows about one request a second
+  };
+  q('.lm-q').addEventListener('input', runSearch);
+  q('.lm-q').addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') closeSearch();
+    if (ev.key === 'Enter') { ev.preventDefault(); const first = root.querySelector('[data-pick]'); if (first) first.click(); }
+  });
+
   /* ---------- wiring ---------- */
   const fromLine = ev => { const r = line.getBoundingClientRect(); setTime(LM.midnight + (ev.clientX - r.left - 6) / (r.width - 12) * 86400); };
   let drag = false;
@@ -281,6 +329,7 @@ export function openLightMap({ name, lat, lon, offset, t, back = null }) {
   pin.on('dragend', () => { const ll = pin.getLatLng(); LM.lat = ll.lat; LM.lon = ll.lng; q('.lm-place').textContent = 'Dropped pin'; setDay(); });
   const hint = (text) => { const h = q('.lm-hint'); h.hidden = !text; h.textContent = text || ''; };
   map.on('click', ev => {
+    if (!q('.lm-search').hidden) { closeSearch(); return; }
     if (!LM.targetMode) return;
     LM.targetMode = false; root.classList.remove('picking'); hint('');
     LM.target = { lat: ev.latlng.lat, lon: ev.latlng.lng };
@@ -295,6 +344,12 @@ export function openLightMap({ name, lat, lon, offset, t, back = null }) {
   root.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-lm]'); if (!b) return;
     const a = b.dataset.lm;
+    if (a === 'search') {
+      const box = q('.lm-search'), open = box.hidden;
+      if (!open) return closeSearch();
+      box.hidden = false; root.classList.add('searching'); b.setAttribute('aria-expanded', 'true');
+      q('.lm-q').value = ''; runSearch(); setTimeout(() => q('.lm-q').focus(), 30); return;
+    }
     if (a === 'close') { const bk = LM.back; closeLightMap(); if (bk) bk(); return; }
     if (a === 'prev' || a === 'next') { const k = a === 'prev' ? -86400 : 86400; LM.midnight = dayStart(LM.midnight + 43200 + k); LM.cur += k; setDay(); return; }
     if (a === 'now') { const n = Date.now() / 1000; LM.midnight = dayStart(n); LM.cur = Math.round(n / 300) * 300; setDay(); return; }
@@ -305,11 +360,11 @@ export function openLightMap({ name, lat, lon, offset, t, back = null }) {
       catch { toast("Couldn't find you. Check location is on for Tidelight.", 4000); }
       return;
     }
-    if (a === 'sky') { import('./skyar.js?v=8.19').then(mod => mod.openSkyAR({ lat: LM.lat, lon: LM.lon, name: q('.lm-place').textContent, time: LM.cur })); return; }
-    if (a === 'cloud') { const keep = { t: LM.cur, lat: LM.lat, lon: LM.lon, zoom: 9 }; closeLightMap(); import('./cloudmap.js?v=8.19').then(mod => mod.openCloudMap(keep)); return; }
+    if (a === 'sky') { import('./skyar.js?v=8.20').then(mod => mod.openSkyAR({ lat: LM.lat, lon: LM.lon, name: q('.lm-place').textContent, time: LM.cur })); return; }
+    if (a === 'cloud') { const keep = { t: LM.cur, lat: LM.lat, lon: LM.lon, zoom: 9 }; closeLightMap(); import('./cloudmap.js?v=8.20').then(mod => mod.openCloudMap(keep)); return; }
     if (a === 'target') {
       if (LM.target && !LM.targetMode && b.querySelector('span').textContent === 'Find dates') {
-        const pl = await import('./planners.js?v=8.19'), al = pl.alignState();
+        const pl = await import('./planners.js?v=8.20'), al = pl.alignState();
         al.stand = { lat: LM.lat, lon: LM.lon, name: q('.lm-place').textContent };
         al.target = { lat: LM.target.lat, lon: LM.target.lon, name: 'Your target' }; al.bearing = bearing(LM, LM.target); al.open = null;
         closeLightMap(); pl.openAligner(); return;
@@ -326,7 +381,7 @@ export function openLightMap({ name, lat, lon, offset, t, back = null }) {
 export async function openLightMapHere() {
   let pos = null;
   try { pos = await getPosition(); } catch { pos = null; }
-  const { S } = await import('./core.js?v=8.19');
+  const { S } = await import('./core.js?v=8.20');
   const st = S(), fb = st.settings.home || st.spots[0] || null;
   const p = pos || fb;
   if (!p) { toast('Turn on location, or set your home under You, to use the light map.', 5000); return; }
