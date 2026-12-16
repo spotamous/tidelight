@@ -639,3 +639,53 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 @media (max-width: 380px) { .jr-sim { min-width: 0; } .jr-row { gap: 7px; padding: 8px 10px; } }
 .jr-lede { margin: 4px 0 12px; line-height: 1.45; color: rgba(243, 234, 217, .85); }
 .jr-lede b { color: #F5B77A; font-weight: 600; }
+
+/* =================== 8.19: light map =================== */
+.lm { position: fixed; inset: 0; z-index: 45; background: #0B1014; color: #F2EEE8; overflow: hidden; }
+.lm-map { position: absolute; inset: 0; }
+.lm-map .leaflet-container, .lm-map { background: #0E1520; }
+.lm-over { position: absolute; inset: 0; z-index: 450; pointer-events: none; }
+.lm .leaflet-control-attribution { background: rgba(10, 14, 24, .55) !important; color: rgba(242, 238, 232, .7) !important; font-size: 10px; margin-top: calc(env(safe-area-inset-top, 0px) + 120px) !important; }
+.lm .leaflet-control-attribution a { color: inherit !important; }
+.lm-top { position: absolute; z-index: 1000; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+.lm-top > * { pointer-events: auto; }
+.lm-round { width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center; border-radius: 50%; color: #F2EEE8; cursor: pointer;
+  background: var(--lg-fill, rgba(18, 22, 34, .92)); border: 1px solid rgba(240, 170, 100, .35); box-shadow: 0 6px 22px rgba(0, 0, 0, .45), 0 0 14px rgba(240, 170, 100, .18); }
+.lm-title { display: flex; flex-direction: column; min-width: 0; padding: 7px 16px; border-radius: 24px; background: var(--lg-fill, rgba(18, 22, 34, .92)); border: 1px solid rgba(240, 170, 100, .3); box-shadow: 0 6px 22px rgba(0, 0, 0, .4); }
+.lm-title b { font: 400 1.25rem var(--serif, Lora, serif); line-height: 1.15; }
+.lm-place { font-size: .82rem; color: rgba(242, 238, 232, .7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lm-chips { position: absolute; z-index: 1000; top: calc(70px + env(safe-area-inset-top, 0px)); left: 0; right: 0; display: flex; gap: 6px; padding: 0 12px 4px; overflow-x: auto; scrollbar-width: none; }
+.lm-chips::-webkit-scrollbar { display: none; }
+.lm-chip { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 18px; color: #F2EEE8; font: 500 .82rem var(--sans, Inter, sans-serif); cursor: pointer;
+  background: rgba(14, 18, 28, .86); border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+.lm-chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.lm-chip b { font-weight: 600; color: rgba(242, 238, 232, .8); }
+.lm-chip.on { border-color: var(--c); background: rgba(40, 30, 20, .9); }
+.lm-tools { position: absolute; z-index: 1000; right: 12px; bottom: calc(var(--lm-panel, 300px) + 12px); display: flex; flex-direction: column; gap: 10px; }
+.lm-hint { position: absolute; z-index: 1000; left: 12px; right: 72px; bottom: calc(var(--lm-panel, 300px) + 14px); padding: 10px 14px; border-radius: 16px; font-size: .9rem;
+  background: rgba(40, 28, 16, .92); border: 1px solid #F5B77A; }
+.lm.picking .lm-map { cursor: crosshair; }
+.lm-panel { position: absolute; z-index: 1000; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); padding: 12px 12px 10px; border-radius: 26px;
+  background: var(--lg-fill, rgba(16, 20, 32, .95)); border: 1px solid rgba(240, 170, 100, .32); box-shadow: 0 -6px 30px rgba(0, 0, 0, .45), 0 0 22px rgba(240, 170, 100, .12); }
+.lm-read { display: grid; gap: 4px; margin: 0 4px 10px; }
+.lm-read p { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: .9rem; line-height: 1.35; }
+.lm-read i { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); transform: translateY(-1px); }
+.lm-read b { flex: 0 0 52px; font-weight: 600; }
+.lm-read span { color: rgba(242, 238, 232, .82); }
+.lm-phase { font: 400 1.15rem var(--serif, Lora, serif) !important; flex-wrap: wrap; }
+.lm-phase i { background: var(--c) !important; box-shadow: 0 0 10px var(--c) !important; border: 1px solid rgba(255, 255, 255, .4); }
+.lm-phase span { font: 400 .8rem var(--sans, Inter, sans-serif); color: rgba(242, 238, 232, .65); margin-left: auto; }
+.lm-line { display: block; width: 100%; height: 84px; touch-action: none; cursor: ew-resize; }
+.lm-when { display: flex; align-items: center; gap: 8px; margin: 8px 2px 10px; }
+.lm-day { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); color: inherit; cursor: pointer; }
+.lm-when-mid { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 10px; min-width: 0; }
+.lm-time { font: 400 1.45rem var(--serif, Lora, serif); }
+.lm-date { font-size: .88rem; color: rgba(242, 238, 232, .72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm-now { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(240, 170, 100, .45); background: rgba(240, 170, 100, .12); color: #F5B77A; font: 600 .85rem var(--sans, Inter, sans-serif); cursor: pointer; }
+.lm-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lm-acts button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .05);
+  color: inherit; font: 500 .86rem var(--sans, Inter, sans-serif); cursor: pointer; }
+.lm-acts button svg { color: #F5B77A; flex: 0 0 auto; }
+.lm-pin span { display: block; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle, #FFE0B0 0 22%, #F5A25D 24% 46%, rgba(245, 162, 93, .25) 48%); border: 2px solid #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .6); }
+.lm-tgt span { display: block; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid #F2EEE8; background: rgba(10, 14, 24, .5); box-shadow: 0 0 0 3px rgba(10, 14, 24, .5); }
+@media (max-width: 380px) { .lm-acts button span { font-size: .78rem; } .lm-time { font-size: 1.25rem; } }

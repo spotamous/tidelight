@@ -1,18 +1,17 @@
 // Tidelight: The Tools tab: scouting, the light dial, tide slider, exposure tools, lightning timer and coach.
-const openCloudMap = (...a) => import('./cloudmap.js?v=8.18').then(m => m.openCloudMap(...a));   // loaded when first opened (8.12)
-import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=8.18';
-import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=8.18';
-import { placeName } from './api.js?v=8.18';
-import { addPhotoFile } from './photos.js?v=8.18';
-import { update } from './storage.js?v=8.18';
-const openSkyAR = (...a) => import('./skyar.js?v=8.18').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=8.18';
-import { alignmentText, openCompass, phoneHeading } from './field.js?v=8.18';
-import { render } from './app.js?v=8.18';
-import { openSpotDetail } from './spots.js?v=8.18';
-import { BAND, day3am, lightBand, phaseAt, phaseColor } from './forecast.js?v=8.18';
-import { openHere } from './here.js?v=8.18';
-import { openAligner, openTideWindows } from './planners.js?v=8.18';
+const openCloudMap = (...a) => import('./cloudmap.js?v=8.19').then(m => m.openCloudMap(...a));   // loaded when first opened (8.12)
+import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=8.19';
+import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=8.19';
+import { placeName } from './api.js?v=8.19';
+import { addPhotoFile } from './photos.js?v=8.19';
+import { update } from './storage.js?v=8.19';
+const openSkyAR = (...a) => import('./skyar.js?v=8.19').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=8.19';
+import { alignmentText, openCompass, phoneHeading } from './field.js?v=8.19';
+import { render } from './app.js?v=8.19';
+import { openSpotDetail } from './spots.js?v=8.19';
+import { openHere } from './here.js?v=8.19';
+import { openAligner, openTideWindows } from './planners.js?v=8.19';
 
 /* ================= scout a spot ================= */
 export function openScout() {
@@ -178,132 +177,6 @@ export function dayPhases(place, midnight) {
     .map(([kind, label, a, b]) => [kind, label, kind === 'sunrise' || kind === 'sunset' ? a : Math.max(a, midnight), b == null ? null : Math.min(b, end)])
     .filter(([kind, , a, b]) => kind === 'sunrise' || kind === 'sunset' || b > a)
     .sort((x, y) => x[2] - y[2] || (x[3] == null ? -1 : 1));
-}
-// A 24-hour ring coloured by the day's light (noon at the top, midnight at the bottom). Drag the handle
-// to any time to see the light phase and where the sun and moon are.
-export function openLightDial({ name, lat, lon, offset, t }) {
-  if (!window.SunCalc) { toast("The sun data didn't load. Check your connection and try again."); return; }
-  const place = { lat, lon };
-  const dayStart = x => { const d = new Date((x + offset) * 1000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / 1000 - offset; };
-  let cur = Math.round(t / 300) * 300;
-  let midnight = dayStart(cur);
-  const deg = r => r * 180 / Math.PI;
-  const ringGradient = () => {
-    const noon = midnight + 43200, stops = [];
-    for (let k = 0; k <= 96; k++) {
-      const tt = noon + k * 900 - (k > 48 ? 86400 : 0);   // noon → midnight on the right, midnight → noon on the left
-      stops.push(`${phaseColor(place, tt, offset)} ${(k / 96 * 360).toFixed(1)}deg`);
-    }
-    return `conic-gradient(from 0deg, ${stops.join(', ')})`;
-  };
-  openSheet(`
-    <h2 class="bf-name">Light dial</h2>
-    <p class="bf-when">${esc(name)}. Drag the handle around the day.</p>
-    <div class="dial-day">
-      <button class="icon-btn" id="dialPrev" aria-label="Previous day"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <span id="dialDate"></span>
-      <button class="icon-btn" id="dialNext" aria-label="Next day"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-    </div>
-    <div class="dial" id="dial" tabindex="0" role="slider" aria-label="Time of day" aria-valuemin="0" aria-valuemax="1435" aria-valuenow="0">
-      <div class="dial-ring" id="dialRing"></div>
-      <span class="dial-lab n">Noon</span><span class="dial-lab e">6pm</span><span class="dial-lab s">Midnight</span><span class="dial-lab w">6am</span>
-      <div class="dial-arm" id="dialArm"><span class="dial-knob"></span></div>
-      <div class="dial-centre">
-        <p class="dial-time num" id="dialTime"></p>
-        <p class="dial-phase" id="dialPhase"></p>
-      </div>
-    </div>
-    <dl class="bf-cond dial-read">
-      <div><dt>Sun</dt><dd id="dialSun"></dd></div>
-    </dl>
-    <div class="row"><button class="btn" id="dialNow">Jump to now</button></div>
-    <h3 class="sec">The day's light</h3>
-    <p class="small muted">Tap a phase to move the dial there.</p>
-    <ol class="phase-list" id="phaseList"></ol>
-    <h3 class="sec">The moon</h3>
-    <div class="moon-card">
-      <div id="moonPic"></div>
-      <div class="moon-text">
-        <p class="moon-name" id="moonName"></p>
-        <p class="moon-lit" id="moonLit"></p>
-        <p class="moon-pos" id="dialMoon"></p>
-        <p class="moon-times" id="moonTimes"></p>
-      </div>
-    </div>`);
-  const dial = $('#dial');
-  const draw = () => {
-    const noon = midnight + 43200;
-    $('#dialArm').style.transform = `rotate(${((cur - noon) / 86400 * 360).toFixed(2)}deg)`;
-    $('#dialTime').textContent = fmtTime(cur, offset);
-    const marks = lightBand(day3am(cur, offset), place).marks;
-    $('#dialPhase').textContent = cap(phaseAt(marks, cur));
-    $('#dialDate').textContent = fmtDayDate(midnight + 43200, offset);
-    const sp = window.SunCalc.getPosition(new Date(cur * 1000), lat, lon), sAlt = deg(sp.altitude), sAz = (deg(sp.azimuth) + 180 + 360) % 360;
-    $('#dialSun').textContent = `${Math.round(sAz)}° ${compass(sAz)}, ${sAlt >= 0 ? `${Math.round(sAlt)}° up` : `${Math.round(-sAlt)}° below the horizon`}`;
-    const mp = window.SunCalc.getMoonPosition(new Date(cur * 1000), lat, lon), mAlt = deg(mp.altitude), mAz = (deg(mp.azimuth) + 180 + 360) % 360;
-    $('#dialMoon').textContent = mAlt >= 0 ? `At ${fmtTime(cur, offset)}: ${Math.round(mAz)}° ${compass(mAz)}, ${Math.round(mAlt)}° up.` : `At ${fmtTime(cur, offset)}: below the horizon.`;
-    $$('#phaseList li').forEach(li => {
-      const a = Number(li.dataset.a), b = li.dataset.b ? Number(li.dataset.b) : null;
-      li.classList.toggle('on', b == null ? Math.abs(cur - a) < 600 : cur >= a && cur < b);
-    });
-    dial.setAttribute('aria-valuenow', String(Math.round((cur - midnight) / 60)));
-    dial.setAttribute('aria-valuetext', `${fmtTime(cur, offset)}, ${phaseAt(marks, cur)}`);
-  };
-  const COL = { dark: BAND.night, twilight: BAND.twilight, 'blue hour': BAND.blue, 'golden hour': BAND.golden, daylight: BAND.day, sunrise: '#E8B27A', sunset: '#E8B27A' };
-  const setDay = () => {
-    $('#dialRing').style.background = ringGradient();
-    // The day's phases, in order.
-    $('#phaseList').innerHTML = dayPhases(place, midnight).map(([kind, label, a, b]) => {
-      const len = b ? Math.round((b - a) / 60) : 0;
-      return `<li class="${kind === 'sunrise' || kind === 'sunset' ? 'event' : ''}" data-a="${a}" ${b ? `data-b="${b}"` : ''}>
-        <button data-jump="${b ? Math.round((a + Math.min(b, a + 1800)) / 2) : a}">
-          <i style="background:${COL[kind]}"></i>
-          <span class="ph-name">${label}</span>
-          <span class="ph-time num">${b ? `${fmtTime(a, offset)} to ${fmtTime(b, offset)}` : fmtTime(a, offset)}</span>
-          ${b ? `<span class="ph-len">${len >= 120 ? `${Math.floor(len / 60)} h ${len % 60 ? `${len % 60} min` : ''}`.trim() : `${len} min`}</span>` : '<span class="ph-len"></span>'}
-        </button></li>`;
-    }).join('');
-    $$('#phaseList [data-jump]').forEach(btn => btn.onclick = () => setTime(Number(btn.dataset.jump)));
-    // The moon for this day.
-    const noonD = new Date((midnight + 43200) * 1000);
-    const ill = window.SunCalc.getMoonIllumination(noonD);
-    const phase = typeof ill.phase === 'number' ? ill.phase : 0.5;
-    $('#moonPic').innerHTML = moonSvg(phase, lat, 84);
-    $('#moonName').textContent = moonPhaseName(phase);
-    const pct = Math.round((ill.fraction || 0) * 100);
-    const days = Math.round(phase * 29.53);
-    $('#moonLit').textContent = `${pct}% lit, ${phase < 0.5 ? 'growing' : 'shrinking'}. Day ${days} of the 29.5-day cycle.`;
-    const mt = window.SunCalc.getMoonTimes ? window.SunCalc.getMoonTimes(new Date(midnight * 1000 + 1), lat, lon) : {};
-    const okd = d => d instanceof Date && !isNaN(d);
-    const parts = [okd(mt.rise) ? `Rises ${fmtTime(mt.rise.getTime() / 1000, offset)}` : '', okd(mt.set) ? `sets ${fmtTime(mt.set.getTime() / 1000, offset)}` : ''].filter(Boolean);
-    $('#moonTimes').textContent = mt.alwaysUp ? 'Up all day and night.' : mt.alwaysDown ? 'Below the horizon all day.' : parts.length ? `${cap(parts.join(', '))}.` : '';
-    draw();
-  };
-  const setTime = x => { cur = Math.max(midnight, Math.min(midnight + 86100, Math.round(x / 300) * 300)); draw(); };
-  const fromPointer = ev => {
-    const r = dial.getBoundingClientRect();
-    const a = Math.atan2(ev.clientX - (r.left + r.width / 2), -(ev.clientY - (r.top + r.height / 2))) * 180 / Math.PI;   // 0 at the top, clockwise
-    setTime(midnight + 43200 + a / 360 * 86400);
-  };
-  let dragging = false;
-  dial.addEventListener('pointerdown', ev => { dragging = true; try { dial.setPointerCapture(ev.pointerId); } catch {} dial.classList.add('dragging'); fromPointer(ev); });
-  dial.addEventListener('pointermove', ev => { if (dragging) fromPointer(ev); });
-  const end = () => { dragging = false; dial.classList.remove('dragging'); };
-  dial.addEventListener('pointerup', end); dial.addEventListener('pointercancel', end);
-  dial.addEventListener('keydown', ev => {
-    const step = { ArrowRight: 300, ArrowUp: 300, ArrowLeft: -300, ArrowDown: -300, PageUp: 3600, PageDown: -3600 }[ev.key];
-    if (step) { ev.preventDefault(); setTime(cur + step); }
-  });
-  $('#dialPrev').onclick = () => { midnight -= 86400; cur -= 86400; setDay(); };
-  $('#dialNext').onclick = () => { midnight += 86400; cur += 86400; setDay(); };
-  $('#dialNow').onclick = () => { const n = Date.now() / 1000; midnight = dayStart(n); setDay(); setTime(n); };
-  setDay();
-}
-export async function openLightDialHere() {
-  let pos = null;
-  try { pos = await getPosition(); } catch { pos = S().settings.home || S().spots[0] || null; }
-  if (!pos) { toast('Turn on location, or set your home under You, to use the light dial.', 5000); return; }
-  openLightDial({ name: pos.name || 'Where you are now', lat: pos.lat, lon: pos.lon, offset: -new Date().getTimezoneOffset() * 60, t: Date.now() / 1000 });
 }
 /* ================= the tide slider (coastal briefings) ================= */
 export function tideChart(e) {
@@ -612,7 +485,7 @@ export function renderTools(v) {
       ${tool('id="toolAlign"', 'Moon planner', 'When the full moon (or the sun) rises or sets right behind a landmark, over the next year.')}
       ${tool('id="toolCompass"', 'Compass', "Where the sun rises and sets today, and where the sun, moon and Milky Way are now.")}
       ${tool('id="toolExposure"', 'Exposure', 'ND filter times with a countdown, the longest exposure for sharp stars, and hyperfocal distance.')}
-      ${tool('id="toolDial"', 'Light dial', 'Drag around a 24-hour dial to see the light, the sun and the moon at any time.')}
+      ${tool('id="toolDial"', 'Light map', 'A map of where the sun and moon rise, set and sit at any time. Drag the pin, drag through the day, or line the light up with a landmark.')}
       ${tool('data-lightning', 'Lightning distance', 'Time the gap between flash and thunder to see how far away a storm is.')}
     </div>
     ${!nextPlan ? '<p class="small muted tool-note">Field mode opens from any session. Plan a shoot and it appears here for the next one.</p>' : ''}`;
@@ -622,7 +495,7 @@ export function renderTools(v) {
   $('#toolSky').onclick = () => openSkyAR({ autostart: false });
   $('#toolClouds').onclick = () => openCloudMap();
   $('#toolCompass').onclick = () => openCompassHere();
-  $('#toolDial').onclick = () => openLightDialHere();
+  $('#toolDial').onclick = () => import('./lightmap.js?v=8.19').then(m => m.openLightMapHere());
   $('#toolExposure').onclick = () => openExposure();
   // Field mode needs the live forecast for the next plan: load it, then redraw once.
   if (!nextPlan && S().plans.some(p => p.t >= now - 3600) && S().spots.length) {

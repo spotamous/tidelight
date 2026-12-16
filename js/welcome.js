@@ -1,25 +1,26 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=8.18';
-import { APP_VERSION } from './version.js?v=8.18';
-import { esc, toast, getPosition, uid } from './util.js?v=8.18';
-const openSkyAR = (...a) => import('./skyar.js?v=8.18').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.18';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.18';
-import { searchPlaces, placeName } from './api.js?v=8.18';
-import { update } from './storage.js?v=8.18';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.18';
-import { render, setTab } from './app.js?v=8.18';
-import { openAligner, openTideWindows } from './planners.js?v=8.18';
-import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.18';
-import { loadBandArt, drawBand } from './band.js?v=8.18';
-import { PIN_ICON } from './here.js?v=8.18';
-import { loadCrew } from './crews.js?v=8.18';
+import { openAccuracy } from './accuracy.js?v=8.19';
+import { APP_VERSION } from './version.js?v=8.19';
+import { esc, toast, getPosition, uid } from './util.js?v=8.19';
+const openSkyAR = (...a) => import('./skyar.js?v=8.19').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.19';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.19';
+import { searchPlaces, placeName } from './api.js?v=8.19';
+import { update } from './storage.js?v=8.19';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.19';
+import { render, setTab } from './app.js?v=8.19';
+import { openAligner, openTideWindows } from './planners.js?v=8.19';
+import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.19';
+import { loadBandArt, drawBand } from './band.js?v=8.19';
+import { PIN_ICON } from './here.js?v=8.19';
+import { loadCrew } from './crews.js?v=8.19';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.19', date: '16 Dec', title: 'The light map', items: ['The light dial is now the light map. Open it from a session\'s briefing, or from Tools. It shows the spot on a satellite map, with rays for sunrise, sunset, moonrise and moonset, and for the sun and moon at the time you pick.', 'The ring around the pin is the sky seen from above. The sun\'s track runs across it, closer to the pin the higher it climbs, coloured by the light. The moon\'s track is dashed.', 'Drag along the timeline to move through the day. Tap a time at the top, like Sunset or Blue hour, to jump straight there. It also tells you how long shadows are.', 'Drag the pin to try another standpoint. Tap Line it up, then a lighthouse or peak, to see how far off the sun is, and Find dates for when the sun or moon rises or sets behind it.'] },
   { v: '8.18', date: '16 Dec', title: 'Ready for travel', items: ['Spots a long way from home, like overseas, no longer get a leave time from your home. They show when to be there instead. Alerts say the same.', 'The cloud map names places around Bali, and the compass in Sky view and Field mode allows for the magnetic difference there.'] },
   { v: '8.17', date: '15 Dec', title: 'Look back at past shoots', items: ['New Past shoots, in Plans under History. It lists every shoot you\'ve been to, with low, mid and high cloud at the time, Tidelight\'s score and your rating. Filter by spot, by sunrise or sunset, or just the ones you rated 7 or more.', 'Tap a shoot for the full sky that day: cloud, rain, wind and direction, visibility, humidity and the moon. At coastal spots it shows the tide height, whether it was rising or falling, and the waves too.', 'Compare with an upcoming session puts that shoot next to a coming one, row by row, tide included, and says how alike the two are.', 'Session briefings now list your rated shoots that had a similar sky, so you can see how they turned out.'] },
   { v: '8.16', date: '14 Dec', title: 'Fog on its own in the cloud map', items: ['In the cloud map you can now show fog by itself. Turn off Low, Mid and High and leave Fog on.', 'Turning Fog off brings the cloud layers back, so the map is never empty.'] },

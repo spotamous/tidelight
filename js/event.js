@@ -1,20 +1,20 @@
 // Tidelight: A session's briefing: the full detail sheet for one sunrise, sunset or night.
-import { cap, esc, fmtTime, toast, compass } from './util.js?v=8.18';
-import { gearFor } from './gear.js?v=8.18';
-import { coverUrl } from './photos.js?v=8.18';
-import { HUNT_LABEL } from './hunts.js?v=8.18';
-import { currentUser } from './sync.js?v=8.18';
-import { MIN_KEEPERS, personalModelSummary, tempAt } from './scoring.js?v=8.18';
-const openSkyAR = (...a) => import('./skyar.js?v=8.18').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { hasAI, aiBriefing, briefingContext } from './ai.js?v=8.18';
-import { $, briefing, closeSheet, eventIndex, huntList, openSheet, placeTz, S, sessionName } from './core.js?v=8.18';
-import { ideasFor } from './ideas.js?v=8.18';
-import { avatarStack, cloudChips, commitPanel, huntPhrase, sceneOfEvent, labModel, partBar, phaseColor, runCounts, sessionWhen, skyClass, skyOf, toneDot, toneOf, whySentence } from './forecast.js?v=8.18';
-import { crewGoing, crewState, goingText, openShareSheet } from './crews.js?v=8.18';
-import { tideChart, wireTide } from './tools.js?v=8.18';
-import { drawHere, saveHere } from './here.js?v=8.18';
-import { openShareCard } from './planners.js?v=8.18';
-import { addPlan } from './plans.js?v=8.18';
+import { cap, esc, fmtTime, toast, compass } from './util.js?v=8.19';
+import { gearFor } from './gear.js?v=8.19';
+import { coverUrl } from './photos.js?v=8.19';
+import { HUNT_LABEL } from './hunts.js?v=8.19';
+import { currentUser } from './sync.js?v=8.19';
+import { MIN_KEEPERS, personalModelSummary, tempAt } from './scoring.js?v=8.19';
+const openSkyAR = (...a) => import('./skyar.js?v=8.19').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { hasAI, aiBriefing, briefingContext } from './ai.js?v=8.19';
+import { $, briefing, closeSheet, eventIndex, huntList, openSheet, placeTz, S, sessionName } from './core.js?v=8.19';
+import { ideasFor } from './ideas.js?v=8.19';
+import { avatarStack, cloudChips, commitPanel, huntPhrase, sceneOfEvent, labModel, partBar, phaseColor, runCounts, sessionWhen, skyClass, skyOf, toneDot, toneOf, whySentence } from './forecast.js?v=8.19';
+import { crewGoing, crewState, goingText, openShareSheet } from './crews.js?v=8.19';
+import { tideChart, wireTide } from './tools.js?v=8.19';
+import { drawHere, saveHere } from './here.js?v=8.19';
+import { openShareCard } from './planners.js?v=8.19';
+import { addPlan } from './plans.js?v=8.19';
 
 /* ================= event detail ================= */
 
@@ -111,7 +111,7 @@ export function openEvent(key) {
     <div class="bf-loc" role="group" aria-label="On location">
       <button class="bf-loc-btn" data-compass="${esc(e.key)}">${bi('compass', 26)}<span>Compass</span></button>
       <button class="bf-loc-btn" id="skyBtn">${bi('eye', 26)}<span>Sky view</span></button>
-      <button class="bf-loc-btn" data-dial="${esc(e.key)}">${bi('sun', 26)}<span>Light dial</span></button>
+      <button class="bf-loc-btn" data-dial="${esc(e.key)}">${bi('sun', 26)}<span>Light map</span></button>
     </div>
     <div class="bf-pills" role="group" aria-label="More">
       ${labModel(e) ? `<button class="bf-pill" data-lab="${esc(e.key)}">${bi('cloud', 20)}<span>Try other weather</span></button>` : ''}
@@ -144,7 +144,7 @@ export function openEvent(key) {
   `);
   runCounts($('#sheetBody'));
   wireTide(e);
-  if (!e.spot.here) import('./journal.js?v=8.18').then(m => m.fillSimilar(e, $('#bfPast'))).catch(() => {});
+  if (!e.spot.here) import('./journal.js?v=8.19').then(m => m.fillSimilar(e, $('#bfPast'))).catch(() => {});
   if (e.spot.here) { $('#hereBack').onclick = () => drawHere(); $('#hereSave').onclick = () => saveHere(); }
   $('#cardBtn').onclick = () => openShareCard(e);
   // the sky over this spot, in its own time zone (whether you're standing there or planning from home)

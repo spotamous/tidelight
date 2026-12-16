@@ -3,7 +3,7 @@
 // - Forecast, tide and aurora data: network first, falling back to the last saved copy.
 // - Map tiles you've viewed are kept for offline use; live radar is never cached.
 // Bump VERSION with each release (matches APP_VERSION in js/version.js).
-const VERSION = '8.18';
+const VERSION = '8.19';
 const SHELL = `tidelight-shell-${VERSION}`;
 const DATA = 'tidelight-data';
 const TILES = 'tidelight-tiles';
@@ -14,7 +14,7 @@ const MAX_TILES = 600;
 
 // The whole app, saved as soon as an update installs, so it all works offline even if you never
 // reopened it on a connection. Add new js/ files here (the release check in README catches a missing one).
-const CODE = ['app', 'core', 'journal', 'forecast', 'event', 'crews', 'plans', 'spots', 'field', 'here', 'planners', 'tools', 'you', 'welcome',
+const CODE = ['app', 'core', 'journal', 'lightmap', 'forecast', 'event', 'crews', 'plans', 'spots', 'field', 'here', 'planners', 'tools', 'you', 'welcome',
   'records', 'accuracy', 'report', 'version', 'skyar', 'seas', 'seasui', 'storms', 'stormsui', 'cloudmap', 'lightscene', 'sky3d', 'cloudsat', 'band', 'examples', 'stormcheck', 'ideas', 'api', 'scoring', 'hunts', 'storage', 'sync', 'photos', 'gear', 'ai', 'util', 'config'];
 const STYLES = ['styles', 'glass', 'festive', 'v8'];
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png?v=3', './icons/icon-192.png?v=3',
