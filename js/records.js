@@ -1,10 +1,10 @@
 // Tidelight: shoot records. For every planned shoot: what was forecast when you planned it, the last
 // forecast before it, what the weather actually did, and how Tidelight's call compared with your rating.
 // This is what lets the score be checked (and improved) against real shoots rather than guesswork.
-import { update } from './storage.js?v=8.20';
-import { fetchPast, fetchSignals, PAST_LIMIT_DAYS } from './api.js?v=8.20';
-import { evaluateSpot, ratingScore, labelFor, horizonBlock, aodAt } from './scoring.js?v=8.20';
-import { S, allEvents, freshHooks } from './core.js?v=8.20';
+import { update } from './storage.js?v=8.21';
+import { fetchPast, fetchSignals, PAST_LIMIT_DAYS } from './api.js?v=8.21';
+import { evaluateSpot, ratingScore, labelFor, horizonBlock, aodAt } from './scoring.js?v=8.21';
+import { S, allEvents, freshHooks } from './core.js?v=8.21';
 
 /* ---------- the calls ---------- */
 // The same cut-offs as everywhere else: Go 75+, Maybe 50 to 74, Skip under 50; and for your rating,
@@ -113,6 +113,7 @@ export function fillActuals({ max = 8 } = {}) {
         actual = { at: Math.round(now), error: true };
       }
       update(s => { const pl = s.plans.find(x => x.id === p.id); if (pl) pl.actual = actual; });
+      import('./share.js?v=8.21').then(m => m.shareRated([p.id])).catch(() => {});
       n++;
     }
     return n;

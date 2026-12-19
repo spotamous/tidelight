@@ -2,9 +2,9 @@
 // Local-first: the app always works from this device's copy. When signed in, it merges with your
 // private copy in Supabase record by record (newest change wins, deletions are remembered), then
 // uploads the result. Spot photos sync through a private storage bucket. The Claude key never syncs.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=8.20';
-import { getState, update, applyMerged, onLocalChange, COLLECTIONS, syncedSettings } from './storage.js?v=8.20';
-import { getPhotoBlob, putPhotoBlob, hasPhoto } from './photos.js?v=8.20';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=8.21';
+import { getState, update, applyMerged, onLocalChange, COLLECTIONS, syncedSettings } from './storage.js?v=8.21';
+import { getPhotoBlob, putPhotoBlob, hasPhoto } from './photos.js?v=8.21';
 
 const TABLE = 'user_state';
 const BUCKET = 'photos';
@@ -359,6 +359,21 @@ export async function reportError(row) {
   const { error } = await client.from('app_errors').insert({ ...row, user_id: session?.user?.id || null });
   if (error) throw new Error(error.message);
   return true;
+}
+
+// 8.21: rated shoots shared to tune the score for everyone (opt in, You → Score tuning).
+// Weather and ratings only: no spot names, places or photos.
+export async function shareSamples(rows) {
+  const uid = need();
+  if (!rows.length) return 0;
+  const { error } = await client.from('rating_samples').upsert(rows.map(r => ({ ...r, user_id: uid, updated_at: new Date().toISOString() })), { onConflict: 'user_id,plan_id' });
+  if (error) throw new Error(/does not exist/.test(error.message) ? "Sharing isn't set up yet." : error.message);
+  return rows.length;
+}
+export async function unshareSamples() {
+  const uid = need();
+  const { error } = await client.from('rating_samples').delete().eq('user_id', uid);
+  if (error) throw new Error(error.message);
 }
 
 // Research (7.9.4): a storm night checked against archived weather, saved for tuning the storm score.

@@ -1,18 +1,18 @@
 // Tidelight: The Plans tab: upcoming, crew and history views, gear lists, alarms and rating a shoot.
-import { update } from './storage.js?v=8.20';
-import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast, compass, windText } from './util.js?v=8.20';
-import { gearFor } from './gear.js?v=8.20';
-import { currentUser, unshareFromCrew } from './sync.js?v=8.20';
-import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.20';
-import { fetchHistorical } from './api.js?v=8.20';
-import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.20';
-import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.20';
-import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.20';
-import { untilText } from './field.js?v=8.20';
-import { render, setTab } from './app.js?v=8.20';
-import { snap, forecastOf } from './records.js?v=8.20';
-import { coverUrl } from './photos.js?v=8.20';
-import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.20';
+import { update } from './storage.js?v=8.21';
+import { uid, downloadFile, esc, fmtDay, fmtTime, fmtWeekday, cap, toast, compass, windText } from './util.js?v=8.21';
+import { gearFor } from './gear.js?v=8.21';
+import { currentUser, unshareFromCrew } from './sync.js?v=8.21';
+import { RATING_TAGS, ratingScore, featureVector, labelFor } from './scoring.js?v=8.21';
+import { fetchHistorical } from './api.js?v=8.21';
+import { crewPanel, crewState, loadCrew, openShareSheet, sessionKeyOf, wireCrewPanel } from './crews.js?v=8.21';
+import { $, $$, S, allEvents, briefing, chips, closeSheet, ensureForecasts, eventIndex, openSheet, sessionName, ui } from './core.js?v=8.21';
+import { TYPE_NAME, whyLine, sceneOfEvent } from './forecast.js?v=8.21';
+import { untilText } from './field.js?v=8.21';
+import { render, setTab } from './app.js?v=8.21';
+import { snap, forecastOf } from './records.js?v=8.21';
+import { coverUrl } from './photos.js?v=8.21';
+import { accuracySummary, openQuickRate, openRecord, verdictMark, wireAccuracySummary } from './accuracy.js?v=8.21';
 
 /* ================= plans ================= */
 
@@ -205,7 +205,7 @@ export async function renderPlans(v, refreshed = false) {
   $$('[data-pview]', v).forEach(b => b.onclick = () => { ui.plansView = b.dataset.pview; renderPlans(v); });
   $('#logUnplanned', v).onclick = () => openUnplanned(v);
   const oj = $('#openJournal', v);
-  if (oj) oj.onclick = () => import('./journal.js?v=8.20').then(m => m.openJournal());
+  if (oj) oj.onclick = () => import('./journal.js?v=8.21').then(m => m.openJournal());
   if (ui.focusPlanKey) {
     const fp = S().plans.find(p => p.key === ui.focusPlanKey); ui.focusPlanKey = null;
     const el = fp && ($(`[data-item="${fp.id}"]`, v) || $('.next-up', v));
@@ -392,6 +392,7 @@ export async function ratePlan(id, score10, tags, btn, { quiet = false } = {}) {
       date: p.t * 1000, lat: p.lat, lon: p.lon, spotName: p.spotName, features, thumb: null,
     });
   });
+  import('./share.js?v=8.21').then(m => m.shareRated([id])).catch(() => {});
   if (quiet) { render(); return; }   // (field mode shows its own thanks)
   closeSheet();
   toast(tags.some(t => RATING_TAGS.notLight.some(([k]) => k === t)) ? `Saved: ${score10}/10. Marked as not the light's fault, so it won't teach the score.` : `Saved: ${score10}/10. Your score just learned from that.`, 4500);

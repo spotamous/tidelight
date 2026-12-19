@@ -1,25 +1,25 @@
 // Tidelight: The You tab: light profile, account, alerts, settings, kit, data and feedback.
-import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.20';
-import { pageAccuracy } from './accuracy.js?v=8.20';
-import { accuracyReport, accuracyLine } from './records.js?v=8.20';
-import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.20';
-import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.20';
-import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.20';
-import { APP_VERSION } from './version.js?v=8.20';
-import { update, exportData, importData, resetAll } from './storage.js?v=8.20';
-import { fetchHistorical } from './api.js?v=8.20';
-import { VAPID_PUBLIC_KEY } from './config.js?v=8.20';
-import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.20';
-import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.20';
-import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.20';
+import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.21';
+import { pageAccuracy } from './accuracy.js?v=8.21';
+import { accuracyReport, accuracyLine } from './records.js?v=8.21';
+import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.21';
+import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.21';
+import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.21';
+import { APP_VERSION } from './version.js?v=8.21';
+import { update, exportData, importData, resetAll } from './storage.js?v=8.21';
+import { fetchHistorical } from './api.js?v=8.21';
+import { VAPID_PUBLIC_KEY } from './config.js?v=8.21';
+import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.21';
+import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.21';
+import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.21';
 // The welcome screens load when first opened (8.12).
-const welcomeMod = () => import('./welcome.js?v=8.20');
+const welcomeMod = () => import('./welcome.js?v=8.21');
 const hasNews = () => localStorage.getItem('tidelight:seenVersion') !== APP_VERSION;
 const openTour = (...a) => welcomeMod().then(m => m.openTour(...a));
 const openWelcome = (...a) => welcomeMod().then(m => m.openWelcome(...a));
 const openWhatsNew = (...a) => welcomeMod().then(m => m.openWhatsNew(...a));
-import { openSpotDetail } from './spots.js?v=8.20';
-import { render, setTab } from './app.js?v=8.20';
+import { openSpotDetail } from './spots.js?v=8.21';
+import { render, setTab } from './app.js?v=8.21';
 
 /* ================= coach ================= */
 
@@ -554,6 +554,9 @@ export function pageTuning(v) {
     <label class="switch-row"><span><strong>Learn from my ratings</strong><small>Applies to the forecast, briefings and alerts. Spots you've set yourself always follow your setting.</small></span>
       <input type="checkbox" id="tuneOn" role="switch" ${on ? 'checked' : ''}></label>
 
+    <label class="switch-row"><span><strong>Help improve the scores for everyone</strong><small>Shares your rated shoots with Tyson to tune the score: the weather at each shoot, Tidelight's score and your rating. No spot names, places or photos. Turn it off to remove what you've shared.</small></span>
+      <input type="checkbox" id="shareOn" role="switch" ${st.settings.shareRatings === true ? 'checked' : ''}></label>
+
     <h3 class="sec">What it has learned</h3>
     ${perSpot.length ? perSpot.map(({ sp, fl, n }) => `<div class="hist-row">
         <span class="hist-name">${esc(sp.name)}<small>${fl.source === 'yours'
@@ -590,6 +593,14 @@ export function pageTuning(v) {
     renderYou(v);
   };
   $$('[data-open-spot]', v).forEach(b => b.onclick = () => openSpotDetail(b.dataset.openSpot));
+  $('#shareOn').onchange = async ev => {
+    const on = ev.target.checked;
+    if (on && !currentUser()) { ev.target.checked = false; toast('Sign in under Account and sync first, so your shoots can be sent.', 4500); return; }
+    update(s2 => { s2.settings.shareRatings = on; });
+    const m = await import('./share.js?v=8.21'), sy = await import('./sync.js?v=8.21');
+    if (on) { const n = await m.shareRated(); toast(n ? `Thanks. ${n} rated shoot${n === 1 ? '' : 's'} shared.` : 'Thanks. Shoots you rate from now on will be shared.', 4000); }
+    else { try { await sy.unshareSamples(); toast('Sharing off. What you shared has been removed.', 4000); } catch { toast("Sharing off. Couldn't remove what was shared yet; try again when you're online.", 5000); } }
+  };
 }
 // Where the tester was before opening feedback, so the note says which screen it's about.
 export function pageFeedback(v) {
