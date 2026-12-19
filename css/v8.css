@@ -765,3 +765,78 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 .acc-habits div { padding: 10px; border-radius: 12px; background: rgba(242, 238, 232, .05); text-align: center; }
 .acc-habits dt { font-size: .78rem; color: rgba(242, 238, 232, .65); }
 .acc-habits dd { margin: 2px 0 0; font-size: 1.2rem; }
+
+/* =================== 8.23: dream conditions =================== */
+.dr-slot { display: grid; gap: 10px; margin: 12px 0; }
+.dr-card { display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; color: inherit; font: inherit; padding: 15px; border-radius: 22px; border: 1px solid rgba(242, 238, 232, .12); background: var(--lg-fill) padding-box, var(--lg-rim) border-box; box-shadow: var(--lg-shadow); cursor: pointer; }
+.dr-card.match { border: 1px solid rgba(245, 183, 122, .55); background: linear-gradient(160deg, rgba(245, 183, 122, .22), rgba(159, 181, 242, .12) 70%), rgba(18, 25, 40, .85); box-shadow: 0 12px 34px rgba(0, 0, 0, .4), 0 0 30px rgba(245, 183, 122, .18); }
+.dr-card.possible { border: 1px dashed rgba(245, 183, 122, .45); }
+.dr-top { display: flex; align-items: center; gap: 8px; }
+.dr-kind { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #F5B77A; }
+.dr-card.near .dr-kind { color: rgba(242, 238, 232, .75); }
+.dr-where { margin-left: auto; font-size: .78rem; color: rgba(242, 238, 232, .75); text-align: right; }
+.dr-name { font: 400 1.25rem/1.25 var(--serif, Lora, serif); }
+.dr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dr-chip { display: inline-flex; align-items: center; gap: 4px; font-size: .76rem; padding: 4px 9px; border-radius: 99px; background: rgba(242, 238, 232, .07); color: rgba(242, 238, 232, .88); }
+.dr-chip.ok svg, .dr-row.ok i { color: #7FE3C0; }
+.dr-chip.no svg, .dr-row.no i { color: #FFA487; }
+.dr-chip.unk svg, .dr-row.unk i { color: rgba(242, 238, 232, .55); }
+.dr-foot { display: flex; justify-content: space-between; gap: 10px; font-size: .82rem; color: rgba(242, 238, 232, .78); }
+.dr-foot b { color: #F5B77A; font-weight: 500; white-space: nowrap; }
+.dr-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px; border-radius: 99px; font-size: .7rem; font-weight: 600; letter-spacing: .03em; color: #1A1208; background: #F5B77A; vertical-align: middle; }
+.dr-badge.possible { color: #F5B77A; background: rgba(245, 183, 122, .16); }
+.call-eyebrow .dr-badge { margin-left: 0; }
+.dr-eyebrow { display: flex; align-items: center; gap: 6px; color: #F5B77A; }
+.dr-eyebrow.near { color: rgba(242, 238, 232, .75); }
+.dr-parts { display: grid; gap: 6px; margin: 12px 0; }
+.dr-part { padding: 12px 14px; border-radius: 18px; background: var(--lg-fill) padding-box, var(--lg-rim) border-box; border: 1px solid transparent; }
+.dr-part-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.dr-when { font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; color: #1A1208; background: #F5B77A; }
+.dr-when.night { color: #0B1020; background: #9FB5F2; }
+.dr-when.day { color: #0B1014; background: #CFE3D9; }
+.dr-row { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(242, 238, 232, .07); font-size: .9rem; }
+.dr-row span small { display: block; font-size: .76rem; color: rgba(242, 238, 232, .62); }
+.dr-row span > small:first-child { display: inline; margin-left: 4px; }
+.dr-row b { font-weight: 500; text-align: right; }
+.dr-then { padding: 2px 18px; font-size: .78rem; color: rgba(242, 238, 232, .68); border-left: 2px solid rgba(159, 181, 242, .6); margin-left: 16px; }
+.dr-list { display: grid; gap: 6px; }
+.dr-ic { width: 34px; height: 34px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: rgba(242, 238, 232, .6); background: rgba(242, 238, 232, .07); }
+.dr-ic.match, .dr-ic.possible { color: #F5B77A; background: rgba(245, 183, 122, .16); }
+.dr-add { margin-top: 8px; }
+.dr-ideas div { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
+.dr-ideas button, .dr-pick button { min-height: 36px; padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(245, 183, 122, .35); background: rgba(245, 183, 122, .08); color: #F2EEE8; font: inherit; font-size: .85rem; cursor: pointer; }
+.dr-namel { display: grid; gap: 6px; margin-bottom: 12px; }
+.dr-edpart { margin: 0 0 6px; padding: 12px 14px; border-radius: 18px; border: 1px solid rgba(242, 238, 232, .12); background: rgba(18, 25, 40, .55); min-width: 0; }
+.dr-edpart legend { font-size: .76rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(242, 238, 232, .7); padding: 0 6px; }
+.dr-whens { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.dr-whens button { min-height: 40px; border-radius: 20px; border: 1px solid rgba(242, 238, 232, .14); background: transparent; color: rgba(242, 238, 232, .8); font: inherit; font-size: .82rem; cursor: pointer; }
+.dr-whens button.on { background: #F5B77A; border-color: #F5B77A; color: #1A1208; font-weight: 600; }
+.dr-cond { padding: 10px 0; border-top: 1px solid rgba(242, 238, 232, .08); }
+.dr-cond-head { display: flex; align-items: center; gap: 8px; }
+.dr-cond-head b { flex: 1; font-weight: 500; }
+.dr-must { min-height: 32px; min-width: 56px; padding: 0 10px; border-radius: 99px; border: 1px solid rgba(242, 238, 232, .2); background: transparent; color: rgba(242, 238, 232, .8); font: inherit; font-size: .78rem; cursor: pointer; }
+.dr-must.on { background: rgba(255, 123, 84, .2); border-color: rgba(255, 123, 84, .5); color: #FFC2AE; }
+.dr-x { width: 36px; height: 36px; border-radius: 18px; border: 0; background: rgba(242, 238, 232, .06); color: rgba(242, 238, 232, .75); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.dr-cond-ed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.dr-cond-ed input[type=number] { width: 80px; }
+.dr-cond-ed select { width: auto; }
+.dr-op, .dr-unit { font-size: .85rem; color: rgba(242, 238, 232, .72); }
+.dr-dirs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; width: 100%; }
+.dr-dirs.months { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.dr-dirs button { min-height: 36px; padding: 0; border-radius: 10px; border: 1px solid rgba(242, 238, 232, .14); background: transparent; color: rgba(242, 238, 232, .8); font: inherit; font-size: .74rem; cursor: pointer; }
+.dr-dirs button.on { background: rgba(245, 183, 122, .25); border-color: rgba(245, 183, 122, .6); color: #F2EEE8; font-weight: 600; }
+.dr-addc { width: 100%; min-height: 44px; margin-top: 6px; border-radius: 14px; border: 1px dashed rgba(245, 183, 122, .45); background: transparent; color: #F5B77A; font: inherit; font-weight: 500; cursor: pointer; }
+.dr-pick { margin-top: 8px; padding: 10px; border-radius: 14px; background: rgba(242, 238, 232, .04); }
+.dr-pick-g p { margin: 6px 0 4px; font-size: .74rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: rgba(242, 238, 232, .65); }
+.dr-pick-g { display: flex; flex-wrap: wrap; gap: 6px; }
+.dr-pick-g p { flex-basis: 100%; }
+.dr-rmpart { margin-top: 6px; }
+.dr-addpart { width: 100%; margin: 6px 0 12px; }
+.dr-card, .dr-card * { letter-spacing: normal; text-transform: none; }
+.dr-card .dr-kind { letter-spacing: .06em; text-transform: uppercase; }
+.dr-spotrow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 18px; border: 1px solid transparent; background: var(--lg-fill) padding-box, var(--lg-rim) border-box; color: inherit; font: inherit; text-align: left; cursor: pointer; letter-spacing: normal; }
+.dr-sr-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.dr-sr-text b { font: 400 1.05rem/1.25 var(--serif, Lora, serif); }
+.dr-sr-text small { font-size: .8rem; color: rgba(242, 238, 232, .68); }
+.dr-sr-next.match, .dr-sr-next.possible { color: #F5B77A; }
+.dr-sr-go { font-size: 1.4rem; color: rgba(242, 238, 232, .5); }

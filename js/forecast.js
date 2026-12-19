@@ -1,24 +1,25 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.22';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.22';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, buildsNear, setKp, huntWord } from './hunts.js?v=8.22';
-import { update } from './storage.js?v=8.22';
-import { unshareFromCrew, syncNow } from './sync.js?v=8.22';
-import { coverUrl } from './photos.js?v=8.22';
-import { fetchForecasts, fetchKp } from './api.js?v=8.22';
-import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.22';
-import { render } from './app.js?v=8.22';
-import { openSpotForm, openSpotDetail } from './spots.js?v=8.22';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.22';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.22';
-import { untilText } from './field.js?v=8.22';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=8.22';
-import { PIN_ICON, openHere } from './here.js?v=8.22';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.23';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.23';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, buildsNear, setKp, huntWord } from './hunts.js?v=8.23';
+import { update } from './storage.js?v=8.23';
+import { unshareFromCrew, syncNow } from './sync.js?v=8.23';
+import { coverUrl } from './photos.js?v=8.23';
+import { fetchForecasts, fetchKp } from './api.js?v=8.23';
+import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.23';
+import { render } from './app.js?v=8.23';
+import { openSpotForm, openSpotDetail } from './spots.js?v=8.23';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.23';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.23';
+import { dreamBanner, wireDreams, tagDreams, dreamRank, dreamBadge } from './dreamsui.js?v=8.23';
+import { untilText } from './field.js?v=8.23';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=8.23';
+import { PIN_ICON, openHere } from './here.js?v=8.23';
 // The cloud map (and its artwork code) loads when first needed, not at start (8.12).
-const cloudMod = () => import('./cloudmap.js?v=8.22');
+const cloudMod = () => import('./cloudmap.js?v=8.23');
 const openCloudMap = (...a) => cloudMod().then(m => m.openCloudMap(...a));
 const prefetchCloud = (...a) => setTimeout(() => cloudMod().then(m => m.prefetchCloud(...a)), 2500);
-import { loadBandArt, drawBand } from './band.js?v=8.22';
+import { loadBandArt, drawBand } from './band.js?v=8.23';
 
 /* ================= forecast ================= */
 
@@ -481,7 +482,7 @@ export function weekStrip(allEvs, offset) {
   const evs = only ? allEvs.filter(e => e.type === only) : allEvs;
   for (let i = 0; i < 7; i++) {
     const t = now + i * 86400;
-    const best = evs.filter(e => e.dayIdx === i).sort((a, b) => b.score - a.score)[0];
+    const best = evs.filter(e => e.dayIdx === i).sort((a, b) => dreamRank(b) - dreamRank(a) || b.score - a.score)[0];
     const wd = fmtWeekday(t, offset);
     const date = fmtDayDate(t, offset).split(' ')[1] || '';
     const label = i === 0 ? 'Today' : wd.slice(0, 3);
@@ -584,7 +585,7 @@ export function callCard(e, nav = null, nowHtml = '') {
     <div class="call-sky has-photo ${photo ? '' : 'art'}" data-ev="${esc(e.key)}" style="background-image:url('${photo || sceneOfEvent(e)}')">
       ${e.spot?.example && photo ? '<span class="call-credit">Photo: Tyson Waldron</span>' : ''}
       <div class="call-top">
-        <h2 class="call-verdict" id="callVerdict"><small class="call-eyebrow">Light outlook</small>${esc(huntPhrase(e))}</h2>
+        <h2 class="call-verdict" id="callVerdict"><small class="call-eyebrow">${e.dream ? dreamBadge(e) : 'Light outlook'}</small>${esc(huntPhrase(e))}</h2>
         ${lab
           ? `<button class="call-score" data-lab="${esc(e.key)}" aria-label="Score ${e.score} out of 100. Try other weather">${score}<small>Try other weather</small></button>`
           : `<p class="call-score" role="img" aria-label="Score ${e.score} out of 100">${score}</p>`}
@@ -856,7 +857,7 @@ export async function renderForecast(v) {
   if (ui.weekType === 'storms' && !showStorms()) ui.weekType = 'all';
   // Storms load in the background for the banner; the Storms view waits for them itself.
   if (showStorms() && !stormsFresh() && ui.weekType !== 'storms') ensureStorms().then(() => { const slot = $('#stormSlot'); if (slot && ui.tab === 'forecast') { slot.innerHTML = stormsBanner(); const b = slot.querySelector('[data-weektype]'); if (b) b.onclick = () => { ui.weekType = 'storms'; try { localStorage.setItem('tidelight:weekType', 'storms'); } catch {} renderForecast(v).then(() => window.scrollTo({ top: 0 })); }; } }).catch(() => {});
-  const evs = nextDays(7);
+  const evs = tagDreams(nextDays(7));   // 8.23: sessions a dream lands on rank first
   indexEvents(evs);
   const offset = evs[0]?.offset ?? -new Date().getTimezoneOffset() * 60;
   if (ui.homeDay == null || ui.homeDay > 6) ui.homeDay = nextLightDay(evs);
@@ -864,7 +865,7 @@ export async function renderForecast(v) {
   const now = Date.now() / 1000;
   // With Sunrise or Sunset picked above the week, the whole day shows only that kind of session.
   const shown = e => ui.weekType === 'all' || e.type === ui.weekType;
-  const dayEvs = evs.filter(e => e.dayIdx === ui.homeDay && shown(e)).sort((a, b) => b.score - a.score);
+  const dayEvs = evs.filter(e => e.dayIdx === ui.homeDay && shown(e)).sort((a, b) => dreamRank(b) - dreamRank(a) || b.score - a.score);
   const best = dayEvs[0];
   // A plan you've made on this day leads; otherwise the day's best session.
   const plannedKeys = new Set(st.plans.map(p => p.key));
@@ -908,7 +909,7 @@ export async function renderForecast(v) {
   const nowLine = now > w0 && now < w0 + 86400 ? `<span class="band-now" style="left:${band.pos(now)}%" aria-hidden="true"></span>` : '';
 
   const others = dayEvs.filter(e => e.key !== ui.homeSel).sort((a, b) => a.t - b.t);
-  const order = [...dayEvs].sort((a, b) => b.score - a.score || a.t - b.t);   // slide order: best first
+  const order = [...dayEvs].sort((a, b) => dreamRank(b) - dreamRank(a) || b.score - a.score || a.t - b.t);   // slide order: best first
   const nextWithLight = [1, 2, 3, 4, 5, 6].map(d => ui.homeDay + d).find(d => d <= 6 && evs.some(e => e.dayIdx === d && shown(e)));
 
   const wireFilter = () => $$('[data-weektype]', v).forEach(b => b.onclick = () => {
@@ -940,6 +941,7 @@ export async function renderForecast(v) {
   v.innerHTML = `
     ${forecastAlerts(st, failed)}
     ${weekStrip(evs, viewOff)}
+    ${dreamBanner()}
     ${seasBanner()}
     <div id="stormSlot">${stormsBanner()}</div>
     <div class="home-grid ${ui.homeAnimate ? 'enter' : ''}">
@@ -991,7 +993,7 @@ export async function renderForecast(v) {
         ${coverUrl(e.spot)
           ? `<span class="other-sky has-photo ${scoreTone(e.score)}" style="background-image:url('${coverUrl(e.spot)}')"><b class="num">${e.score}</b></span>`
           : `<span class="other-sky ${skyClass(e)} ${scoreTone(e.score)}" style="background:${skyOf(e)}"><b class="num">${e.score}</b></span>`}
-        <span class="other-name">${esc(e.spot.name)}<small>${TYPE_NAME[e.type]} ${shortWhen(e)}${e.topHunt !== 'colour' ? `, ${huntWord(e.topHunt)}` : ''}${unsure(e) ? ', models disagree' : ''}</small></span>
+        <span class="other-name">${esc(e.spot.name)}${dreamBadge(e)}<small>${TYPE_NAME[e.type]} ${shortWhen(e)}${e.topHunt !== 'colour' ? `, ${huntWord(e.topHunt)}` : ''}${unsure(e) ? ', models disagree' : ''}</small></span>
         <span class="other-verdict ${plannedKeys.has(e.key) ? 'planned' : e.score >= 75 ? 'go' : ''}">${plannedKeys.has(e.key) ? `${toneDot(100)}Planned` : `${toneDot(e.score)}${e.score >= 75 ? 'Go' : e.score >= 50 ? 'Maybe' : 'Skip'}`}</span>
       </button>`).join('')}
     </section>` : ''}
@@ -1020,6 +1022,7 @@ export async function renderForecast(v) {
     transitionHome(v, dir);
   };
   wireFilter();
+  wireDreams(v);
   $$('[data-day]', v).forEach(b => b.onclick = () => pickDay(Number(b.dataset.day)));
   const step = d => {
     const i = order.findIndex(e => e.key === ui.homeSel) + d;
@@ -1040,7 +1043,7 @@ export async function renderForecast(v) {
   $('#cloudBtn', v).onclick = () => openCloudMap({ t: sel?.t ?? null, lat: sel?.spot?.lat ?? null, lon: sel?.spot?.lon ?? null });
   // Sky view: for the chosen session's spot and time, or right here, right now.
   const svb = $('#skyViewBtn', v);
-  if (svb) svb.onclick = () => import('./skyar.js?v=8.22').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
+  if (svb) svb.onclick = () => import('./skyar.js?v=8.23').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
   const re = $('#retryEmpty', v); if (re) re.onclick = () => refreshForecasts(re);
 }
 // Redraw the Forecast after a day or session change. Where View Transitions exist, the call slides
@@ -1061,7 +1064,7 @@ export async function refreshForecasts(btn, quiet = false) {
   const { out, failed } = await fetchForecasts(spots, { force: true, all: spots });
   Object.assign(forecasts, out);
   if (Object.keys(out).length) { try { localStorage.setItem('tidelight:lastFetch', String(Date.now())); } catch {} forecastsLanded(); }
-  if (spots.some(sp => huntsOf(sp).includes('aurora'))) fetchKp().then(setKp).catch(() => {});
+  if (spots.some(sp => (huntsOf(sp).includes('aurora') || (sp.dreams || []).some(d => d.parts?.some(x => x.conds?.some(c => c.k === 'aurora')))))) fetchKp().then(setKp).catch(() => {});
   syncNow();
   if (!quiet || failed.length) toast(!failed.length ? 'Forecasts updated.'
     : !Object.keys(out).length ? `Couldn't reach the weather service. Showing the forecast saved ${savedAgo()}.`

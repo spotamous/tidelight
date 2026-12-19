@@ -11,6 +11,7 @@ const { fmtTime, fmtDay, tzOffset } = M_util;
 const { seasForSpots, seasReady, seasSwell, seasWhen, seasLightLine } = M_seas;
 const { stormOutlook, bestArea, nearVictoria } = M_storms;
 const { haversineKm } = M_util;
+const { dreamsFor, dreamLine, missLine, wantsKp, WHEN } = M_dreams;
 
 // Storms are the same for everyone, so they're read once per run and only when someone needs them.
 let stormRun = null;
@@ -19,7 +20,7 @@ const stormWin = a => (a.win ? `${fmtTime(a.win.from, a.offset).replace(':00', '
 const stormExtra = a => (a.tags.includes('night') ? ' Lightning keeps going after dark.' : a.tags.includes('sunset') ? ' Peaking around sunset.' : '');
 const stormConf = a => (!a.conf ? '' : a.conf.showing === a.conf.of ? ` All ${a.conf.of} models agree.` : ` ${a.conf.showing} of ${a.conf.of} models agree.`);
 
-const DEFAULT_ALERTS = { go: true, threshold: 80, confident: true, calledOff: true, crew: true, rate: true, digest: true, digestDay: 4, digestHour: 19, quietStart: 21, quietEnd: 6, seas: true, seasEve: true, seasFade: true, storms: true, stormUpdates: true, stormFade: true, fog: true, fogFade: true, fogMin: 65, stormEvening: true, stormMin: 70 };
+const DEFAULT_ALERTS = { go: true, threshold: 80, confident: true, calledOff: true, crew: true, rate: true, digest: true, digestDay: 4, digestHour: 19, quietStart: 21, quietEnd: 6, seas: true, seasEve: true, seasFade: true, storms: true, stormUpdates: true, stormFade: true, fog: true, fogFade: true, fogMin: 65, dreams: true, dreamFade: true, stormEvening: true, stormMin: 70 };
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
@@ -86,9 +87,10 @@ async function checkUser(admin, uid) {
   const wantsSeas = (prefs.seas || prefs.seasEve || prefs.seasFade) && d.spots.some(seasReady);
   const wantsStorms = (prefs.storms || prefs.stormUpdates || prefs.stormFade) && (nearVictoria(settings.home) || d.spots.some(nearVictoria));
   const wantsFog = (prefs.fog || prefs.fogFade) && d.spots.some(s => (s.hunts || []).includes('fog'));
-  if (!prefs.go && !prefs.calledOff && !prefs.digest && !prefs.rate && !wantsSeas && !wantsStorms && !wantsFog) return { sent: 0 };
+  const wantsDreams = (prefs.dreams || prefs.dreamFade) && d.spots.some(s => (s.dreams || []).some(x => x.alert !== false && !x.off));
+  if (!prefs.go && !prefs.calledOff && !prefs.digest && !prefs.rate && !wantsSeas && !wantsStorms && !wantsFog && !wantsDreams) return { sent: 0 };
 
-  if (d.spots.some(s => (s.hunts || []).includes('aurora'))) { try { setKp(await fetchKp()); } catch { setKp([]); } }
+  if (d.spots.some(s => (s.hunts || []).includes('aurora')) || wantsKp(d.spots)) { try { setKp(await fetchKp()); } catch { setKp([]); } }
   const events = [];
   const dataOf = {};
   let offset = null;
@@ -148,6 +150,38 @@ async function checkUser(admin, uid) {
       tag: 'off-group', url: './',
     });
     off.forEach(({ e }) => toLog.push({ kind: 'off', key: e.key, score: e.score }));
+  }
+
+  // Dreams (8.23): your own recipe for a special shot at a spot. Word when every must lines up and the
+  // models agree (up to 4 days ahead), once per dream per day, and word if one you were told about falls
+  // through. Possible matches and near misses stay in the app.
+  if (wantsDreams && !quiet) {
+    const spotsA = d.spots.map(sp => ({ ...sp, dreams: (sp.dreams || []).filter(x => x.alert !== false) }));
+    let list = [];
+    try { list = dreamsFor(spotsA, dataOf, { now }); } catch (e) { console.error('dreams failed', e?.message); }
+    const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+    if (prefs.dreams) {
+      for (const m of list) {
+        if (m.status !== 'match' || m.t < now + 3600 || m.t > now + 4 * 86400 || done.has(`dream|${m.key}`)) continue;
+        const p0 = m.parts[0];
+        const then = m.parts.length > 1 ? `, then ${m.parts.slice(1).map(p => WHEN[p.when].toLowerCase()).join(', then ')}` : '';
+        toSend.push({ title: `Dream match ${fmtDay(m.t, m.offset)} at ${m.spot.name}`, body: `${m.dream.name}: ${dreamLine(m)}. ${WHEN[p0.when]} ${fmtTime(p0.t, m.offset)}${then}.${m.agree ? ` ${m.agree.ok} of ${m.agree.n} models agree.` : ''}`, tag: `dream-${m.key}`, url: `./#dream-${encodeURIComponent(m.key)}` });
+        toLog.push({ kind: 'dream', key: m.key, score: null });
+      }
+    }
+    if (prefs.dreamFade) {
+      for (const l of (log || []).filter(x => x.kind === 'dream')) {
+        if (done.has(`dream-off|${l.key}`)) continue;
+        const bits = l.key.split(':'), ymd = bits.pop(), did = bits.pop(), sid = bits.join(':');
+        const m = list.find(x => x.key === l.key);
+        if (m && m.status !== 'near') continue;
+        const sp = d.spots.find(x => x.id === sid), dr = sp?.dreams?.find(x => x.id === did);
+        if (!sp || !dr || !dataOf[sid]) continue;
+        if (Date.parse(ymd) / 1000 - (dataOf[sid].offset || 0) + 20 * 3600 < now) continue;   // that day's been and gone
+        toSend.push({ title: `Dream off: ${sp.name}`, body: `${dr.name} no longer lines up for ${fmtDay(Date.parse(ymd) / 1000 - (dataOf[sid].offset || 0) + 12 * 3600, dataOf[sid].offset || 0)}.${m ? ` ${cap1(missLine(m))}.` : ''}`, tag: `dream-${l.key}`, url: './' });
+        toLog.push({ kind: 'dream-off', key: l.key, score: null });
+      }
+    }
   }
 
   // How was the light? Asked once the light has finished, while it's fresh: sunset + 45 min, sunrise + 1 h,

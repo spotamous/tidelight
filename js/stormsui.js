@@ -1,10 +1,10 @@
 // Tidelight: storms on screen (7.8): the Storms view on the Forecast page, the banner that points to it,
 // and an area's full breakdown. The maths is in storms.js.
-import { esc, fmtTime, fmtDay } from './util.js?v=8.22';
-import { S, openSheet, ui } from './core.js?v=8.22';
-import { stormOutlook, bestArea, nearVictoria, STORM_DEFAULT_MIN, STORM_MODELS } from './storms.js?v=8.22';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.22';
-import { openNow } from './field.js?v=8.22';
+import { esc, fmtTime, fmtDay } from './util.js?v=8.23';
+import { S, openSheet, ui } from './core.js?v=8.23';
+import { stormOutlook, bestArea, nearVictoria, STORM_DEFAULT_MIN, STORM_MODELS } from './storms.js?v=8.23';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.23';
+import { openNow } from './field.js?v=8.23';
 
 export const BOLT_MARK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg>';
 const BOLT_ICON = BOLT_MARK.replace('width="14" height="14"', 'width="22" height="22"');
@@ -289,6 +289,6 @@ export function wireStormsView(v, { rerender }) {
   v.querySelectorAll('[data-stormarea]').forEach(b => b.onclick = () => openStormArea(b.dataset.stormarea));
   v.querySelectorAll('[data-stormrefresh],[data-stormretry]').forEach(b => b.onclick = () => { b.disabled = true; ensureStorms(true).catch(() => {}).finally(rerender); });
   const live = v.querySelector('#stormLive');
-  if (live) import('./stormradar.js?v=8.22').then(m => m.liveStorms(live, { steer: storms?.days[0]?.areas })).catch(() => { live.hidden = true; });
+  if (live) import('./stormradar.js?v=8.23').then(m => m.liveStorms(live, { steer: storms?.days[0]?.areas })).catch(() => { live.hidden = true; });
   if (!storms && !lastError) ensureStorms().catch(() => {}).finally(() => { if (ui.weekType === 'storms') rerender(); });
 }

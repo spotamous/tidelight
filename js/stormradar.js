@@ -3,10 +3,10 @@
 // where thunderstorm cores sit), matches each to where it was, and works out which way it's heading,
 // how fast, and whether it will pass near you. Radar shows rain, not lightning, so a heavy core is the
 // best sign of a storm that radar can give.
-import { fetchRadarFrames } from './api.js?v=8.22';
-import { esc, fmtTime, getPosition, haversineKm } from './util.js?v=8.22';
-import { S } from './core.js?v=8.22';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.22';
+import { fetchRadarFrames } from './api.js?v=8.23';
+import { esc, fmtTime, getPosition, haversineKm } from './util.js?v=8.23';
+import { S } from './core.js?v=8.23';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.23';
 
 const Z = 7, T = 256, N = 3, BLK = 4;            // zoom 7 (the free tiles' limit), 3x3 tiles, 4-pixel blocks
 const D2R = Math.PI / 180;

@@ -3,7 +3,7 @@
 // cloud along the line towards the sun: near (60–120 km, can hide the sun) and far (200–350 km, can stop the
 // light reaching the cloud overhead). It shows the picture with that line drawn on, so you can judge it too.
 // By day it uses the visible image; at night the infrared one, which can't see low cloud or fog.
-import { fmtTime } from './util.js?v=8.22';
+import { fmtTime } from './util.js?v=8.23';
 
 const WMS = 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi';
 const LAYER = { day: 'Himawari_AHI_Band3_Red_Visible_1km', night: 'Himawari_AHI_Band13_Clean_Infrared' };

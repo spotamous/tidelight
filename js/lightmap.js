@@ -3,11 +3,11 @@
 // the closer to the pin), rays for sunrise, sunset, the sun and the moon at the chosen time, and a timeline
 // along the bottom to drag through the day. Drag the pin to try another standpoint, or tap "Line it up" and
 // then something on the map to find the dates the sun or moon rises or sets behind it.
-import { cap, compass, esc, fmtTime, fmtDayDate, getPosition, toast } from './util.js?v=8.22';
-import { BAND, day3am, lightBand, phaseAt } from './forecast.js?v=8.22';
-import { dayPhases, moonPhaseName } from './tools.js?v=8.22';
-import { searchPlaces } from './api.js?v=8.22';
-import { S } from './core.js?v=8.22';
+import { cap, compass, esc, fmtTime, fmtDayDate, getPosition, toast } from './util.js?v=8.23';
+import { BAND, day3am, lightBand, phaseAt } from './forecast.js?v=8.23';
+import { dayPhases, moonPhaseName } from './tools.js?v=8.23';
+import { searchPlaces } from './api.js?v=8.23';
+import { S } from './core.js?v=8.23';
 
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const COL = { sunrise: '#F7B267', sunset: '#FF7B54', sun: '#FFD866', moon: '#9FD8FF', moonrs: '#9FB5D6', target: '#F2EEE8' };
@@ -360,11 +360,11 @@ export function openLightMap({ name, lat, lon, offset, t, back = null }) {
       catch { toast("Couldn't find you. Check location is on for Tidelight.", 4000); }
       return;
     }
-    if (a === 'sky') { import('./skyar.js?v=8.22').then(mod => mod.openSkyAR({ lat: LM.lat, lon: LM.lon, name: q('.lm-place').textContent, time: LM.cur })); return; }
-    if (a === 'cloud') { const keep = { t: LM.cur, lat: LM.lat, lon: LM.lon, zoom: 9 }; closeLightMap(); import('./cloudmap.js?v=8.22').then(mod => mod.openCloudMap(keep)); return; }
+    if (a === 'sky') { import('./skyar.js?v=8.23').then(mod => mod.openSkyAR({ lat: LM.lat, lon: LM.lon, name: q('.lm-place').textContent, time: LM.cur })); return; }
+    if (a === 'cloud') { const keep = { t: LM.cur, lat: LM.lat, lon: LM.lon, zoom: 9 }; closeLightMap(); import('./cloudmap.js?v=8.23').then(mod => mod.openCloudMap(keep)); return; }
     if (a === 'target') {
       if (LM.target && !LM.targetMode && b.querySelector('span').textContent === 'Find dates') {
-        const pl = await import('./planners.js?v=8.22'), al = pl.alignState();
+        const pl = await import('./planners.js?v=8.23'), al = pl.alignState();
         al.stand = { lat: LM.lat, lon: LM.lon, name: q('.lm-place').textContent };
         al.target = { lat: LM.target.lat, lon: LM.target.lon, name: 'Your target' }; al.bearing = bearing(LM, LM.target); al.open = null;
         closeLightMap(); pl.openAligner(); return;
@@ -381,7 +381,7 @@ export function openLightMap({ name, lat, lon, offset, t, back = null }) {
 export async function openLightMapHere() {
   let pos = null;
   try { pos = await getPosition(); } catch { pos = null; }
-  const { S } = await import('./core.js?v=8.22');
+  const { S } = await import('./core.js?v=8.23');
   const st = S(), fb = st.settings.home || st.spots[0] || null;
   const p = pos || fb;
   if (!p) { toast('Turn on location, or set your home under You, to use the light map.', 5000); return; }

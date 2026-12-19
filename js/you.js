@@ -1,25 +1,25 @@
 // Tidelight: The You tab: light profile, account, alerts, settings, kit, data and feedback.
-import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.22';
-import { pageAccuracy } from './accuracy.js?v=8.22';
-import { accuracyReport, accuracyLine } from './records.js?v=8.22';
-import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.22';
-import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.22';
-import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.22';
-import { APP_VERSION } from './version.js?v=8.22';
-import { update, exportData, importData, resetAll } from './storage.js?v=8.22';
-import { fetchHistorical } from './api.js?v=8.22';
-import { VAPID_PUBLIC_KEY } from './config.js?v=8.22';
-import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.22';
-import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.22';
-import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.22';
+import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.23';
+import { pageAccuracy } from './accuracy.js?v=8.23';
+import { accuracyReport, accuracyLine } from './records.js?v=8.23';
+import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.23';
+import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.23';
+import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.23';
+import { APP_VERSION } from './version.js?v=8.23';
+import { update, exportData, importData, resetAll } from './storage.js?v=8.23';
+import { fetchHistorical } from './api.js?v=8.23';
+import { VAPID_PUBLIC_KEY } from './config.js?v=8.23';
+import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.23';
+import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.23';
+import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.23';
 // The welcome screens load when first opened (8.12).
-const welcomeMod = () => import('./welcome.js?v=8.22');
+const welcomeMod = () => import('./welcome.js?v=8.23');
 const hasNews = () => localStorage.getItem('tidelight:seenVersion') !== APP_VERSION;
 const openTour = (...a) => welcomeMod().then(m => m.openTour(...a));
 const openWelcome = (...a) => welcomeMod().then(m => m.openWelcome(...a));
 const openWhatsNew = (...a) => welcomeMod().then(m => m.openWhatsNew(...a));
-import { openSpotDetail } from './spots.js?v=8.22';
-import { render, setTab } from './app.js?v=8.22';
+import { openSpotDetail } from './spots.js?v=8.23';
+import { render, setTab } from './app.js?v=8.23';
 
 /* ================= coach ================= */
 
@@ -378,6 +378,10 @@ export async function renderAlerts() {
           <span class="slider-foot">Lower catches more misty mornings. Higher means only thick fog.</span>
         </label>
       </fieldset>
+      <fieldset class="seas-prefs"><legend>Dream conditions (set on each spot)</legend>
+        <label class="check"><input type="checkbox" name="dreams" ${a.dreams !== false ? 'checked' : ''}> Tell me when a dream lines up and the models agree</label>
+        <label class="check"><input type="checkbox" name="dreamFade" ${a.dreamFade !== false ? 'checked' : ''}> Tell me if a dream I was told about falls through</label>
+      </fieldset>
       <label class="check"><input type="checkbox" name="digest" ${a.digest ? 'checked' : ''}> Weekly digest of the best 3 sessions, every
         <select name="digestDay" aria-label="Digest day">${DAYS.map((d, i) => opt(i, a.digestDay, d)).join('')}</select>
         at <select name="digestHour" aria-label="Digest time">${[7, 8, 12, 17, 18, 19, 20].map(h => opt(h, a.digestHour, hourLabel(h))).join('')}</select></label>
@@ -442,6 +446,7 @@ export async function renderAlerts() {
         seas: !!f.get('seas'), seasEve: !!f.get('seasEve'), seasFade: !!f.get('seasFade'),
         storms: !!f.get('storms'), stormUpdates: !!f.get('stormUpdates'), stormFade: !!f.get('stormFade'), stormEvening: !!f.get('stormEvening'), stormMin: parseInt(f.get('stormMin'), 10),
         fog: !!f.get('fog'), fogFade: !!f.get('fogFade'), fogMin: parseInt(f.get('fogMin'), 10),
+        dreams: !!f.get('dreams'), dreamFade: !!f.get('dreamFade'),
         digest: !!f.get('digest'), digestDay: parseInt(f.get('digestDay'), 10), digestHour: parseInt(f.get('digestHour'), 10),
         quietStart: qs < 0 ? 0 : qs, quietEnd: qs < 0 ? 0 : qe,
       };
@@ -597,7 +602,7 @@ export function pageTuning(v) {
     const on = ev.target.checked;
     if (on && !currentUser()) { ev.target.checked = false; toast('Sign in under Account and sync first, so your shoots can be sent.', 4500); return; }
     update(s2 => { s2.settings.shareRatings = on; });
-    const m = await import('./share.js?v=8.22'), sy = await import('./sync.js?v=8.22');
+    const m = await import('./share.js?v=8.23'), sy = await import('./sync.js?v=8.23');
     if (on) { const n = await m.shareRated(); toast(n ? `Thanks. ${n} rated shoot${n === 1 ? '' : 's'} shared.` : 'Thanks. Shoots you rate from now on will be shared.', 4000); }
     else { try { await sy.unshareSamples(); toast('Sharing off. What you shared has been removed.', 4000); } catch { toast("Sharing off. Couldn't remove what was shared yet; try again when you're online.", 5000); } }
   };

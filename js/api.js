@@ -1,6 +1,6 @@
 // Free, keyless data from Open-Meteo (https://open-meteo.com). Personal / non-commercial use.
-import { nearestIndex, tideInfo } from './scoring.js?v=8.22';
-import { huntsOf, DAY_HUNTS } from './hunts.js?v=8.22';
+import { nearestIndex, tideInfo } from './scoring.js?v=8.23';
+import { huntsOf, DAY_HUNTS } from './hunts.js?v=8.23';
 
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 const MARINE = 'https://marine-api.open-meteo.com/v1/marine';
@@ -32,7 +32,8 @@ export function clearCache() { cache.clear(); seasCache?.clear(); stormCache?.cl
 
 const BASE = 'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability,precipitation,visibility,wind_speed_10m,wind_direction_10m,temperature_2m';
 const FOG_STORM = 'relative_humidity_2m,dew_point_2m,cape,lifted_index,convective_inhibition,wind_gusts_10m,weather_code';
-const HOURLY_SETS = [`${BASE},${FOG_STORM}`, `${BASE},relative_humidity_2m,dew_point_2m,cape,wind_gusts_10m,weather_code`, BASE];
+// 8.23: snowfall (cm per hour) and snow depth (m) for dream conditions in the high country
+const HOURLY_SETS = [`${BASE},${FOG_STORM},snowfall,snow_depth`, `${BASE},${FOG_STORM}`, `${BASE},relative_humidity_2m,dew_point_2m,cape,wind_gusts_10m,weather_code`, BASE];
 const MODEL_SETS = [['ecmwf_ifs025', 'gfs_seamless', 'bom_access_global'], ['ecmwf_ifs025', 'gfs_seamless']];
 const isDayHunter = spot => huntsOf(spot).some(k => DAY_HUNTS.includes(k));
 const wantsColourOf = spot => huntsOf(spot).includes('colour') && (spot.events || []).length > 0;
@@ -96,12 +97,13 @@ export async function fetchSpotForecast(spot) {
     if (e instanceof SlowError || /connection/i.test(e.message)) throw e;   // only retry with fewer variables if the service refused them
     // Some variables aren't offered for every region/model; fall back to the core set.
     wx = await getJSON(`${FORECAST}?${qs({ ...common, hourly: HOURLY_SETS[1], daily: 'sunrise,sunset' })}`)
-      .catch(() => getJSON(`${FORECAST}?${qs({ ...common, hourly: HOURLY_SETS[2], daily: 'sunrise,sunset' })}`));
+      .catch(() => getJSON(`${FORECAST}?${qs({ ...common, hourly: HOURLY_SETS[2], daily: 'sunrise,sunset' })}`))
+      .catch(() => getJSON(`${FORECAST}?${qs({ ...common, hourly: HOURLY_SETS[3], daily: 'sunrise,sunset' })}`));
   }
 
   const getMarine = async () => {
     if (!spot.coastal) return null;   // inland spots don't need tide or waves
-    const mr = await getJSON(`${MARINE}?${qs({ ...common, hourly: 'wave_height,swell_wave_height,sea_level_height_msl' })}`, 10000);
+    const mr = await getJSON(`${MARINE}?${qs({ ...common, hourly: 'wave_height,swell_wave_height,sea_level_height_msl,wave_period,wave_direction' })}`, 10000);
     const m = mr.hourly || {};
     const hasAny = (m.wave_height || []).some(v => v != null) || (m.sea_level_height_msl || []).some(v => v != null);
     return hasAny ? mr : null;
@@ -249,7 +251,7 @@ export async function fetchForecasts(spots, { force = false, all = spots } = {})
   const coastal = todo.filter(sp => sp.coastal);
   const marineAll = async () => {
     if (!coastal.length) return [];
-    const res = await many(coastal, 40, part => getJSON(`${MARINE}?${qs({ ...coords(part), ...common, hourly: 'wave_height,swell_wave_height,sea_level_height_msl' })}`, 12000).then(j => asList(j, part.length)));
+    const res = await many(coastal, 40, part => getJSON(`${MARINE}?${qs({ ...coords(part), ...common, hourly: 'wave_height,swell_wave_height,sea_level_height_msl,wave_period,wave_direction' })}`, 12000).then(j => asList(j, part.length)));
     return res.map(mr => {
       const m = mr?.hourly || {};
       const hasAny = (m.wave_height || []).some(v => v != null) || (m.sea_level_height_msl || []).some(v => v != null);
@@ -325,6 +327,7 @@ function normalize(wx, marine) {
       wave: M.wave_height?.[i] ?? null,
       swell: M.swell_wave_height?.[i] ?? null,
       sea: M.sea_level_height_msl?.[i] ?? null,
+      period: M.wave_period?.[i] ?? null, wdirSea: M.wave_direction?.[i] ?? null,
     }));
   }
   const hours = H.time.map((t, i) => {
@@ -338,6 +341,7 @@ function normalize(wx, marine) {
       cape: H.cape?.[i] ?? null, li: H.lifted_index?.[i] ?? null, cin: H.convective_inhibition?.[i] ?? null,
       gust: H.wind_gusts_10m?.[i] ?? null, code: H.weather_code?.[i] ?? null,
       wave: m.wave ?? null, swell: m.swell ?? null, sea: m.sea ?? null,
+      period: m.period ?? null, waveDir: m.wdirSea ?? null, snow: H.snowfall?.[i] ?? null, snowDepth: H.snow_depth?.[i] ?? null,
     };
   });
   const D = wx.daily;
@@ -593,7 +597,7 @@ export async function fetchPast(spot, t) {
   if (!wx) throw new Error('No weather records for that shoot');
   const getMarine = async () => {
     if (!spot.coastal) return null;
-    const mr = await getJSON(`${MARINE}?${qs({ ...common, hourly: 'wave_height,swell_wave_height,sea_level_height_msl' })}`, 10000);
+    const mr = await getJSON(`${MARINE}?${qs({ ...common, hourly: 'wave_height,swell_wave_height,sea_level_height_msl,wave_period,wave_direction' })}`, 10000);
     return (mr.hourly?.wave_height || []).some(v => v != null) || (mr.hourly?.sea_level_height_msl || []).some(v => v != null) ? mr : null;
   };
   const getRainDaily = async () => {

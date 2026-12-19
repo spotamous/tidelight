@@ -1,12 +1,12 @@
 // Tidelight: Shared by every screen: screen state (ui), forecasts, the rule-based briefing, shared fragments and the sheet.
-import { getState } from './storage.js?v=8.22';
-import { clearCache, savedForecast, FORECAST_TTL, fetchKp, fetchForecasts } from './api.js?v=8.22';
-import { huntsOf, setKp, HUNT_VERB, HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.22';
-import { evaluateSpot, hikeMinutes, hikeIsEstimate } from './scoring.js?v=8.22';
-import { fmtDay, fmtTime, compass, esc, cap, haversineKm, tzOffset, deviceOffset } from './util.js?v=8.22';
-import { huntPhrase, savedAgo, toneDot } from './forecast.js?v=8.22';
-import { fieldState } from './field.js?v=8.22';
-import { render } from './app.js?v=8.22';
+import { getState } from './storage.js?v=8.23';
+import { clearCache, savedForecast, FORECAST_TTL, fetchKp, fetchForecasts } from './api.js?v=8.23';
+import { huntsOf, setKp, HUNT_VERB, HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.23';
+import { evaluateSpot, hikeMinutes, hikeIsEstimate } from './scoring.js?v=8.23';
+import { fmtDay, fmtTime, compass, esc, cap, haversineKm, tzOffset, deviceOffset } from './util.js?v=8.23';
+import { huntPhrase, savedAgo, toneDot } from './forecast.js?v=8.23';
+import { fieldState } from './field.js?v=8.23';
+import { render } from './app.js?v=8.23';
 
 export function $(sel, el = document) { return el.querySelector(sel); }
 export function $$(sel, el = document) { return [...el.querySelectorAll(sel)]; }
@@ -37,7 +37,7 @@ export const eventIndex = new Map();  // event key -> event
 export async function loadForecasts(force = false) {
   if (force) { clearCache(); for (const k in forecasts) delete forecasts[k]; }
   const spots = S().spots;
-  const needKp = spots.some(sp => huntsOf(sp).includes('aurora'));
+  const needKp = spots.some(sp => (huntsOf(sp).includes('aurora') || (sp.dreams || []).some(d => d.parts?.some(x => x.conds?.some(c => c.k === 'aurora')))));
   const old = [];
   if (!force) for (const sp of spots) {
     if (forecasts[sp.id]) continue;
