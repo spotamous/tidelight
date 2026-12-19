@@ -1,17 +1,17 @@
 // Tidelight: The Tools tab: scouting, the light dial, tide slider, exposure tools, lightning timer and coach.
-const openCloudMap = (...a) => import('./cloudmap.js?v=8.21').then(m => m.openCloudMap(...a));   // loaded when first opened (8.12)
-import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=8.21';
-import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=8.21';
-import { placeName } from './api.js?v=8.21';
-import { addPhotoFile } from './photos.js?v=8.21';
-import { update } from './storage.js?v=8.21';
-const openSkyAR = (...a) => import('./skyar.js?v=8.21').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=8.21';
-import { alignmentText, openCompass, phoneHeading } from './field.js?v=8.21';
-import { render } from './app.js?v=8.21';
-import { openSpotDetail } from './spots.js?v=8.21';
-import { openHere } from './here.js?v=8.21';
-import { openAligner, openTideWindows } from './planners.js?v=8.21';
+const openCloudMap = (...a) => import('./cloudmap.js?v=8.22').then(m => m.openCloudMap(...a));   // loaded when first opened (8.12)
+import { HUNT_ORDER, HUNT_LABEL, coreAltAz } from './hunts.js?v=8.22';
+import { compass, getPosition, toast, uid, esc, fmtTime, cap, fmtDayDate } from './util.js?v=8.22';
+import { placeName } from './api.js?v=8.22';
+import { addPhotoFile } from './photos.js?v=8.22';
+import { update } from './storage.js?v=8.22';
+const openSkyAR = (...a) => import('./skyar.js?v=8.22').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { $, $$, S, allEvents, closeSheet, ensureForecasts, eventIndex, forecasts, openSheet, ui } from './core.js?v=8.22';
+import { alignmentText, openCompass, phoneHeading } from './field.js?v=8.22';
+import { render } from './app.js?v=8.22';
+import { openSpotDetail } from './spots.js?v=8.22';
+import { openHere } from './here.js?v=8.22';
+import { openAligner, openTideWindows } from './planners.js?v=8.22';
 
 /* ================= scout a spot ================= */
 export function openScout() {
@@ -495,7 +495,7 @@ export function renderTools(v) {
   $('#toolSky').onclick = () => openSkyAR({ autostart: false });
   $('#toolClouds').onclick = () => openCloudMap();
   $('#toolCompass').onclick = () => openCompassHere();
-  $('#toolDial').onclick = () => import('./lightmap.js?v=8.21').then(m => m.openLightMapHere());
+  $('#toolDial').onclick = () => import('./lightmap.js?v=8.22').then(m => m.openLightMapHere());
   $('#toolExposure').onclick = () => openExposure();
   // Field mode needs the live forecast for the next plan: load it, then redraw once.
   if (!nextPlan && S().plans.some(p => p.t >= now - 3600) && S().spots.length) {

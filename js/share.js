@@ -1,8 +1,8 @@
 // Tidelight 8.21: share rated shoots to tune the score (opt in). Builds the anonymous sample for a rated
 // plan, and sends it when sharing is on and you're signed in. Weather and ratings only.
-import { S } from './core.js?v=8.21';
-import { currentUser, shareSamples } from './sync.js?v=8.21';
-import { APP_VERSION } from './version.js?v=8.21';
+import { S } from './core.js?v=8.22';
+import { currentUser, shareSamples } from './sync.js?v=8.22';
+import { APP_VERSION } from './version.js?v=8.22';
 
 const RATED = ['keeper', 'meh', 'dud'];
 export const sharing = () => S().settings.shareRatings === true && !!currentUser();

@@ -1,10 +1,10 @@
 // Tidelight: storms on screen (7.8): the Storms view on the Forecast page, the banner that points to it,
 // and an area's full breakdown. The maths is in storms.js.
-import { esc, fmtTime, fmtDay } from './util.js?v=8.21';
-import { S, openSheet, ui } from './core.js?v=8.21';
-import { stormOutlook, bestArea, nearVictoria, STORM_DEFAULT_MIN, STORM_MODELS } from './storms.js?v=8.21';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.21';
-import { openNow } from './field.js?v=8.21';
+import { esc, fmtTime, fmtDay } from './util.js?v=8.22';
+import { S, openSheet, ui } from './core.js?v=8.22';
+import { stormOutlook, bestArea, nearVictoria, STORM_DEFAULT_MIN, STORM_MODELS } from './storms.js?v=8.22';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.22';
+import { openNow } from './field.js?v=8.22';
 
 export const BOLT_MARK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg>';
 const BOLT_ICON = BOLT_MARK.replace('width="14" height="14"', 'width="22" height="22"');
@@ -21,11 +21,40 @@ export function ensureStorms(force = false) {
   if (!force && stormsFresh()) return Promise.resolve(storms);
   if (loading) return loading;
   loading = stormOutlook({ home: S().settings.home })
-    .then(o => { storms = o; lastError = ''; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} return o; })
+    .then(o => { storms = o; lastError = ''; noteHist(o); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} return o; })
     .catch(e => { lastError = e?.message || "Couldn't reach the weather models"; throw e; })
     .finally(() => { loading = null; });
   return loading;
 }
+
+/* ---------- 8.22: how the outlook has moved since earlier reads ---------- */
+const HIST = 'tidelight:stormHist';
+const readHist = () => { try { return JSON.parse(localStorage.getItem(HIST) || '{}'); } catch { return {}; } };
+function noteHist(o) {
+  const h = readHist(), now = Date.now();
+  for (const d of o.days) {
+    const day = h[d.ymd] || (h[d.ymd] = {});
+    for (const a of d.areas) {
+      const list = day[a.id] || (day[a.id] = []);
+      if (!list.length || now - list[list.length - 1][0] > 90 * 60e3) list.push([now, a.score]);
+      else list[list.length - 1] = [list[list.length - 1][0], a.score];
+      if (list.length > 40) list.splice(0, list.length - 40);
+    }
+  }
+  const keep = new Set(o.days.map(d => d.ymd));
+  for (const k of Object.keys(h)) if (!keep.has(k)) delete h[k];
+  try { localStorage.setItem(HIST, JSON.stringify(h)); } catch {}
+}
+// The change since the oldest read at least 6 hours back (or since yesterday's), when it's worth saying.
+export function stormTrend(ymd, id, score) {
+  const list = readHist()[ymd]?.[id] || [], now = Date.now();
+  const old = list.find(([t]) => now - t >= 6 * 3600e3);
+  if (!old) return null;
+  const d = score - old[1];
+  const ago = now - old[0] >= 20 * 3600e3 ? 'yesterday' : 'earlier today';
+  return Math.abs(d) < 8 ? { d, flat: true, from: old[1], ago, text: `Steady since ${ago}` } : { d, from: old[1], ago, text: `${d > 0 ? 'Up' : 'Down'} from ${old[1]} ${ago}` };
+}
+if (storms) noteHist(storms);
 
 const dayName = (d, i) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : fmtDay(d.t, storms.offset));
 const shortDay = (d, i) => (i === 0 ? 'Today' : new Date((d.t + storms.offset) * 1000).toUTCString().slice(0, 3) + ' ' + new Date((d.t + storms.offset) * 1000).getUTCDate());
@@ -91,15 +120,17 @@ function map(day) {
   </figure>`;
 }
 
-function areaCard(a, i) {
+function areaCard(a, i, ymd) {
   const tags = a.tags.map(t => `<span class="st-tag ${t === 'day' ? 'plain' : ''}">${tagText[t]}</span>`).join('');
   const drive = a.driveMin ? `<span class="st-tag dim">${hm(a.driveMin)}</span>` : '';
+  const tr = ymd && a.score >= 20 ? stormTrend(ymd, a.id, a.score) : null;
+  const trend = tr && !tr.flat ? `<span class="st-tag trend ${tr.d > 0 ? 'up' : 'down'}">${tr.d > 0 ? '▲' : '▼'} ${esc(tr.text)}</span>` : '';
   return `<button class="storm-card ${i === 0 && a.score >= 45 ? 'top' : ''}" data-stormarea="${esc(a.id)}">
     <span class="st-score num ${tone(a.score)}">${a.score}</span>
     <span class="st-body">
       <span class="st-name">${esc(a.name)} <small>· around ${esc(a.town)}</small></span>
       <span class="st-line">${esc(a.label)}${a.win && a.score >= 25 ? ` · ${esc(winText(a))}` : ''}</span>
-      ${a.score >= 25 ? `<span class="st-tags">${tags}${drive}</span>` : ''}
+      ${a.score >= 25 || trend ? `<span class="st-tags">${a.score >= 25 ? tags : ''}${trend}${a.score >= 25 ? drive : ''}</span>` : ''}
     </span>
     <svg class="st-go" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>
   </button>`;
@@ -136,13 +167,15 @@ export function stormsView() {
       ${days.map((x, i) => { const b = bestArea(x, p) || x.areas[0]; return `<button class="${i === ui.stormDay ? 'on' : ''}" aria-pressed="${i === ui.stormDay}" data-stormday="${i}">${esc(shortDay(x, i))}<span class="num ${tone(b?.score || 0)}">${b?.score ?? '–'}</span></button>`; }).join('')}
     </div>
     ${map(d)}
+    ${ui.stormDay === 0 ? '<section class="storm-live" id="stormLive" aria-live="polite"><p class="small muted">Checking the radar for storms near you…</p></section>' : ''}
     <div class="storm-list-head"><h2>Where to head</h2><span class="small muted">Ranked for evening light</span></div>
-    <div class="storm-list">${d.areas.map(areaCard).join('')}</div>
+    <div class="storm-list">${d.areas.map((a, i) => areaCard(a, i, d.ymd)).join('')}</div>
     <p class="small muted storm-foot">${ok.length} of ${storms.models.length} weather models read (${esc(ok.map(m => m.name).join(', '))}), updated ${updated} min ago. <button class="link-btn" data-stormrefresh>Refresh</button></p>
     <details class="storm-how">
       <summary>How storms are scored</summary>
       <p>Four weather models (GFS, ECMWF, ICON and the Bureau's ACCESS) are read for ${37} towns across Victoria's forecast districts. Each hour gets a storm chance from the ingredients forecasters use. That means energy for tall towers, instability, the lid that can stop storms forming, moisture, and whether the model actually builds storms. Wind shear helps cells organise into structured storms that last for hours.</p>
       <p>Then hours are weighted for the light. Storms around sunset and lightning after dark rank above a midday downpour. Forecasts are good for the area, not the exact town. On the day, use the radar to pick your cell.</p>
+      <p>On the Today tab, Tidelight reads the latest radar around you. It finds the heavy cells, tracks how far they've moved over the last half hour, and says which way they're heading and whether one will pass near you.</p>
     </details>
     <div class="seas-safety" role="note"><b>Stay safe.</b> If you can hear thunder, you're close enough to be struck. Shoot from well back, stay near the car, and check the Bureau's warnings before you go.</div>
   </div>`;
@@ -180,6 +213,10 @@ function ingredients(a) {
     ['The lid', g.cin == null ? '–' : word(Math.abs(g.cin), [50, 150], ['Weak', 'Moderate', 'Strong']), g.cin == null ? 'Not in these models' : `Inhibition ${Math.round(Math.abs(g.cin))} J/kg. ${Math.abs(g.cin) < 50 ? 'Little holding storms back.' : 'Storms need a push to get going.'}`],
     ['Moisture', g.dew == null ? '–' : word(g.dew, [8, 12, 16], ['Dry', 'Fair', 'Good', 'Tropical']), g.dew == null ? 'Not forecast' : `Dew point ${Math.round(g.dew)}°C.`],
     ['Wind shear', g.shear == null ? '–' : word(g.shear, [20, 35, 50], ['Weak', 'Moderate', 'Strong', 'Very strong']), g.shear == null ? 'Not forecast' : `${Math.round(g.shear)} knots, ground to 5 km. ${g.shear >= 35 ? 'Cells can rotate and last hours.' : g.shear >= 20 ? 'Enough to organise cells.' : 'Storms pop up and rain out quickly.'}`],
+    // 8.22
+    ['Cloud base', g.base == null ? '–' : word(g.base, [800, 1500, 2500], ['Low', 'Fairly low', 'High', 'Very high']), g.base == null ? 'Not in these models' : `About ${(Math.round(g.base / 100) * 100).toLocaleString()} m. ${g.base < 1500 ? 'Low bases give shelf clouds and lowered structure.' : g.base < 2500 ? 'Towers with some structure underneath.' : 'Dry storms with gusty outflow. Bases sit high.'}`],
+    ['Hail', g.fzl == null ? '–' : g.hailModels ? (g.hailModels >= 2 ? 'Likely' : 'Possible') : 'Unlikely', g.fzl == null ? 'Freezing level not in these models' : `Freezing level ${(Math.round(g.fzl / 100) * 100).toLocaleString()} m. ${g.hailModels ? `${g.hailModels} of ${g.of} models have the energy and shear for hail. Protect the car and gear.` : 'Not the mix for hail.'}`],
+    ['Gusts', g.gust == null ? '–' : word(g.gust, [50, 70, 90], ['Light', 'Fresh', 'Strong', 'Damaging']), g.gust == null ? 'Not forecast' : `Up to ${Math.round(g.gust)} km/h near the ground.${g.gust >= 70 ? ' Weight the tripod.' : ''}`],
   ];
   return `<dl class="storm-ing">${rows.map(([k, v, n]) => `<div><dt>${k}</dt><dd class="v">${esc(v)}</dd><dd class="n">${esc(n)}</dd></div>`).join('')}</dl>`;
 }
@@ -224,6 +261,7 @@ export function openStormArea(id) {
       <div class="sa-score"><b class="num ${tone(a.score)}">${a.score}</b><small>Storm score</small></div>
     </div>
     ${chart(a)}
+    ${(() => { const tr = stormTrend(d.ymd, a.id, a.score); return tr ? `<p class="small muted st-trend">${esc(tr.text)}${tr.flat ? ` (${tr.from} then, ${a.score} now)` : ''}. ${tr.flat ? 'The models have held their line.' : tr.d > 0 ? 'The models are warming to it.' : 'The models are backing off.'}</p>` : ''; })()}
     <p>${best} ${a.tags.includes('night') ? 'The lightning keeps going after dark.' : a.tags.includes('sunset') ? 'Storms are going at sunset.' : a.score >= 25 ? 'Mostly a daytime storm day.' : ''}</p>
     <h3 class="sec">Where to stand</h3>
     <p>${esc(standText(a)) || 'No clear storm movement.'}</p>
@@ -250,5 +288,7 @@ export function wireStormsView(v, { rerender }) {
   v.querySelectorAll('[data-stormday]').forEach(b => b.onclick = () => { ui.stormDay = +b.dataset.stormday; rerender(); });
   v.querySelectorAll('[data-stormarea]').forEach(b => b.onclick = () => openStormArea(b.dataset.stormarea));
   v.querySelectorAll('[data-stormrefresh],[data-stormretry]').forEach(b => b.onclick = () => { b.disabled = true; ensureStorms(true).catch(() => {}).finally(rerender); });
+  const live = v.querySelector('#stormLive');
+  if (live) import('./stormradar.js?v=8.22').then(m => m.liveStorms(live, { steer: storms?.days[0]?.areas })).catch(() => { live.hidden = true; });
   if (!storms && !lastError) ensureStorms().catch(() => {}).finally(() => { if (ui.weekType === 'storms') rerender(); });
 }

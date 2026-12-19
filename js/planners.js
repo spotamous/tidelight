@@ -1,16 +1,16 @@
 // Tidelight: The planners: moon planner, tide windows, through the year, and the shareable plan card.
-import { esc, haversineKm, fmtWeekday, fmtDayDate, cap, fmtTime, compass, getPosition, toast, downloadFile, dayKey, fmtDay, angleDiff, localMidnight } from './util.js?v=8.21';
-const openSkyAR = (...a) => import('./skyar.js?v=8.21').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { fetchSpotForecast } from './api.js?v=8.21';
-import { tideInfo, evaluateSpot } from './scoring.js?v=8.21';
-import { update } from './storage.js?v=8.21';
-import { huntsOf, HUNT_LABEL } from './hunts.js?v=8.21';
-import { coverUrl } from './photos.js?v=8.21';
-import { $, $$, forecasts, indexEvents, offsetFor, openSheet, placeTz, S, ui, verdict } from './core.js?v=8.21';
-import { moonSvg } from './tools.js?v=8.21';
-import { pickPlace } from './here.js?v=8.21';
-import { G, TYPE_NAME, sceneOfEvent, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.21';
-import { openEvent } from './event.js?v=8.21';
+import { esc, haversineKm, fmtWeekday, fmtDayDate, cap, fmtTime, compass, getPosition, toast, downloadFile, dayKey, fmtDay, angleDiff, localMidnight } from './util.js?v=8.22';
+const openSkyAR = (...a) => import('./skyar.js?v=8.22').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { fetchSpotForecast } from './api.js?v=8.22';
+import { tideInfo, evaluateSpot } from './scoring.js?v=8.22';
+import { update } from './storage.js?v=8.22';
+import { huntsOf, HUNT_LABEL } from './hunts.js?v=8.22';
+import { coverUrl } from './photos.js?v=8.22';
+import { $, $$, forecasts, indexEvents, offsetFor, openSheet, placeTz, S, ui, verdict } from './core.js?v=8.22';
+import { moonSvg } from './tools.js?v=8.22';
+import { pickPlace } from './here.js?v=8.22';
+import { G, TYPE_NAME, sceneOfEvent, huntPhrase, skeleton, skyOf, toneDot } from './forecast.js?v=8.22';
+import { openEvent } from './event.js?v=8.22';
 
 /* ================= moon planner ================= */
 // When does the moon (or the sun) rise or set right behind something: a lighthouse, an arch, a peak?

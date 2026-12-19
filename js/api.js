@@ -1,6 +1,6 @@
 // Free, keyless data from Open-Meteo (https://open-meteo.com). Personal / non-commercial use.
-import { nearestIndex, tideInfo } from './scoring.js?v=8.21';
-import { huntsOf, DAY_HUNTS } from './hunts.js?v=8.21';
+import { nearestIndex, tideInfo } from './scoring.js?v=8.22';
+import { huntsOf, DAY_HUNTS } from './hunts.js?v=8.22';
 
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 const MARINE = 'https://marine-api.open-meteo.com/v1/marine';
@@ -616,6 +616,8 @@ export async function fetchPast(spot, t) {
 // Falls back to fewer fields if the model doesn't offer them all.
 const stormCache = new Map();
 export const STORM_FIELDS = [
+  // 8.22: temperature (for the cloud base), the freezing level (for hail) and gusts
+  'cape,lifted_index,convective_inhibition,precipitation,weather_code,dew_point_2m,temperature_2m,freezing_level_height,wind_gusts_10m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa',
   'cape,lifted_index,convective_inhibition,precipitation,weather_code,dew_point_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa',
   'cape,precipitation,weather_code,dew_point_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa',
   'cape,precipitation,weather_code,dew_point_2m,cloud_cover,wind_speed_10m,wind_direction_10m',

@@ -1,13 +1,13 @@
 // Tidelight: rating a shoot in one tap, what happened at a shoot, and How accurate is Tidelight?
-import { update } from './storage.js?v=8.21';
-import { esc, fmtTime, toast } from './util.js?v=8.21';
-import { tuningReport } from './scoring.js?v=8.21';
-import { $, $$, S, closeSheet, openSheet, ui } from './core.js?v=8.21';
-import { TYPE_NAME } from './forecast.js?v=8.21';
-import { openRating, planWhen, ratePlan } from './plans.js?v=8.21';
-import { render, setTab } from './app.js?v=8.21';
-import { youHead } from './you.js?v=8.21';
-import { CALL_WORD, KIND_LABEL, accuracyReport, accuracySplit, accuracyLine, callOf, fillActuals, forecastOf, isRated, missWords, notLightsFault, ratedS10, verdict, weatherRows } from './records.js?v=8.21';
+import { update } from './storage.js?v=8.22';
+import { esc, fmtTime, toast } from './util.js?v=8.22';
+import { tuningReport } from './scoring.js?v=8.22';
+import { $, $$, S, closeSheet, openSheet, ui } from './core.js?v=8.22';
+import { TYPE_NAME } from './forecast.js?v=8.22';
+import { openRating, planWhen, ratePlan } from './plans.js?v=8.22';
+import { render, setTab } from './app.js?v=8.22';
+import { youHead } from './you.js?v=8.22';
+import { CALL_WORD, KIND_LABEL, accuracyReport, accuracySplit, accuracyLine, callOf, fillActuals, forecastOf, isRated, missWords, notLightsFault, ratedS10, verdict, weatherRows } from './records.js?v=8.22';
 
 const svg = (d, w = 26) => `<svg class="qr-ic" viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // One tap each. The numbers are what they mean on the 0 to 10 scale.
@@ -227,6 +227,7 @@ export function pageAccuracy(v) {
         ${r.why.unknown ? `<div><b class="num">${r.why.unknown}</b><p><strong>Still checking.</strong> The weather records for ${r.why.unknown === 1 ? 'this one haven\'t' : 'these haven\'t'} been fetched yet${navigator.onLine ? '' : ' (you\'re offline)'}.</p></div>` : ''}
       </div>
       ${r.actualN >= 3 ? `<p class="small muted">With the weather that really came, the score alone was right ${r.realRight === 1 ? 'once' : `${r.realRight} times`} in ${r.actualN}.</p>` : ''}</div>` : ''}
+    <div id="accHabits"></div>
     ${kinds.length > 1 ? `<div class="acc-card"><h3>By kind of shoot</h3><p>How often it called it right.</p>
       <div class="acc-split">${kinds.map(([k, c]) => `<span>${KIND_LABEL[k] || k}</span><span class="n">${c.right} of ${c.n}</span><div class="bar"><i class="${c.n >= 3 && c.right / c.n < 0.6 ? 'weak' : ''}" style="width:${Math.round(c.right / c.n * 100)}%"></i></div>`).join('')}</div>
       ${kinds.some(([, c]) => c.n < 3) ? '<p class="small muted">Kinds with fewer than three shoots are too early to read much into.</p>' : ''}</div>` : ''}
@@ -243,6 +244,18 @@ export function pageAccuracy(v) {
     `}
     <p class="small muted">Only your own ratings are used. Shoots marked "not the light's fault" (crowds, late, gear) are left out.</p>`;
   $$('[data-rec]', v).forEach(b => b.onclick = () => openRecord(b.dataset.rec));
+  // 8.22: the forecast's habits at your spots, and which model has been closest
+  import('./learn.js?v=8.22').then(m => {
+    const el = $('#accHabits', v), hb = m.forecastHabits();
+    if (!el || hb.n < 3) return;
+    const lines = m.habitLines(hb);
+    el.innerHTML = `<div class="acc-card"><h3>The forecast at your spots</h3>
+      <p>${hb.n} shoots have both the last forecast and the weather that came.</p>
+      ${hb.ready ? `<p>${esc(lines.join(' ') || 'No strong habits so far. The cloud forecast has been about right on average.')}</p>` : `<p>${m.pairs().length} of 8 shoots needed before Tidelight corrects for the forecast's habits.</p>`}
+      <dl class="acc-habits">${['low', 'mid', 'high'].map(k => `<div><dt>${k[0].toUpperCase() + k.slice(1)} cloud</dt><dd class="num">${hb.raw[k] > 0 ? '+' : ''}${Math.round(hb.raw[k])}%</dd></div>`).join('')}</dl>
+      ${hb.ranked.length >= 2 ? `<p class="small muted">Closest model so far: ${esc(m.MODEL_NAME[hb.ranked[0][0]] || hb.ranked[0][0])}, off by ${Math.round(hb.ranked[0][1].miss)}% on average. ${hb.ranked.slice(1).map(([id, o]) => `${esc(m.MODEL_NAME[id] || id)} ${Math.round(o.miss)}%`).join(', ')}.</p>` : '<p class="small muted">From 8.22 each shoot also keeps every model\'s forecast. After five shoots, this shows which model has been closest at your spots.</p>'}
+      <p class="small muted">Recorded minus forecast, on average. Sunrise and sunset briefings show the score with these taken into account.</p></div>`;
+  }).catch(() => {});
   // first visit after updating: fill in what happened for past shoots, then redraw
   if (r.why.unknown && navigator.onLine) fillActuals({ max: 12 }).then(n => { if (n && ui.tab === 'you' && ui.youPage === 'accuracy') pageAccuracy(v); });
 }

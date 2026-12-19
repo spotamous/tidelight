@@ -1,25 +1,26 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=8.21';
-import { APP_VERSION } from './version.js?v=8.21';
-import { esc, toast, getPosition, uid } from './util.js?v=8.21';
-const openSkyAR = (...a) => import('./skyar.js?v=8.21').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.21';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.21';
-import { searchPlaces, placeName } from './api.js?v=8.21';
-import { update } from './storage.js?v=8.21';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.21';
-import { render, setTab } from './app.js?v=8.21';
-import { openAligner, openTideWindows } from './planners.js?v=8.21';
-import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.21';
-import { loadBandArt, drawBand } from './band.js?v=8.21';
-import { PIN_ICON } from './here.js?v=8.21';
-import { loadCrew } from './crews.js?v=8.21';
+import { openAccuracy } from './accuracy.js?v=8.22';
+import { APP_VERSION } from './version.js?v=8.22';
+import { esc, toast, getPosition, uid } from './util.js?v=8.22';
+const openSkyAR = (...a) => import('./skyar.js?v=8.22').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.22';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.22';
+import { searchPlaces, placeName } from './api.js?v=8.22';
+import { update } from './storage.js?v=8.22';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.22';
+import { render, setTab } from './app.js?v=8.22';
+import { openAligner, openTideWindows } from './planners.js?v=8.22';
+import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.22';
+import { loadBandArt, drawBand } from './band.js?v=8.22';
+import { PIN_ICON } from './here.js?v=8.22';
+import { loadCrew } from './crews.js?v=8.22';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.22', date: '19 Dec', title: 'Storms on the radar, and a forecast that learns', items: ['Storms, Today: Tidelight reads the live radar around you. It finds the heavy cells, works out which way each is moving, and tells you if one will pass near you and when.', 'Storm areas now show the cloud base, the chance of hail and the gusts. Low bases mean shelf clouds and lowered structure. Hail means protect the car and gear.', 'Storm scores show how they have moved since earlier, like "Up from 35 earlier today". Rising scores mean the models are warming to it.', 'Sunrise and sunset briefings show how the forecast has moved over the last three days. A steady forecast is easier to trust than one that keeps changing.', 'Tidelight now learns the forecast\'s habits at your spots from your logged shoots, like calling too much low cloud. Once it has eight shoots, the briefing shows the score with those habits corrected. Each shoot now also keeps every model\'s forecast, so it can learn which model is closest for you. See You, How accurate is Tidelight?'] },
   { v: '8.21', date: '19 Dec', title: 'Chances, a live satellite check, and sharing ratings', items: ['Sunrise and sunset briefings now show the chance of good colour. The European weather model is run 51 times with small changes, and each run is scored. You see how many come out good and the likely range, not just one number.', 'In the last three hours before a sunrise or sunset, the briefing checks the latest satellite image. It looks along the line towards the sun, near and far, and says whether it\'s clearer or cloudier than forecast. The picture is there too, so you can judge it yourself.', 'New in You, Score tuning: you can choose to share your rated shoots to help tune the score for everyone. Only the weather, the score and your rating are shared, with no spot names, places or photos. Turn it off and what you shared is removed.'] },
   { v: '8.20', date: '16 Dec', title: 'Find a place on the light map', items: ['The light map has a search button at the top. Your spots are listed first, nearest first. Type to search any place, like a beach, lookout or town, and tap one to move the pin there.'] },
   { v: '8.19', date: '16 Dec', title: 'The light map', items: ['The light dial is now the light map. Open it from a session\'s briefing, or from Tools. It shows the spot on a satellite map, with rays for sunrise, sunset, moonrise and moonset, and for the sun and moon at the time you pick.', 'The ring around the pin is the sky seen from above. The sun\'s track runs across it, closer to the pin the higher it climbs, coloured by the light. The moon\'s track is dashed.', 'Drag along the timeline to move through the day. Tap a time at the top, like Sunset or Blue hour, to jump straight there. It also tells you how long shadows are.', 'Drag the pin to try another standpoint. Tap Line it up, then a lighthouse or peak, to see how far off the sun is, and Find dates for when the sun or moon rises or sets behind it.'] },

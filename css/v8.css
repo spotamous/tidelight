@@ -732,3 +732,36 @@ h3.bf-sec svg { flex: none; color: #C9CED8; }
 .live-list li { display: flex; gap: 8px; align-items: baseline; }
 .live-list i { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--c); transform: translateY(-1px); }
 .live-pic canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+
+/* =================== 8.22: forecast trend, learned score, storms on the radar =================== */
+.bf-learn > div + div { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(242, 238, 232, .08); }
+.tr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tr-head b { font: 400 1.1rem var(--serif, Lora, serif); }
+.tr-word { font-size: .8rem; padding: 3px 9px; border-radius: 99px; background: rgba(242, 238, 232, .08); color: rgba(242, 238, 232, .8); white-space: nowrap; }
+.tr-word.better { background: rgba(79, 209, 165, .16); color: #7FE3C0; }
+.tr-word.worse { background: rgba(255, 123, 84, .16); color: #FFA487; }
+.tr-word.unsettled { background: rgba(245, 183, 122, .16); color: #F5C79A; }
+.tr-bars { display: flex; align-items: flex-end; height: 92px; margin: 12px 0 6px; }
+.tr-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 5px; }
+.tr-col small { font-size: .72rem; color: rgba(242, 238, 232, .6); white-space: nowrap; }
+.tr-bar { position: relative; width: 60%; max-width: 42px; border-radius: 8px 8px 3px 3px; background: rgba(245, 183, 122, .3); }
+.tr-bar.now { background: linear-gradient(180deg, #F5B77A, rgba(245, 183, 122, .55)); box-shadow: 0 0 12px rgba(245, 183, 122, .35); }
+.tr-bar i { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-style: normal; font-size: .78rem; color: rgba(242, 238, 232, .9); }
+.tu-lead { margin: 8px 0 4px; font: 400 1.02rem var(--serif, Lora, serif); }
+.storm-live { margin: 14px 0; padding: 14px; border-radius: 20px; background: var(--lg-fill) padding-box, var(--lg-rim) border-box; border: 1px solid transparent; box-shadow: var(--lg-shadow); }
+.storm-live[hidden] { display: none; }
+.sl-head { display: flex; align-items: center; gap: 8px; }
+.sl-head .muted { margin-left: auto; }
+.sl-lead { margin: 8px 0; font: 400 1.05rem var(--serif, Lora, serif); }
+.sl-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.sl-list li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; background: rgba(242, 238, 232, .05); font-size: .9rem; }
+.sl-list li span { color: rgba(242, 238, 232, .75); }
+.sl-list li.hot { background: rgba(255, 123, 84, .14); box-shadow: inset 0 0 0 1px rgba(255, 123, 84, .35); }
+.sl-map { height: 240px; border-radius: 14px; overflow: hidden; margin-bottom: 8px; background: #0E1522; }
+.st-tag.trend.up { color: #7FE3C0; }
+.st-tag.trend.down { color: #FFA487; }
+.st-trend { margin-top: -4px; }
+.acc-habits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.acc-habits div { padding: 10px; border-radius: 12px; background: rgba(242, 238, 232, .05); text-align: center; }
+.acc-habits dt { font-size: .78rem; color: rgba(242, 238, 232, .65); }
+.acc-habits dd { margin: 2px 0 0; font-size: 1.2rem; }

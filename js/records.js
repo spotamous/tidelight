@@ -1,10 +1,10 @@
 // Tidelight: shoot records. For every planned shoot: what was forecast when you planned it, the last
 // forecast before it, what the weather actually did, and how Tidelight's call compared with your rating.
 // This is what lets the score be checked (and improved) against real shoots rather than guesswork.
-import { update } from './storage.js?v=8.21';
-import { fetchPast, fetchSignals, PAST_LIMIT_DAYS } from './api.js?v=8.21';
-import { evaluateSpot, ratingScore, labelFor, horizonBlock, aodAt } from './scoring.js?v=8.21';
-import { S, allEvents, freshHooks } from './core.js?v=8.21';
+import { update } from './storage.js?v=8.22';
+import { fetchPast, fetchSignals, PAST_LIMIT_DAYS } from './api.js?v=8.22';
+import { evaluateSpot, ratingScore, labelFor, horizonBlock, aodAt } from './scoring.js?v=8.22';
+import { S, allEvents, freshHooks } from './core.js?v=8.22';
 
 /* ---------- the calls ---------- */
 // The same cut-offs as everywhere else: Go 75+, Maybe 50 to 74, Skip under 50; and for your rating,
@@ -37,6 +37,9 @@ export function snap(e) {
   // 8.17: the tide and waves at coastal spots, so past shoots can be compared on them too
   if (e.tide) { out.tidePos = r0(e.tide.pos * 100); if (e.tide.height != null) out.tideH = Math.round(e.tide.height * 100) / 100; if (e.tide.rising != null) out.tideUp = e.tide.rising; }
   if (h.wave != null) out.wave = r1(h.wave);
+  // 8.22: each weather model's cloud, so the app can learn which models do best at your spots
+  const ms = e.confidence?.scores?.filter(x => x.cloud);
+  if (ms?.length) out.models = Object.fromEntries(ms.map(x => [x.model, x.cloud]));
   return out;
 }
 // Plans made before 7.1 kept their forecast only as the scoring features: enough for cloud, rain and wind.
@@ -113,7 +116,7 @@ export function fillActuals({ max = 8 } = {}) {
         actual = { at: Math.round(now), error: true };
       }
       update(s => { const pl = s.plans.find(x => x.id === p.id); if (pl) pl.actual = actual; });
-      import('./share.js?v=8.21').then(m => m.shareRated([p.id])).catch(() => {});
+      import('./share.js?v=8.22').then(m => m.shareRated([p.id])).catch(() => {});
       n++;
     }
     return n;

@@ -1,5 +1,5 @@
-import { clamp, haversineKm, angleDiff, compass } from './util.js?v=8.21';
-import { computeHunts, computeNightHunts, computeDayHunts, huntsOf, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, huntWord } from './hunts.js?v=8.21';
+import { clamp, haversineKm, angleDiff, compass } from './util.js?v=8.22';
+import { computeHunts, computeNightHunts, computeDayHunts, huntsOf, NIGHT_HUNTS, DAY_HUNTS, HUNT_LABEL, huntWord } from './hunts.js?v=8.22';
 
 /* ---------- helpers ---------- */
 
@@ -422,7 +422,7 @@ export function modelConfidence(data, idx, h, tide, spot, ctx) {
   const scores = [];
   for (const m of M.models) {
     if (m.low[i] == null || m.mid[i] == null || m.high[i] == null) continue;
-    scores.push({ model: m.model, score: baseScore({ ...h, low: m.low[i], mid: m.mid[i], high: m.high[i] }, tide, spot, ctx).score });
+    scores.push({ model: m.model, cloud: [Math.round(m.low[i]), Math.round(m.mid[i]), Math.round(m.high[i])], score: baseScore({ ...h, low: m.low[i], mid: m.mid[i], high: m.high[i] }, tide, spot, ctx).score });
   }
   if (scores.length < 2) return null;
   const vals = scores.map(x => x.score);

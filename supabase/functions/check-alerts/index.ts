@@ -999,7 +999,7 @@ function modelConfidence(data, idx, h, tide, spot, ctx) {
   const scores = [];
   for (const m of M.models) {
     if (m.low[i] == null || m.mid[i] == null || m.high[i] == null) continue;
-    scores.push({ model: m.model, score: baseScore({ ...h, low: m.low[i], mid: m.mid[i], high: m.high[i] }, tide, spot, ctx).score });
+    scores.push({ model: m.model, cloud: [Math.round(m.low[i]), Math.round(m.mid[i]), Math.round(m.high[i])], score: baseScore({ ...h, low: m.low[i], mid: m.mid[i], high: m.high[i] }, tide, spot, ctx).score });
   }
   if (scores.length < 2) return null;
   const vals = scores.map(x => x.score);
@@ -1858,6 +1858,8 @@ async function fetchPast(spot, t) {
 // Falls back to fewer fields if the model doesn't offer them all.
 const stormCache = new Map();
 const STORM_FIELDS = [
+  // 8.22: temperature (for the cloud base), the freezing level (for hail) and gusts
+  'cape,lifted_index,convective_inhibition,precipitation,weather_code,dew_point_2m,temperature_2m,freezing_level_height,wind_gusts_10m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa',
   'cape,lifted_index,convective_inhibition,precipitation,weather_code,dew_point_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa',
   'cape,precipitation,weather_code,dew_point_2m,cloud_cover,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa',
   'cape,precipitation,weather_code,dew_point_2m,cloud_cover,wind_speed_10m,wind_direction_10m',
@@ -2221,7 +2223,11 @@ function stormHour(m, i) {
   const h = {
     t: m.time[i], cape: at(m.cape, i), li: at(m.lifted_index, i), cin: at(m.convective_inhibition, i),
     rain: at(m.precipitation, i), code: at(m.weather_code, i), dew: at(m.dew_point_2m, i), cloud: at(m.cloud_cover, i),
+    temp: at(m.temperature_2m, i), fzl: at(m.freezing_level_height, i), gust: at(m.wind_gusts_10m, i),
   };
+  // 8.22: the cloud base, from how far the air is from saturation (about 125 m per degree). Low bases
+  // give the dramatic shelf clouds and lowered structure; high bases mean dry, gusty storms.
+  if (h.temp != null && h.dew != null) h.base = Math.max(0, 125 * (h.temp - h.dew));
   const w10 = at(m.wind_speed_10m, i), d10 = at(m.wind_direction_10m, i);
   const w85 = at(m.wind_speed_850hPa, i), d85 = at(m.wind_direction_850hPa, i);
   const w50 = at(m.wind_speed_500hPa, i), d50 = at(m.wind_direction_500hPa, i);
@@ -2255,6 +2261,9 @@ function stormHour(m, i) {
   h.org = h.shear == null ? 0.3 : clamp((h.shear - 15) / 30);
   h.thunder = THUNDER(h.code);
   h.chance = clamp(inst * lid * moist * (0.2 + 0.8 * builds) * (0.85 + 0.3 * h.org));
+  // 8.22: hail needs strong updrafts (energy), organisation (shear) and a freezing level low enough
+  // for stones to reach the ground before they melt.
+  h.hail = h.cape != null && h.cape >= 700 && (h.shear ?? 0) >= 25 && h.fzl != null && h.fzl <= 3800 && builds >= 0.6;
   return h;
 }
 
@@ -2349,7 +2358,8 @@ function areaDay(a, idx, { mid, offset, hours, live, times, home }) {
     const mv = per.filter(h => h.moveTo != null);
     let moveTo = null;
     if (mv.length) { const x = mean(mv.map(h => Math.sin(h.moveTo * Math.PI / 180))), y = mean(mv.map(h => Math.cos(h.moveTo * Math.PI / 180))); moveTo = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360; }
-    return { cape: g('cape'), li: g('li'), cin: g('cin'), dew: g('dew'), shear: g('shear'), org: g('org') ?? 0.3, moveKmh: g('moveKmh'), moveTo, rain: g('rain'), cloud: g('cloud'), thunderModels: per.filter(h => h.thunder).length };
+    return { cape: g('cape'), li: g('li'), cin: g('cin'), dew: g('dew'), shear: g('shear'), org: g('org') ?? 0.3, moveKmh: g('moveKmh'), moveTo, rain: g('rain'), cloud: g('cloud'), thunderModels: per.filter(h => h.thunder).length,
+      base: g('base'), fzl: g('fzl'), gust: g('gust'), hailModels: per.filter(h => h.hail).length, of: per.length };
   })() : null;
   // Each model on its own: its best light-weighted chance for the area that day.
   const models = live.map((r, mi) => {
