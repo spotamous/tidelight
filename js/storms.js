@@ -5,8 +5,8 @@
 // rain), and wind shear, which organises cells into long-lived structured storms. Hours are then weighted
 // for the light: storms around sunset and lightning after dark rank above a midday downpour.
 // Shared with the alerts function, so no screen code here.
-import { fetchStormModel } from './api.js?v=8.23';
-import { clamp, haversineKm } from './util.js?v=8.23';
+import { fetchStormModel } from './api.js?v=8.24';
+import { clamp, haversineKm } from './util.js?v=8.24';
 
 export const STORM_AREAS = [
   { id: 'mallee', name: 'Mallee', pts: [['Mildura', -34.19, 142.16], ['Ouyen', -35.07, 142.32], ['Swan Hill', -35.34, 143.55], ['Hopetoun', -35.73, 142.37]] },
@@ -115,7 +115,9 @@ function sunOf(lat, lon, noon) {
   if (!S) return null;
   const T = S.getTimes(new Date(noon * 1000), lat, lon);
   const sunset = T.sunset?.getTime() / 1000, dusk = T.dusk?.getTime() / 1000;
-  return isNaN(sunset) || isNaN(dusk) ? null : { sunset, dusk };
+  if (isNaN(sunset) || isNaN(dusk)) return null;
+  const az = (S.getPosition(T.sunset, lat, lon).azimuth * 180 / Math.PI + 180 + 360) % 360;   // where the sun sets
+  return { sunset, dusk, az };
 }
 
 const mean = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
@@ -198,11 +200,25 @@ function areaDay(a, idx, { mid, offset, hours, live, times, home }) {
   if (sunsetStorms) tags.push('sunset');
   if (nightHours >= 2) tags.push('night');
   if (!tags.length && raw >= 0.35) tags.push('day');
+  // 8.24: storm light. Showers with breaks before sunset make rainbows opposite the sun; storms around
+  // sunset give towers lit by the last light and, as an anvil passes, a chance of mammatus.
+  const light = sun ? (() => {
+    let showers = 0, gaps = 0;
+    for (const s of series.filter(x => x.t >= sun.sunset - 3 * 3600 && x.t <= sun.sunset)) {
+      const per = hours[s.pi].map(mh => mh[s.i]).filter(Boolean);
+      const rain = mean(per.map(h => h.rain)), cl = mean(per.map(h => h.cloud));
+      if (rain != null && rain >= 0.2) showers++;
+      if (cl != null && cl < 85) gaps++;
+    }
+    const towers = series.some(x => x.t >= sun.sunset - 2 * 3600 && x.t <= sun.sunset + 1800 && x.chance >= 0.3);
+    return { rainbow: showers >= 1 && gaps >= 2, towers, antisolar: (sun.az + 180) % 360 };
+  })() : null;
+  if (light?.rainbow && raw >= 0.15) tags.push('rainbow');
   const town = STORM_POINTS[best?.pi ?? pis[0]];
   const driveMin = home ? Math.round(haversineKm(home, town) * 1.25 / 95 * 60) : null;
   return {
     id: a.id, name: a.name, near: a.pts.map(p => p[0]).slice(0, 3), town: town.name, lat: town.lat, lon: town.lon,
-    score, raw: Math.round(raw * 100), peak: best?.t ?? null, label: stormLabel(score, ing?.org ?? 0), tags, win, sun, conf, ing, models, driveMin,
+    score, raw: Math.round(raw * 100), peak: best?.t ?? null, label: stormLabel(score, ing?.org ?? 0), tags, win, sun, conf, ing, models, driveMin, light,
     evening: tags.includes('sunset') || tags.includes('night'),
     series: series.map(s => ({ t: s.t, c: Math.round(s.chance * 100) })),
     offset,

@@ -1,25 +1,25 @@
 // Tidelight: The You tab: light profile, account, alerts, settings, kit, data and feedback.
-import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.23';
-import { pageAccuracy } from './accuracy.js?v=8.23';
-import { accuracyReport, accuracyLine } from './records.js?v=8.23';
-import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.23';
-import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.23';
-import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.23';
-import { APP_VERSION } from './version.js?v=8.23';
-import { update, exportData, importData, resetAll } from './storage.js?v=8.23';
-import { fetchHistorical } from './api.js?v=8.23';
-import { VAPID_PUBLIC_KEY } from './config.js?v=8.23';
-import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.23';
-import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.23';
-import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.23';
+import { syncStatus, syncNow, signOut, sendPasswordReset, createAccount, signInWithPassword, savePushSubscription, removePushSubscription, sendTestAlert, currentUser, sendFeedback, myFeedback } from './sync.js?v=8.24';
+import { pageAccuracy } from './accuracy.js?v=8.24';
+import { accuracyReport, accuracyLine } from './records.js?v=8.24';
+import { esc, fmtDate, uid, toast, fmtDay, getPosition, cap, downloadFile } from './util.js?v=8.24';
+import { MIN_KEEPERS, spotFloor, personalModelSummary, featureVector, similarity, tuningReport, colourRatings, ratingScore } from './scoring.js?v=8.24';
+import { hasAI, readExif, resizeImage, aiAnalyzeReference, aiResultToFeatures, testKey } from './ai.js?v=8.24';
+import { APP_VERSION } from './version.js?v=8.24';
+import { update, exportData, importData, resetAll } from './storage.js?v=8.24';
+import { fetchHistorical } from './api.js?v=8.24';
+import { VAPID_PUBLIC_KEY } from './config.js?v=8.24';
+import { exportPhotos, importPhotos, clearPhotos } from './photos.js?v=8.24';
+import { $, $$, S, allEvents, ensureForecasts, eventRow, forecasts, ui } from './core.js?v=8.24';
+import { THEMES, applyMotion, applyTheme, next3Days } from './forecast.js?v=8.24';
 // The welcome screens load when first opened (8.12).
-const welcomeMod = () => import('./welcome.js?v=8.23');
+const welcomeMod = () => import('./welcome.js?v=8.24');
 const hasNews = () => localStorage.getItem('tidelight:seenVersion') !== APP_VERSION;
 const openTour = (...a) => welcomeMod().then(m => m.openTour(...a));
 const openWelcome = (...a) => welcomeMod().then(m => m.openWelcome(...a));
 const openWhatsNew = (...a) => welcomeMod().then(m => m.openWhatsNew(...a));
-import { openSpotDetail } from './spots.js?v=8.23';
-import { render, setTab } from './app.js?v=8.23';
+import { openSpotDetail } from './spots.js?v=8.24';
+import { render, setTab } from './app.js?v=8.24';
 
 /* ================= coach ================= */
 
@@ -362,6 +362,7 @@ export async function renderAlerts() {
         <label class="check"><input type="checkbox" name="storms" ${a.storms !== false ? 'checked' : ''}> Heads-up at 7pm when tomorrow looks like a strong storm day</label>
         <label class="check"><input type="checkbox" name="stormUpdates" ${a.stormUpdates !== false ? 'checked' : ''}> Update me on the day if the best area moves or strengthens</label>
         <label class="check"><input type="checkbox" name="stormFade" ${a.stormFade !== false ? 'checked' : ''}> Tell me if a storm day I was alerted about fades</label>
+        <label class="check"><input type="checkbox" name="bomWarn" ${a.bomWarn !== false ? 'checked' : ''}> BOM severe thunderstorm warnings (checked hourly, so also use the BOM app)</label>
         <label class="check"><input type="checkbox" name="stormEvening" ${a.stormEvening !== false ? 'checked' : ''}> Evening and night storms only (skip days that are over by sunset)</label>
         <label class="slider">
           <span class="slider-head"><span>Alert me from a storm score of</span><output class="num" id="stOut">${a.stormMin ?? 70}+</output></span>
@@ -444,7 +445,7 @@ export async function renderAlerts() {
         go: !!f.get('go'), threshold: parseInt(f.get('threshold'), 10),
         calledOff: !!f.get('calledOff'), confident: !!f.get('confident'), crew: !!f.get('crew'), rate: !!f.get('rate'),
         seas: !!f.get('seas'), seasEve: !!f.get('seasEve'), seasFade: !!f.get('seasFade'),
-        storms: !!f.get('storms'), stormUpdates: !!f.get('stormUpdates'), stormFade: !!f.get('stormFade'), stormEvening: !!f.get('stormEvening'), stormMin: parseInt(f.get('stormMin'), 10),
+        storms: !!f.get('storms'), stormUpdates: !!f.get('stormUpdates'), stormFade: !!f.get('stormFade'), bomWarn: !!f.get('bomWarn'), stormEvening: !!f.get('stormEvening'), stormMin: parseInt(f.get('stormMin'), 10),
         fog: !!f.get('fog'), fogFade: !!f.get('fogFade'), fogMin: parseInt(f.get('fogMin'), 10),
         dreams: !!f.get('dreams'), dreamFade: !!f.get('dreamFade'),
         digest: !!f.get('digest'), digestDay: parseInt(f.get('digestDay'), 10), digestHour: parseInt(f.get('digestHour'), 10),
@@ -602,7 +603,7 @@ export function pageTuning(v) {
     const on = ev.target.checked;
     if (on && !currentUser()) { ev.target.checked = false; toast('Sign in under Account and sync first, so your shoots can be sent.', 4500); return; }
     update(s2 => { s2.settings.shareRatings = on; });
-    const m = await import('./share.js?v=8.23'), sy = await import('./sync.js?v=8.23');
+    const m = await import('./share.js?v=8.24'), sy = await import('./sync.js?v=8.24');
     if (on) { const n = await m.shareRated(); toast(n ? `Thanks. ${n} rated shoot${n === 1 ? '' : 's'} shared.` : 'Thanks. Shoots you rate from now on will be shared.', 4000); }
     else { try { await sy.unshareSamples(); toast('Sharing off. What you shared has been removed.', 4000); } catch { toast("Sharing off. Couldn't remove what was shared yet; try again when you're online.", 5000); } }
   };

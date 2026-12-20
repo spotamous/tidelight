@@ -1,30 +1,30 @@
 // Tidelight: The entry point: the tab router and start-up. Everything else lives in the modules it imports.
-import { startErrorReports, flushErrors, report } from './report.js?v=8.23';
-import { fillActuals, fillSignals } from './records.js?v=8.23';
-import { maybePromptRating, openQuickRate } from './accuracy.js?v=8.23';
-import { esc, toast, fmtTime, uid } from './util.js?v=8.23';
-import { setNewPassword, onPasswordRecovery, initSync, currentUser, onSyncStatus } from './sync.js?v=8.23';
-import { update } from './storage.js?v=8.23';
-import { loadAllPhotos } from './photos.js?v=8.23';
-import { restoreForecasts } from './api.js?v=8.23';
-import { $, $$, S, closeSheet, eventIndex, forecasts, openSheet, refreshInBackground, ui } from './core.js?v=8.23';
-import { TYPE_NAME, applyMotion, applyTheme, commitPanel, homeTimer, motionOK, openLab, renderForecast, undoPlan } from './forecast.js?v=8.23';
-import { addPlan, downloadIcs, openGear, plansTimer, renderPlans } from './plans.js?v=8.23';
-import { openSpotForm, renderSpots } from './spots.js?v=8.23';
-import { openLightningTimer, renderTools } from './tools.js?v=8.23';
-import { applyTextSize, renderAccount, renderAlerts, renderYou } from './you.js?v=8.23';
-import { afterPlanned, crewState, loadCrew, openSharedSpot } from './crews.js?v=8.23';
-import { closeField, openCompass, openField, openNow } from './field.js?v=8.23';
-import { openEvent } from './event.js?v=8.23';
-import { APP_VERSION } from './version.js?v=8.23';
+import { startErrorReports, flushErrors, report } from './report.js?v=8.24';
+import { fillActuals, fillSignals } from './records.js?v=8.24';
+import { maybePromptRating, openQuickRate } from './accuracy.js?v=8.24';
+import { esc, toast, fmtTime, uid } from './util.js?v=8.24';
+import { setNewPassword, onPasswordRecovery, initSync, currentUser, onSyncStatus } from './sync.js?v=8.24';
+import { update } from './storage.js?v=8.24';
+import { loadAllPhotos } from './photos.js?v=8.24';
+import { restoreForecasts } from './api.js?v=8.24';
+import { $, $$, S, closeSheet, eventIndex, forecasts, openSheet, refreshInBackground, ui } from './core.js?v=8.24';
+import { TYPE_NAME, applyMotion, applyTheme, commitPanel, homeTimer, motionOK, openLab, renderForecast, undoPlan } from './forecast.js?v=8.24';
+import { addPlan, downloadIcs, openGear, plansTimer, renderPlans } from './plans.js?v=8.24';
+import { openSpotForm, renderSpots } from './spots.js?v=8.24';
+import { openLightningTimer, renderTools } from './tools.js?v=8.24';
+import { applyTextSize, renderAccount, renderAlerts, renderYou } from './you.js?v=8.24';
+import { afterPlanned, crewState, loadCrew, openSharedSpot } from './crews.js?v=8.24';
+import { closeField, openCompass, openField, openNow } from './field.js?v=8.24';
+import { openEvent } from './event.js?v=8.24';
+import { APP_VERSION } from './version.js?v=8.24';
 // The welcome and What's new screens load only when they're needed, not on every open (8.12).
-const welcomeMod = () => import('./welcome.js?v=8.23');
+const welcomeMod = () => import('./welcome.js?v=8.24');
 const hasNews = () => localStorage.getItem('tidelight:seenVersion') !== APP_VERSION;
 const needsWelcome = () => !localStorage.getItem('tidelight:welcomed') && !S().spots.some(s => !s.example);
 const closeWelcome = (...a) => { if ($('#welcome')) welcomeMod().then(m => m.closeWelcome(...a)); };
 const maybeWelcome = () => { if (needsWelcome()) welcomeMod().then(m => m.maybeWelcome()); };
 const openWhatsNew = () => welcomeMod().then(m => m.openWhatsNew());
-import { seedExamplesIfNew } from './examples.js?v=8.23';
+import { seedExamplesIfNew } from './examples.js?v=8.24';
 
 /* ================= router ================= */
 
@@ -119,7 +119,7 @@ document.addEventListener('click', ev => {
   const labBtn = ev.target.closest('[data-lab]');
   if (labBtn) { openLab(labBtn.dataset.lab); return; }
   const dialBtn = ev.target.closest('[data-dial]');
-  if (dialBtn) { const de = eventIndex.get(dialBtn.dataset.dial); if (de) { const k = de.key; closeSheet(); import('./lightmap.js?v=8.23').then(m => m.openLightMap({ name: de.spot.name, lat: de.spot.lat, lon: de.spot.lon, offset: de.offset, t: de.t, back: () => openEvent(k) })); } return; }
+  if (dialBtn) { const de = eventIndex.get(dialBtn.dataset.dial); if (de) { const k = de.key; closeSheet(); import('./lightmap.js?v=8.24').then(m => m.openLightMap({ name: de.spot.name, lat: de.spot.lat, lon: de.spot.lon, offset: de.offset, t: de.t, back: () => openEvent(k) })); } return; }
   const fmBtn = ev.target.closest('[data-field]');
   if (fmBtn) { openField(fmBtn.dataset.field); return; }
   const cpBtn = ev.target.closest('[data-compass]');
@@ -171,6 +171,14 @@ export async function openLink(hash) {
     if (S().plans.some(p => p.id === rate[1])) openQuickRate(rate[1]);
     return;
   }
+  // 8.24: from a BOM warning alert: the storm view, with the warnings at the top
+  if (hash === '#bom') {
+    history.replaceState(null, '', location.pathname + location.search);
+    closeWelcome(false);
+    ui.weekType = 'storms';
+    setTab('forecast');
+    return;
+  }
   // 8.23: from a dream alert: the dream's briefing, once the forecast is in
   const dream = /^#dream-(.+)$/.exec(hash || '');
   if (dream) {
@@ -178,14 +186,14 @@ export async function openLink(hash) {
     closeWelcome(false);
     setTab('forecast');
     const key = decodeURIComponent(dream[1]);
-    import('./dreamsui.js?v=8.23').then(async m => { const { ensureForecasts } = await import('./core.js?v=8.23'); await ensureForecasts().catch(() => {}); m.openDream(key); });
+    import('./dreamsui.js?v=8.24').then(async m => { const { ensureForecasts } = await import('./core.js?v=8.24'); await ensureForecasts().catch(() => {}); m.openDream(key); });
     return;
   }
   // research: the hidden storm check
   if (hash === '#stormcheck') {
     history.replaceState(null, '', location.pathname + location.search);
     closeWelcome(false);
-    import('./stormcheck.js?v=8.23').then(m => m.openStormCheck());
+    import('./stormcheck.js?v=8.24').then(m => m.openStormCheck());
     return;
   }
   // from a big-seas alert: the Big seas view
@@ -238,7 +246,7 @@ Promise.allSettled([loadAllPhotos(), restoreForecasts()]).finally(() => {
   // After an update, show testers what's new, once. Otherwise, the morning after a shoot, ask how it was.
   const opening = location.hash;
   if (!welcoming && hasNews()) setTimeout(() => { if (!$('#welcome') && $('#sheet').classList.contains('hidden') && !document.querySelector('.skyar')) openWhatsNew(); }, 1400);
-  else if (/^#(rate|dream)-/.test(opening) || opening === '#seas' || opening === '#storms' || opening === '#stormcheck') openLink(opening);
+  else if (/^#(rate|dream)-/.test(opening) || opening === '#seas' || opening === '#bom' || opening === '#storms' || opening === '#stormcheck') openLink(opening);
   else setTimeout(() => maybePromptRating(), 1400);
   // Coming back to the app after a shoot (say, in the car after sunset): ask then, while it's fresh.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => maybePromptRating(), 800); });

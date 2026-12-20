@@ -1,25 +1,25 @@
 // Tidelight: The Forecast tab: the session card, score gauge and What if?, the light band, week strip, little pictures (horizon scenes, spot tiles, avatars) and gestures.
-import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.23';
-import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.23';
-import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, buildsNear, setKp, huntWord } from './hunts.js?v=8.23';
-import { update } from './storage.js?v=8.23';
-import { unshareFromCrew, syncNow } from './sync.js?v=8.23';
-import { coverUrl } from './photos.js?v=8.23';
-import { fetchForecasts, fetchKp } from './api.js?v=8.23';
-import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.23';
-import { render } from './app.js?v=8.23';
-import { openSpotForm, openSpotDetail } from './spots.js?v=8.23';
-import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.23';
-import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.23';
-import { dreamBanner, wireDreams, tagDreams, dreamRank, dreamBadge } from './dreamsui.js?v=8.23';
-import { untilText } from './field.js?v=8.23';
-import { crewGoing, goingText, loadCrew } from './crews.js?v=8.23';
-import { PIN_ICON, openHere } from './here.js?v=8.23';
+import { dayKey, esc, fmtTime, toast, fmtWeekday, fmtDayDate, cap } from './util.js?v=8.24';
+import { nearestIndex, horizonBlock, spotFloor, baseScore, tideInfo } from './scoring.js?v=8.24';
+import { HUNT_LABEL, HUNT_VERB, huntsOf, forestAt, waterfallAt, stormAt, buildsNear, setKp, huntWord } from './hunts.js?v=8.24';
+import { update } from './storage.js?v=8.24';
+import { unshareFromCrew, syncNow } from './sync.js?v=8.24';
+import { coverUrl } from './photos.js?v=8.24';
+import { fetchForecasts, fetchKp } from './api.js?v=8.24';
+import { $, $$, S, placeTz, allEvents, bgRefresh, ensureForecasts, eventIndex, forecasts, forecastsLanded, indexEvents, openSheet, sessionName, ui, unsure } from './core.js?v=8.24';
+import { render } from './app.js?v=8.24';
+import { openSpotForm, openSpotDetail } from './spots.js?v=8.24';
+import { anySeas, ensureSeas, seasBanner, seasView, wireSeasView } from './seasui.js?v=8.24';
+import { showStorms, ensureStorms, stormsFresh, stormsBanner, stormsView, wireStormsView, BOLT_MARK } from './stormsui.js?v=8.24';
+import { dreamBanner, wireDreams, tagDreams, dreamRank, dreamBadge } from './dreamsui.js?v=8.24';
+import { untilText } from './field.js?v=8.24';
+import { crewGoing, goingText, loadCrew } from './crews.js?v=8.24';
+import { PIN_ICON, openHere } from './here.js?v=8.24';
 // The cloud map (and its artwork code) loads when first needed, not at start (8.12).
-const cloudMod = () => import('./cloudmap.js?v=8.23');
+const cloudMod = () => import('./cloudmap.js?v=8.24');
 const openCloudMap = (...a) => cloudMod().then(m => m.openCloudMap(...a));
 const prefetchCloud = (...a) => setTimeout(() => cloudMod().then(m => m.prefetchCloud(...a)), 2500);
-import { loadBandArt, drawBand } from './band.js?v=8.23';
+import { loadBandArt, drawBand } from './band.js?v=8.24';
 
 /* ================= forecast ================= */
 
@@ -1043,7 +1043,7 @@ export async function renderForecast(v) {
   $('#cloudBtn', v).onclick = () => openCloudMap({ t: sel?.t ?? null, lat: sel?.spot?.lat ?? null, lon: sel?.spot?.lon ?? null });
   // Sky view: for the chosen session's spot and time, or right here, right now.
   const svb = $('#skyViewBtn', v);
-  if (svb) svb.onclick = () => import('./skyar.js?v=8.23').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
+  if (svb) svb.onclick = () => import('./skyar.js?v=8.24').then(m => m.openSkyAR(sel ? { time: sel.t, focus: sel.type === 'night' || sel.topHunt === 'astro' ? 'core' : 'sun', lat: sel.spot.lat, lon: sel.spot.lon, name: sel.spot.name, tz: placeTz(sel.spot) } : {}));
   const re = $('#retryEmpty', v); if (re) re.onclick = () => refreshForecasts(re);
 }
 // Redraw the Forecast after a day or session change. Where View Transitions exist, the call slides

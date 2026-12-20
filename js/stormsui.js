@@ -1,10 +1,10 @@
 // Tidelight: storms on screen (7.8): the Storms view on the Forecast page, the banner that points to it,
 // and an area's full breakdown. The maths is in storms.js.
-import { esc, fmtTime, fmtDay } from './util.js?v=8.23';
-import { S, openSheet, ui } from './core.js?v=8.23';
-import { stormOutlook, bestArea, nearVictoria, STORM_DEFAULT_MIN, STORM_MODELS } from './storms.js?v=8.23';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.23';
-import { openNow } from './field.js?v=8.23';
+import { esc, fmtTime, fmtDay } from './util.js?v=8.24';
+import { S, openSheet, ui } from './core.js?v=8.24';
+import { stormOutlook, bestArea, nearVictoria, STORM_DEFAULT_MIN, STORM_MODELS } from './storms.js?v=8.24';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.24';
+import { openNow } from './field.js?v=8.24';
 
 export const BOLT_MARK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg>';
 const BOLT_ICON = BOLT_MARK.replace('width="14" height="14"', 'width="22" height="22"');
@@ -59,7 +59,17 @@ if (storms) noteHist(storms);
 const dayName = (d, i) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : fmtDay(d.t, storms.offset));
 const shortDay = (d, i) => (i === 0 ? 'Today' : new Date((d.t + storms.offset) * 1000).toUTCString().slice(0, 3) + ' ' + new Date((d.t + storms.offset) * 1000).getUTCDate());
 const hm = m => (m == null ? '' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} m`);
-const tagText = { sunset: 'Sunset storms', night: 'Lightning after dark', day: 'Daytime only' };
+const tagText = { sunset: 'Sunset storms', night: 'Lightning after dark', day: 'Daytime only', rainbow: 'Rainbows before sunset' };
+// 8.24: what the low sun could do with these storms
+function lightText(a) {
+  const L = a.light;
+  if (!L || a.score < 15) return '';
+  const away = COMPASS_NAME[compass16(L.antisolar)];
+  const out = [];
+  if (L.towers) out.push(`Storms around sunset. Towers to the ${away} catch the last light, so stand with the sun behind you. As a storm moves off, look under its anvil for mammatus.`);
+  if (L.rainbow) out.push(`Showers with breaks in the hours before sunset. Rainbows form opposite the sun, to the ${away}, when you're in sun and the rain is beyond you.`);
+  return out.join(' ');
+}
 const tone = s => (s >= 60 ? 'hot' : s >= 40 ? 'warm' : 'cool');
 const timeShort = (t, o) => fmtTime(t, o).replace(':00', '');
 const winText = (a) => (a.win ? `${timeShort(a.win.from, a.offset)} to ${timeShort(a.win.to, a.offset)}` : '');
@@ -162,7 +172,9 @@ export function stormsView() {
       <p class="eyebrow">Storms · Victoria</p>
       <h1>${esc(dayName(d, ui.stormDay))}'s storms <em>${esc(lead)}</em></h1>
       <p class="muted">${esc(sub)}</p>
+      <button class="btn primary storm-chase" id="stormChase">Chase mode</button>
     </header>
+    <div id="stormBom"></div>
     <div class="storm-days" role="group" aria-label="Day">
       ${days.map((x, i) => { const b = bestArea(x, p) || x.areas[0]; return `<button class="${i === ui.stormDay ? 'on' : ''}" aria-pressed="${i === ui.stormDay}" data-stormday="${i}">${esc(shortDay(x, i))}<span class="num ${tone(b?.score || 0)}">${b?.score ?? '–'}</span></button>`; }).join('')}
     </div>
@@ -265,6 +277,7 @@ export function openStormArea(id) {
     <p>${best} ${a.tags.includes('night') ? 'The lightning keeps going after dark.' : a.tags.includes('sunset') ? 'Storms are going at sunset.' : a.score >= 25 ? 'Mostly a daytime storm day.' : ''}</p>
     <h3 class="sec">Where to stand</h3>
     <p>${esc(standText(a)) || 'No clear storm movement.'}</p>
+    ${lightText(a) ? `<h3 class="sec">Storm light</h3><p>${esc(lightText(a))}</p>` : ''}
     <h3 class="sec">Why it scores ${a.score}</h3>
     ${ingredients(a)}
     <p class="small muted">At ${esc(a.town)}, ${a.peak ? esc(fmtTime(a.peak, a.offset)) : 'the peak'}, averaged across the models.</p>
@@ -288,7 +301,12 @@ export function wireStormsView(v, { rerender }) {
   v.querySelectorAll('[data-stormday]').forEach(b => b.onclick = () => { ui.stormDay = +b.dataset.stormday; rerender(); });
   v.querySelectorAll('[data-stormarea]').forEach(b => b.onclick = () => openStormArea(b.dataset.stormarea));
   v.querySelectorAll('[data-stormrefresh],[data-stormretry]').forEach(b => b.onclick = () => { b.disabled = true; ensureStorms(true).catch(() => {}).finally(rerender); });
+  // 8.24: chase mode, and BOM's thunderstorm warnings at the top
+  const ch = v.querySelector('#stormChase');
+  if (ch) ch.onclick = () => import('./chase.js?v=8.24').then(m => m.openChase({ steer: storms?.days[0]?.areas }));
+  const bomBox = v.querySelector('#stormBom');
+  if (bomBox) import('./chase.js?v=8.24').then(m => m.fetchWarnings().then(w => { if (bomBox.isConnected) bomBox.innerHTML = m.warningsHtml(w); })).catch(() => {});
   const live = v.querySelector('#stormLive');
-  if (live) import('./stormradar.js?v=8.23').then(m => m.liveStorms(live, { steer: storms?.days[0]?.areas })).catch(() => { live.hidden = true; });
+  if (live) import('./stormradar.js?v=8.24').then(m => m.liveStorms(live, { steer: storms?.days[0]?.areas })).catch(() => { live.hidden = true; });
   if (!storms && !lastError) ensureStorms().catch(() => {}).finally(() => { if (ui.weekType === 'storms') rerender(); });
 }

@@ -2303,7 +2303,9 @@ function sunOf(lat, lon, noon) {
   if (!S) return null;
   const T = S.getTimes(new Date(noon * 1000), lat, lon);
   const sunset = T.sunset?.getTime() / 1000, dusk = T.dusk?.getTime() / 1000;
-  return isNaN(sunset) || isNaN(dusk) ? null : { sunset, dusk };
+  if (isNaN(sunset) || isNaN(dusk)) return null;
+  const az = (S.getPosition(T.sunset, lat, lon).azimuth * 180 / Math.PI + 180 + 360) % 360;   // where the sun sets
+  return { sunset, dusk, az };
 }
 
 const mean = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
@@ -2386,11 +2388,25 @@ function areaDay(a, idx, { mid, offset, hours, live, times, home }) {
   if (sunsetStorms) tags.push('sunset');
   if (nightHours >= 2) tags.push('night');
   if (!tags.length && raw >= 0.35) tags.push('day');
+  // 8.24: storm light. Showers with breaks before sunset make rainbows opposite the sun; storms around
+  // sunset give towers lit by the last light and, as an anvil passes, a chance of mammatus.
+  const light = sun ? (() => {
+    let showers = 0, gaps = 0;
+    for (const s of series.filter(x => x.t >= sun.sunset - 3 * 3600 && x.t <= sun.sunset)) {
+      const per = hours[s.pi].map(mh => mh[s.i]).filter(Boolean);
+      const rain = mean(per.map(h => h.rain)), cl = mean(per.map(h => h.cloud));
+      if (rain != null && rain >= 0.2) showers++;
+      if (cl != null && cl < 85) gaps++;
+    }
+    const towers = series.some(x => x.t >= sun.sunset - 2 * 3600 && x.t <= sun.sunset + 1800 && x.chance >= 0.3);
+    return { rainbow: showers >= 1 && gaps >= 2, towers, antisolar: (sun.az + 180) % 360 };
+  })() : null;
+  if (light?.rainbow && raw >= 0.15) tags.push('rainbow');
   const town = STORM_POINTS[best?.pi ?? pis[0]];
   const driveMin = home ? Math.round(haversineKm(home, town) * 1.25 / 95 * 60) : null;
   return {
     id: a.id, name: a.name, near: a.pts.map(p => p[0]).slice(0, 3), town: town.name, lat: town.lat, lon: town.lon,
-    score, raw: Math.round(raw * 100), peak: best?.t ?? null, label: stormLabel(score, ing?.org ?? 0), tags, win, sun, conf, ing, models, driveMin,
+    score, raw: Math.round(raw * 100), peak: best?.t ?? null, label: stormLabel(score, ing?.org ?? 0), tags, win, sun, conf, ing, models, driveMin, light,
     evening: tags.includes('sunset') || tags.includes('night'),
     series: series.map(s => ({ t: s.t, c: Math.round(s.chance * 100) })),
     offset,
@@ -2646,6 +2662,45 @@ function missLine(m) {
 return { DIRS, DIR_NAME, dirOf, MONTHS, WHEN, CONDS, COND_GROUPS, condText, checkDream, STATUS_RANK, dreamsFor, wantsKp, resText, dreamLine, missLine };
 })();
 
+/* ===== js/bom.js ===== */
+const M_bom = (() => {
+// Tidelight 8.24: Bureau of Meteorology warnings for Victoria, from BOM's public RSS feed. Shared with the
+// alerts function. The app reads it through the bom-warnings function, because BOM's feed can't be read
+// from a web page directly. BOM asks that the feed isn't anyone's only source of warnings, so the app
+// always links to BOM.
+const BOM_VIC_RSS = 'http://www.bom.gov.au/fwo/IDZ00059.warnings_vic.xml';
+const decode = t => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
+function parseBomRss(xml) {
+  const out = [];
+  for (const m of String(xml || '').matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const f = tag => { const x = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`).exec(m[1]); return x ? decode(x[1]) : ''; };
+    const title = f('title');
+    if (!title) continue;
+    const link = f('link');
+    out.push({ title, link: link.replace(/^http:/, 'https:'), pub: Date.parse(f('pubDate')) / 1000 || null, id: f('guid') || link || title });
+  }
+  return out;
+}
+const isStormWarning = w => /thunderstorm/i.test(w.title) && !/cancel/i.test(w.title);
+const isSevereStorm = w => /severe thunderstorm/i.test(w.title) && !/cancel/i.test(w.title);
+// Victoria's forecast districts named in a warning's title, longest names first so "West and South
+// Gippsland" isn't read as "West" and "South Gippsland".
+const VIC_DISTRICTS = ['West and South Gippsland', 'East Gippsland', 'Northern Country', 'North Central', 'North East', 'South West', 'Mallee', 'Wimmera', 'Central'];
+function districtsOf(title) {
+  let t = ` ${title} `;
+  const out = [];
+  for (const d of VIC_DISTRICTS) if (t.includes(` ${d}`)) { out.push(d); t = t.replace(` ${d}`, ' '); }
+  return out;
+}
+async function fetchBomWarnings(fetchFn = fetch) {
+  const r = await fetchFn(BOM_VIC_RSS, { headers: { 'User-Agent': 'Tidelight photography planner (spotamous.github.io/tidelight)', Accept: 'application/rss+xml, application/xml, text/xml' } });
+  if (!r.ok) throw new Error(`BOM ${r.status}`);
+  return parseBomRss(await r.text());
+}
+
+return { BOM_VIC_RSS, parseBomRss, isStormWarning, isSevereStorm, VIC_DISTRICTS, districtsOf, fetchBomWarnings };
+})();
+
 /* ===== Tidelight hourly alerts (Supabase Edge Function) =====
    Runs every hour (pg_cron → POST with x-cron-secret). For each user with a device signed up for alerts:
    loads their spots, keepers and settings, scores the next 36 hours with the app's own engine,
@@ -2660,6 +2715,9 @@ const { seasForSpots, seasReady, seasSwell, seasWhen, seasLightLine } = M_seas;
 const { stormOutlook, bestArea, nearVictoria } = M_storms;
 const { haversineKm } = M_util;
 const { dreamsFor, dreamLine, missLine, wantsKp, WHEN } = M_dreams;
+const { fetchBomWarnings, isSevereStorm, districtsOf } = M_bom;
+let bomRun = null;
+const bomNow = () => (bomRun ||= fetchBomWarnings().catch(e => { console.error('bom failed', e?.message); return []; }));
 
 // Storms are the same for everyone, so they're read once per run and only when someone needs them.
 let stormRun = null;
@@ -2668,7 +2726,7 @@ const stormWin = a => (a.win ? `${fmtTime(a.win.from, a.offset).replace(':00', '
 const stormExtra = a => (a.tags.includes('night') ? ' Lightning keeps going after dark.' : a.tags.includes('sunset') ? ' Peaking around sunset.' : '');
 const stormConf = a => (!a.conf ? '' : a.conf.showing === a.conf.of ? ` All ${a.conf.of} models agree.` : ` ${a.conf.showing} of ${a.conf.of} models agree.`);
 
-const DEFAULT_ALERTS = { go: true, threshold: 80, confident: true, calledOff: true, crew: true, rate: true, digest: true, digestDay: 4, digestHour: 19, quietStart: 21, quietEnd: 6, seas: true, seasEve: true, seasFade: true, storms: true, stormUpdates: true, stormFade: true, fog: true, fogFade: true, fogMin: 65, dreams: true, dreamFade: true, stormEvening: true, stormMin: 70 };
+const DEFAULT_ALERTS = { go: true, threshold: 80, confident: true, calledOff: true, crew: true, rate: true, digest: true, digestDay: 4, digestHour: 19, quietStart: 21, quietEnd: 6, seas: true, seasEve: true, seasFade: true, storms: true, stormUpdates: true, stormFade: true, fog: true, fogFade: true, fogMin: 65, dreams: true, dreamFade: true, bomWarn: true, stormEvening: true, stormMin: 70 };
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
@@ -2798,6 +2856,17 @@ async function checkUser(admin, uid) {
       tag: 'off-group', url: './',
     });
     off.forEach(({ e }) => toLog.push({ kind: 'off', key: e.key, score: e.score }));
+  }
+
+  // BOM severe thunderstorm warnings (8.24), for people with storm alerts on, once per warning.
+  if (prefs.storms && prefs.bomWarn !== false && !quiet && (nearVictoria(settings.home) || d.spots.some(nearVictoria))) {
+    for (const w of (await bomNow()).filter(isSevereStorm)) {
+      const key = String(w.id).slice(0, 200);
+      if (done.has(`bom|${key}`) || (w.pub && w.pub < now - 6 * 3600)) continue;
+      const ds = districtsOf(w.title);
+      toSend.push({ title: 'BOM: severe thunderstorm warning', body: `${ds.length ? `For ${ds.join(', ')}. ` : ''}Issued by the Bureau of Meteorology. Tap to see the warning, and follow BOM's advice.`, tag: `bom-${key.slice(-40)}`, url: './#bom' });
+      toLog.push({ kind: 'bom', key, score: null });
+    }
   }
 
   // Dreams (8.23): your own recipe for a special shot at a spot. Word when every must lines up and the

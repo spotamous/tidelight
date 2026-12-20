@@ -3,13 +3,13 @@
 // where thunderstorm cores sit), matches each to where it was, and works out which way it's heading,
 // how fast, and whether it will pass near you. Radar shows rain, not lightning, so a heavy core is the
 // best sign of a storm that radar can give.
-import { fetchRadarFrames } from './api.js?v=8.23';
-import { esc, fmtTime, getPosition, haversineKm } from './util.js?v=8.23';
-import { S } from './core.js?v=8.23';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.23';
+import { fetchRadarFrames } from './api.js?v=8.24';
+import { esc, fmtTime, getPosition, haversineKm } from './util.js?v=8.24';
+import { S } from './core.js?v=8.24';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.24';
 
 const Z = 7, T = 256, N = 3, BLK = 4;            // zoom 7 (the free tiles' limit), 3x3 tiles, 4-pixel blocks
-const D2R = Math.PI / 180;
+export const D2R = Math.PI / 180;
 const worldPx = (lat, lon) => {
   const n = T * 2 ** Z, s = Math.sin(lat * D2R);
   return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n];
@@ -18,11 +18,11 @@ const lonLat = (x, y) => {
   const n = T * 2 ** Z;
   return [Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) / D2R, x / n * 360 - 180];
 };
-const bearing = (a, b) => {
+export const bearing = (a, b) => {
   const p1 = a.lat * D2R, p2 = b.lat * D2R, dl = (b.lon - a.lon) * D2R;
   return (Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / D2R + 360) % 360;
 };
-const dirWord = deg => COMPASS_NAME[compass16(deg)] || '';
+export const dirWord = deg => COMPASS_NAME[compass16(deg)] || '';
 // 0 none, 1 light, 2 moderate, 3 heavy (yellow), 4 very heavy (orange), 5 intense (red, pink or white)
 function level(r, g, b, a) {
   if (a < 60) return 0;
@@ -121,7 +121,7 @@ export function trackCells(now, before, dtH, here, steer = null) {
 }
 
 const STRENGTH = { 3: 'Heavy', 4: 'Very heavy', 5: 'Intense' };
-function cellLine(c, off) {
+export function cellLine(c, off) {
   const where = c.km < 8 ? 'Over you' : `${Math.round(c.km)} km ${dirWord(c.from)}`;
   const move = c.speed != null ? (c.speed < 8 ? 'nearly still' : `moving ${dirWord(c.heading)} at ${Math.round(c.speed / 5) * 5} km/h${c.guess ? ' (estimated)' : ''}`) : 'movement not known yet';
   let near = '';
@@ -132,31 +132,58 @@ function cellLine(c, off) {
   return { head: `${STRENGTH[c.peak] || 'Heavy'} cell, ${where}`, body: `${move[0].toUpperCase()}${move.slice(1)}.${near}`, hot: c.closeH != null && c.closeKm < 10 && c.km >= 8 };
 }
 
+// The radar level (0 to 5) at a place, from a frame read by readFrame. -1 outside the frame.
+export function rainAt(f, lat, lon) {
+  const [x, y] = worldPx(lat, lon), bx = Math.floor((x - f.ox) / BLK), by = Math.floor((y - f.oy) / BLK);
+  return bx < 0 || by < 0 || bx >= f.W || by >= f.W ? -1 : f.grid[by * f.W + bx];
+}
+export function steerFrom(areas, here) {
+  const a = [...(areas || [])].filter(x => x.ing?.moveTo != null && x.ing?.moveKmh != null).sort((x, y) => haversineKm(here, x) - haversineKm(here, y))[0];
+  return a ? [a.ing.moveKmh * Math.sin(a.ing.moveTo * D2R), a.ing.moveKmh * Math.cos(a.ing.moveTo * D2R)] : null;
+}
+// Read the latest radar around a place and track its heavy cells. Throws when the radar can't be read.
+export async function scanRadar(here, steerV = null) {
+  const frames = await fetchRadarFrames();
+  const last = frames[frames.length - 1], prev = frames[Math.max(0, frames.length - 4)];
+  const [now, before] = await Promise.all([readFrame(last, here), prev !== last ? readFrame(prev, here).catch(() => null) : null]);
+  const dtH = before ? Math.max(0.1, (now.time - before.time) / 3600) : 0.5;
+  const list = trackCells(cells(now), before ? cells(before) : [], dtH, here, steerV).filter(c => c.km <= 250);
+  return { here, frame: now, last, dtH, list, at: Date.now() };
+}
+// Distances and timings again from a new position, without reading the radar again.
+export function retrack(scan, here) {
+  for (const c of scan.list) {
+    const [x, y] = toXY(here, c);
+    c.km = Math.hypot(x, y); c.from = bearing(here, c);
+    delete c.closeH; delete c.closeKm;
+    if (c.v) {
+      const sp = Math.hypot(...c.v), tStar = sp > 3 ? -(x * c.v[0] + y * c.v[1]) / (sp * sp) : -1;
+      if (tStar > 0 && tStar < 3) { c.closeH = tStar; c.closeKm = Math.hypot(x + c.v[0] * tStar, y + c.v[1] * tStar); }
+    }
+  }
+  scan.list.sort((a, b) => a.km - b.km);
+  scan.here = here;
+  return scan;
+}
+export async function whereAmI(fallback = true) {
+  try {
+    const perm = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
+    if (perm?.state === 'granted') return { ...(await Promise.race([getPosition(), new Promise((_, r) => setTimeout(() => r(new Error('slow')), 8000))])), mine: true };
+  } catch { /* fall back to home */ }
+  if (!fallback) return null;
+  const st = S(), h = st.settings.home || st.spots[0];
+  return h ? { lat: h.lat, lon: h.lon, mine: false } : null;
+}
+
 let map = null;
 export async function liveStorms(el, { steer = null } = {}) {
   if (!el) return;
-  const st = S();
-  let here = null, mine = false;
-  try {
-    const perm = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
-    if (perm?.state === 'granted') { here = await Promise.race([getPosition(), new Promise((_, r) => setTimeout(() => r(new Error('slow')), 8000))]); mine = true; }
-  } catch { /* fall back to home */ }
-  if (!here) here = st.settings.home || st.spots[0];
+  const here = await whereAmI();
   if (!here) { el.hidden = true; return; }
-  let frames;
-  try { frames = await fetchRadarFrames(); } catch { el.innerHTML = '<p class="small muted">Live radar isn\'t available right now.</p>'; return; }
-  const last = frames[frames.length - 1], prev = frames[Math.max(0, frames.length - 4)];
-  let now, before;
-  try { [now, before] = await Promise.all([readFrame(last, here), prev !== last ? readFrame(prev, here) : null]); }
-  catch { el.innerHTML = '<p class="small muted">Couldn\'t read the radar just now. Try Refresh in a few minutes.</p>'; return; }
-  // the models' steering wind for the nearest area, as a fallback for cells seen only once
-  let steerV = null;
-  if (steer?.length) {
-    const a = [...steer].filter(x => x.ing?.moveTo != null && x.ing?.moveKmh != null).sort((x, y) => haversineKm(here, x) - haversineKm(here, y))[0];
-    if (a) steerV = [a.ing.moveKmh * Math.sin(a.ing.moveTo * D2R), a.ing.moveKmh * Math.cos(a.ing.moveTo * D2R)];
-  }
-  const dtH = before ? Math.max(0.1, (now.time - before.time) / 3600) : 0.5;
-  const list = trackCells(cells(now), before ? cells(before) : [], dtH, here, steerV).filter(c => c.km <= 250);
+  let scan;
+  try { scan = await scanRadar(here, steerFrom(steer, here)); }
+  catch { el.innerHTML = '<p class="small muted">Live radar isn\'t available right now. Try again in a few minutes.</p>'; return; }
+  const { list, last, dtH } = scan, mine = here.mine;
   const off = -new Date().getTimezoneOffset() * 60;
   const age = Math.max(0, Math.round((Date.now() / 1000 - last.time) / 60));
   const fromWord = mine ? 'you' : 'home';
@@ -167,9 +194,11 @@ export async function liveStorms(el, { steer = null } = {}) {
   el.innerHTML = `
     <div class="sl-head"><span class="live-dot" aria-hidden="true"></span><b>Storms on the radar now</b><span class="small muted">${age} min ago</span></div>
     <p class="sl-lead">${esc(lead)}</p>
-    ${lines.length ? `<ul class="sl-list">${lines.map(l => `<li class="${l.hot ? 'hot' : ''}"><b>${esc(l.head)}</b><span>${esc(l.body.replace(/^Over you\./, ''))}</span></li>`).join('')}</ul>` : ''}
+    ${lines.length ? `<ul class="sl-list">${lines.map(l => `<li class="${l.hot ? 'hot' : ''}"><b>${esc(l.head)}</b><span>${esc(l.body)}</span></li>`).join('')}</ul>` : ''}
     <div class="sl-map" id="slMap" role="img" aria-label="Radar map with the heavy cells marked"></div>
+    <button class="btn primary sl-chase" id="slChase">Chase mode</button>
     <p class="small muted">From ${mine ? 'where you are' : 'home'}. Radar from RainViewer, compared with the frame ${Math.round(dtH * 60)} minutes earlier to see which way cells move. Radar shows rain, not lightning, and cells can grow or die quickly.</p>`;
+  el.querySelector('#slChase').onclick = () => import('./chase.js?v=8.24').then(m => m.openChase({ steer }));
   const L = window.L;
   if (!L) { el.querySelector('#slMap')?.remove(); return; }
   try { map?.remove(); } catch {}
@@ -179,14 +208,22 @@ export async function liveStorms(el, { steer = null } = {}) {
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 10, className: 'v8-tiles', attribution: '&copy; OpenStreetMap &copy; RainViewer' }).addTo(map);
   L.tileLayer(last.url, { opacity: 0.8, maxNativeZoom: 7, maxZoom: 10, zIndex: 5 }).addTo(map);
   L.circleMarker([here.lat, here.lon], { radius: 6, color: '#0B1014', weight: 2, fillColor: '#FFFFFF', fillOpacity: 1 }).addTo(map).bindTooltip(mine ? 'You' : 'Home');
-  for (const c of list.slice(0, 8)) {
-    L.circleMarker([c.lat, c.lon], { radius: 7 + Math.min(8, c.n / 3), color: c.peak >= 5 ? '#FF5C8A' : '#FFB25C', weight: 2, fill: false }).addTo(map);
+  drawCells(L, map, list);
+  setTimeout(() => map?.invalidateSize(), 60);
+}
+// Cells as rings, with a line to where each will be in 45 minutes.
+export function drawCells(L, m, list, onPick = null) {
+  const layers = [];
+  for (const c of list.slice(0, 10)) {
+    const ring = L.circleMarker([c.lat, c.lon], { radius: 7 + Math.min(8, c.n / 3), color: c.peak >= 5 ? '#FF5C8A' : '#FFB25C', weight: 2, fill: !!onPick, fillOpacity: 0.01 }).addTo(m);
+    if (onPick) ring.on('click', () => onPick(c));
+    layers.push(ring);
     if (c.v && c.speed >= 8) {
-      const k = 0.75;   // where it'll be in 45 minutes
+      const k = 0.75;
       const end = [c.lat + (c.v[1] * k) / 111, c.lon + (c.v[0] * k) / (111 * Math.cos(c.lat * D2R))];
-      L.polyline([[c.lat, c.lon], end], { color: '#F2EEE8', weight: 2, dashArray: c.guess ? '4 4' : null }).addTo(map);
-      L.circleMarker(end, { radius: 2.5, color: '#F2EEE8', fillColor: '#F2EEE8', fillOpacity: 1, weight: 1 }).addTo(map);
+      layers.push(L.polyline([[c.lat, c.lon], end], { color: '#F2EEE8', weight: 2, dashArray: c.guess ? '4 4' : null, interactive: false }).addTo(m));
+      layers.push(L.circleMarker(end, { radius: 2.5, color: '#F2EEE8', fillColor: '#F2EEE8', fillOpacity: 1, weight: 1, interactive: false }).addTo(m));
     }
   }
-  setTimeout(() => map?.invalidateSize(), 60);
+  return layers;
 }

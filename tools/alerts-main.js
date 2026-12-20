@@ -12,6 +12,9 @@ const { seasForSpots, seasReady, seasSwell, seasWhen, seasLightLine } = M_seas;
 const { stormOutlook, bestArea, nearVictoria } = M_storms;
 const { haversineKm } = M_util;
 const { dreamsFor, dreamLine, missLine, wantsKp, WHEN } = M_dreams;
+const { fetchBomWarnings, isSevereStorm, districtsOf } = M_bom;
+let bomRun = null;
+const bomNow = () => (bomRun ||= fetchBomWarnings().catch(e => { console.error('bom failed', e?.message); return []; }));
 
 // Storms are the same for everyone, so they're read once per run and only when someone needs them.
 let stormRun = null;
@@ -20,7 +23,7 @@ const stormWin = a => (a.win ? `${fmtTime(a.win.from, a.offset).replace(':00', '
 const stormExtra = a => (a.tags.includes('night') ? ' Lightning keeps going after dark.' : a.tags.includes('sunset') ? ' Peaking around sunset.' : '');
 const stormConf = a => (!a.conf ? '' : a.conf.showing === a.conf.of ? ` All ${a.conf.of} models agree.` : ` ${a.conf.showing} of ${a.conf.of} models agree.`);
 
-const DEFAULT_ALERTS = { go: true, threshold: 80, confident: true, calledOff: true, crew: true, rate: true, digest: true, digestDay: 4, digestHour: 19, quietStart: 21, quietEnd: 6, seas: true, seasEve: true, seasFade: true, storms: true, stormUpdates: true, stormFade: true, fog: true, fogFade: true, fogMin: 65, dreams: true, dreamFade: true, stormEvening: true, stormMin: 70 };
+const DEFAULT_ALERTS = { go: true, threshold: 80, confident: true, calledOff: true, crew: true, rate: true, digest: true, digestDay: 4, digestHour: 19, quietStart: 21, quietEnd: 6, seas: true, seasEve: true, seasFade: true, storms: true, stormUpdates: true, stormFade: true, fog: true, fogFade: true, fogMin: 65, dreams: true, dreamFade: true, bomWarn: true, stormEvening: true, stormMin: 70 };
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
@@ -150,6 +153,17 @@ async function checkUser(admin, uid) {
       tag: 'off-group', url: './',
     });
     off.forEach(({ e }) => toLog.push({ kind: 'off', key: e.key, score: e.score }));
+  }
+
+  // BOM severe thunderstorm warnings (8.24), for people with storm alerts on, once per warning.
+  if (prefs.storms && prefs.bomWarn !== false && !quiet && (nearVictoria(settings.home) || d.spots.some(nearVictoria))) {
+    for (const w of (await bomNow()).filter(isSevereStorm)) {
+      const key = String(w.id).slice(0, 200);
+      if (done.has(`bom|${key}`) || (w.pub && w.pub < now - 6 * 3600)) continue;
+      const ds = districtsOf(w.title);
+      toSend.push({ title: 'BOM: severe thunderstorm warning', body: `${ds.length ? `For ${ds.join(', ')}. ` : ''}Issued by the Bureau of Meteorology. Tap to see the warning, and follow BOM's advice.`, tag: `bom-${key.slice(-40)}`, url: './#bom' });
+      toLog.push({ kind: 'bom', key, score: null });
+    }
   }
 
   // Dreams (8.23): your own recipe for a special shot at a spot. Word when every must lines up and the
