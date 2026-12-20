@@ -2,11 +2,11 @@
 // with the heavy cells tracked, you on the map by GPS, a lightning-safety warning when a cell is close or
 // coming at you, storm light and rainbow chances from the low sun, BOM's thunderstorm warnings, and an
 // intercept plan for any cell you tap. The radar refreshes every 5 minutes and the screen stays awake.
-import { esc, fmtTime, haversineKm, angleDiff, toast, getPosition } from './util.js?v=8.24';
-import { placeName } from './api.js?v=8.24';
-import { SUPABASE_URL } from './config.js?v=8.24';
-import { scanRadar, retrack, whereAmI, steerFrom, drawCells, cellLine, rainAt, bearing, dirWord, D2R } from './stormradar.js?v=8.24';
-import { isStormWarning, districtsOf } from './bom.js?v=8.24';
+import { esc, fmtTime, haversineKm, angleDiff, toast, getPosition } from './util.js?v=8.25';
+import { placeName } from './api.js?v=8.25';
+import { SUPABASE_URL } from './config.js?v=8.25';
+import { scanRadar, retrack, whereAmI, steerFrom, drawCells, cellLine, rainAt, bearing, dirWord, D2R } from './stormradar.js?v=8.25';
+import { isStormWarning, districtsOf } from './bom.js?v=8.25';
 
 const REFRESH = 5 * 60e3;
 const ROAD = 1.3, KMH = 70;          // roads wind about 30% past a straight line; country driving pace

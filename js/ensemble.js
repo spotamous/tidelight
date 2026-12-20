@@ -2,8 +2,8 @@
 // "ensemble") shows how sure the forecast is. Each run's cloud is scored with the same colour rules, giving
 // a chance of good colour and a likely range, instead of one score that hides the doubt.
 // Open-Meteo's ensemble API: ECMWF's 51 runs first; ICON's 40 or GFS's 31 if ECMWF has no layered cloud.
-import { colourCore, spotFloor } from './scoring.js?v=8.24';
-import { S } from './core.js?v=8.24';
+import { colourCore, spotFloor } from './scoring.js?v=8.25';
+import { S } from './core.js?v=8.25';
 
 const URL_ = 'https://ensemble-api.open-meteo.com/v1/ensemble';
 const MODELS = [['ecmwf_ifs025', 'ECMWF'], ['icon_seamless', 'ICON'], ['gfs025', 'GFS']];

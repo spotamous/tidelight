@@ -1,25 +1,26 @@
 // Tidelight: First run and testers: What's new, the tour and the welcome.
-import { openAccuracy } from './accuracy.js?v=8.24';
-import { APP_VERSION } from './version.js?v=8.24';
-import { esc, toast, getPosition, uid } from './util.js?v=8.24';
-const openSkyAR = (...a) => import('./skyar.js?v=8.24').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.24';
-import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.24';
-import { searchPlaces, placeName } from './api.js?v=8.24';
-import { update } from './storage.js?v=8.24';
-import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.24';
-import { render, setTab } from './app.js?v=8.24';
-import { openAligner, openTideWindows } from './planners.js?v=8.24';
-import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.24';
-import { loadBandArt, drawBand } from './band.js?v=8.24';
-import { PIN_ICON } from './here.js?v=8.24';
-import { loadCrew } from './crews.js?v=8.24';
+import { openAccuracy } from './accuracy.js?v=8.25';
+import { APP_VERSION } from './version.js?v=8.25';
+import { esc, toast, getPosition, uid } from './util.js?v=8.25';
+const openSkyAR = (...a) => import('./skyar.js?v=8.25').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { isConfigured, currentUser, createAccount, signInWithPassword, syncNow, joinCrew } from './sync.js?v=8.25';
+import { HUNT_ORDER, HUNT_LABEL } from './hunts.js?v=8.25';
+import { searchPlaces, placeName } from './api.js?v=8.25';
+import { update } from './storage.js?v=8.25';
+import { $, $$, S, closeSheet, forecasts, openSheet, ui } from './core.js?v=8.25';
+import { render, setTab } from './app.js?v=8.25';
+import { openAligner, openTideWindows } from './planners.js?v=8.25';
+import { G, avatar, day3am, demoSkyDay, lightBand, toneDot } from './forecast.js?v=8.25';
+import { loadBandArt, drawBand } from './band.js?v=8.25';
+import { PIN_ICON } from './here.js?v=8.25';
+import { loadCrew } from './crews.js?v=8.25';
 
 /* ================= first-run welcome ================= */
 /* ================= what's new ================= */
 // For testers: what changed in each update. Opens once after an update, and any time from You.
 export const SEEN_VERSION = 'tidelight:seenVersion';
 export const WHATS_NEW = [
+  { v: '8.25', date: '20 Dec', title: 'Chase mode in glass', items: ['Chase mode\'s panel and cards now use the same liquid glass as the rest of the app. The lightning warning keeps its red glow so it still stands out.'] },
   { v: '8.24', date: '20 Dec', title: 'Chase mode', items: ['Storms has a new Chase mode for when you\'re out. It shows the live radar with you on the map, tracks the heavy cells, refreshes every 5 minutes and keeps your screen on.', 'Tap a cell to plan an intercept. Tidelight works out where to stand in front of it, when to be there, which way to face and how the sun will light it, with a Directions button.', 'A lightning warning shows when a heavy cell is within about 12 km or coming at you. Shelter in a hard-topped car, and wait 30 minutes after the last thunder.', 'Storm light: chase mode spots rainbow chances, low sun on a storm, and mammatus as a storm moves off near sunset. Storm areas now say when showers before sunset could bring rainbows.', 'BOM thunderstorm warnings show at the top of Storms and in chase mode, and severe ones can send an alert. Always check BOM too: Tidelight isn\'t a warning service.'] },
   { v: '8.23', date: '19 Dec', title: 'Dream conditions', items: ['Every spot can now have dream conditions: your own recipe for a special shot there. Open a spot and tap Add a dream.', 'Pick when (sunrise, daytime, sunset or after dark) and add conditions. There are lots to choose from: cloud at each level, fog, humidity, haze, rain, storms, wind, snow, waves, swell direction and period, tide, the moon, the Milky Way, aurora, the sun or moon on a line, and months of the year.', 'Mark each condition as a must or a nice-to-have. A dream can have two or three parts, like golden sea mist at sunset and then the Milky Way the same night.', 'When every must lines up, it shows at the top of the Forecast and ranks above the colour score. Far out, or with the weather models disagreeing, it shows as a possible dream until it firms up. One must short shows as a near miss.', 'Alerts tell you when a dream lines up and the models agree, up to 4 days ahead, and again if it falls through. Turn them on or off under You, Alerts.'] },
   { v: '8.22', date: '19 Dec', title: 'Storms on the radar, and a forecast that learns', items: ['Storms, Today: Tidelight reads the live radar around you. It finds the heavy cells, works out which way each is moving, and tells you if one will pass near you and when.', 'Storm areas now show the cloud base, the chance of hail and the gusts. Low bases mean shelf clouds and lowered structure. Hail means protect the car and gear.', 'Storm scores show how they have moved since earlier, like "Up from 35 earlier today". Rising scores mean the models are warming to it.', 'Sunrise and sunset briefings show how the forecast has moved over the last three days. A steady forecast is easier to trust than one that keeps changing.', 'Tidelight now learns the forecast\'s habits at your spots from your logged shoots, like calling too much low cloud. Once it has eight shoots, the briefing shows the score with those habits corrected. Each shoot now also keeps every model\'s forecast, so it can learn which model is closest for you. See You, How accurate is Tidelight?'] },

@@ -1,9 +1,9 @@
 // Tidelight 8.23: dream conditions on screen. The editor (on a spot), the dream cards at the top of the
 // forecast, the dream briefing, and the Dream badge on sessions. The checking is in dreams.js.
-import { esc, fmtTime, fmtDay, toast, uid } from './util.js?v=8.24';
-import { $, $$, S, openSheet, closeSheet, forecasts, eventIndex } from './core.js?v=8.24';
-import { update } from './storage.js?v=8.24';
-import { CONDS, COND_GROUPS, DIRS, MONTHS, WHEN, condText, dreamsFor, missLine, resText, STATUS_RANK } from './dreams.js?v=8.24';
+import { esc, fmtTime, fmtDay, toast, uid } from './util.js?v=8.25';
+import { $, $$, S, openSheet, closeSheet, forecasts, eventIndex } from './core.js?v=8.25';
+import { update } from './storage.js?v=8.25';
+import { CONDS, COND_GROUPS, DIRS, MONTHS, WHEN, condText, dreamsFor, missLine, resText, STATUS_RANK } from './dreams.js?v=8.25';
 
 const STAR = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.7 6.3 6.8.6-5.2 4.5 1.6 6.7L12 17l-5.9 3.6 1.6-6.7-5.2-4.5 6.8-.6z"/></svg>';
 const TICK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -87,7 +87,7 @@ export function openDream(key) {
       <button class="btn" id="drEdit">Edit dream</button>
     </div>
     <p class="small muted">A dream match ranks above the colour score, which still shows on the session. The score measures colour. The dream is your own idea of a great shot.</p>`);
-  if (ev) $('#drSession').onclick = () => import('./event.js?v=8.24').then(x => x.openEvent(ev.key));
+  if (ev) $('#drSession').onclick = () => import('./event.js?v=8.25').then(x => x.openEvent(ev.key));
   $('#drEdit').onclick = () => openDreamEditor(m.spot.id, m.dream.id, () => openDream(key));
 }
 

@@ -1,20 +1,20 @@
 // Tidelight: A session's briefing: the full detail sheet for one sunrise, sunset or night.
-import { cap, esc, fmtTime, toast, compass } from './util.js?v=8.24';
-import { gearFor } from './gear.js?v=8.24';
-import { coverUrl } from './photos.js?v=8.24';
-import { HUNT_LABEL } from './hunts.js?v=8.24';
-import { currentUser } from './sync.js?v=8.24';
-import { MIN_KEEPERS, personalModelSummary, tempAt } from './scoring.js?v=8.24';
-const openSkyAR = (...a) => import('./skyar.js?v=8.24').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
-import { hasAI, aiBriefing, briefingContext } from './ai.js?v=8.24';
-import { $, briefing, closeSheet, eventIndex, huntList, openSheet, placeTz, S, sessionName } from './core.js?v=8.24';
-import { ideasFor } from './ideas.js?v=8.24';
-import { avatarStack, cloudChips, commitPanel, huntPhrase, sceneOfEvent, labModel, partBar, phaseColor, runCounts, sessionWhen, skyClass, skyOf, toneDot, toneOf, whySentence } from './forecast.js?v=8.24';
-import { crewGoing, crewState, goingText, openShareSheet } from './crews.js?v=8.24';
-import { tideChart, wireTide } from './tools.js?v=8.24';
-import { drawHere, saveHere } from './here.js?v=8.24';
-import { openShareCard } from './planners.js?v=8.24';
-import { addPlan } from './plans.js?v=8.24';
+import { cap, esc, fmtTime, toast, compass } from './util.js?v=8.25';
+import { gearFor } from './gear.js?v=8.25';
+import { coverUrl } from './photos.js?v=8.25';
+import { HUNT_LABEL } from './hunts.js?v=8.25';
+import { currentUser } from './sync.js?v=8.25';
+import { MIN_KEEPERS, personalModelSummary, tempAt } from './scoring.js?v=8.25';
+const openSkyAR = (...a) => import('./skyar.js?v=8.25').then(m => m.openSkyAR(...a));   // loaded when first opened (8.12)
+import { hasAI, aiBriefing, briefingContext } from './ai.js?v=8.25';
+import { $, briefing, closeSheet, eventIndex, huntList, openSheet, placeTz, S, sessionName } from './core.js?v=8.25';
+import { ideasFor } from './ideas.js?v=8.25';
+import { avatarStack, cloudChips, commitPanel, huntPhrase, sceneOfEvent, labModel, partBar, phaseColor, runCounts, sessionWhen, skyClass, skyOf, toneDot, toneOf, whySentence } from './forecast.js?v=8.25';
+import { crewGoing, crewState, goingText, openShareSheet } from './crews.js?v=8.25';
+import { tideChart, wireTide } from './tools.js?v=8.25';
+import { drawHere, saveHere } from './here.js?v=8.25';
+import { openShareCard } from './planners.js?v=8.25';
+import { addPlan } from './plans.js?v=8.25';
 
 /* ================= event detail ================= */
 
@@ -147,11 +147,11 @@ export function openEvent(key) {
   `);
   runCounts($('#sheetBody'));
   wireTide(e);
-  if (!e.spot.here) import('./journal.js?v=8.24').then(m => m.fillSimilar(e, $('#bfPast'))).catch(() => {});
+  if (!e.spot.here) import('./journal.js?v=8.25').then(m => m.fillSimilar(e, $('#bfPast'))).catch(() => {});
   // 8.21: the chance of good colour from many model runs, and a live satellite look in the last few hours
   const nowS = Date.now() / 1000;
   if (['sunrise', 'sunset'].includes(e.type) && (e.hunts?.colour || e.topHunt === 'colour') && e.t > nowS && e.t < nowS + 7.5 * 86400) {
-    import('./ensemble.js?v=8.24').then(async m => {
+    import('./ensemble.js?v=8.25').then(async m => {
       const box = $('#bfChance'); if (!box) return;
       const c = m.colourChance(e, await m.fetchEnsemble(e.spot.lat, e.spot.lon));
       if (c && box.isConnected) { box.innerHTML = m.chanceHtml(c, e); box.hidden = false; }
@@ -159,13 +159,13 @@ export function openEvent(key) {
   }
   // 8.22: how the forecast has moved, and the score tuned to your shoots
   if (['sunrise', 'sunset'].includes(e.type) && (e.hunts?.colour || e.topHunt === 'colour') && e.t > nowS && e.t < nowS + 6.5 * 86400) {
-    import('./learn.js?v=8.24').then(m => {
+    import('./learn.js?v=8.25').then(m => {
       const box = $('#bfLearn'), show = (id, html) => { const el = $(id); if (!el || !box?.isConnected || !html) return; el.innerHTML = html; el.hidden = false; box.hidden = false; };
       try { const t = m.tunedScore(e); if (t) show('#bfTuned', m.tunedHtml(t)); } catch {}
       m.fetchRuns(e.spot.lat, e.spot.lon).then(H => { const tr = m.trendOf(e, H); if (tr) show('#bfTrend', m.trendHtml(tr)); }).catch(() => {});
     }).catch(() => {});
   }
-  import('./livesky.js?v=8.24').then(m => { if (m.liveWindow(e)) m.liveCheck(e, $('#bfLive')); }).catch(() => {});
+  import('./livesky.js?v=8.25').then(m => { if (m.liveWindow(e)) m.liveCheck(e, $('#bfLive')); }).catch(() => {});
   if (e.spot.here) { $('#hereBack').onclick = () => drawHere(); $('#hereSave').onclick = () => saveHere(); }
   $('#cardBtn').onclick = () => openShareCard(e);
   // the sky over this spot, in its own time zone (whether you're standing there or planning from home)

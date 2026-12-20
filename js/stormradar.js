@@ -3,10 +3,10 @@
 // where thunderstorm cores sit), matches each to where it was, and works out which way it's heading,
 // how fast, and whether it will pass near you. Radar shows rain, not lightning, so a heavy core is the
 // best sign of a storm that radar can give.
-import { fetchRadarFrames } from './api.js?v=8.24';
-import { esc, fmtTime, getPosition, haversineKm } from './util.js?v=8.24';
-import { S } from './core.js?v=8.24';
-import { compass16, COMPASS_NAME } from './seas.js?v=8.24';
+import { fetchRadarFrames } from './api.js?v=8.25';
+import { esc, fmtTime, getPosition, haversineKm } from './util.js?v=8.25';
+import { S } from './core.js?v=8.25';
+import { compass16, COMPASS_NAME } from './seas.js?v=8.25';
 
 const Z = 7, T = 256, N = 3, BLK = 4;            // zoom 7 (the free tiles' limit), 3x3 tiles, 4-pixel blocks
 export const D2R = Math.PI / 180;
@@ -198,7 +198,7 @@ export async function liveStorms(el, { steer = null } = {}) {
     <div class="sl-map" id="slMap" role="img" aria-label="Radar map with the heavy cells marked"></div>
     <button class="btn primary sl-chase" id="slChase">Chase mode</button>
     <p class="small muted">From ${mine ? 'where you are' : 'home'}. Radar from RainViewer, compared with the frame ${Math.round(dtH * 60)} minutes earlier to see which way cells move. Radar shows rain, not lightning, and cells can grow or die quickly.</p>`;
-  el.querySelector('#slChase').onclick = () => import('./chase.js?v=8.24').then(m => m.openChase({ steer }));
+  el.querySelector('#slChase').onclick = () => import('./chase.js?v=8.25').then(m => m.openChase({ steer }));
   const L = window.L;
   if (!L) { el.querySelector('#slMap')?.remove(); return; }
   try { map?.remove(); } catch {}

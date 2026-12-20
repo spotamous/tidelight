@@ -3,9 +3,9 @@
 // forecast day is checked: when all the musts line up it's a dream match; when one must misses, a near miss.
 // A match more than four days out, or one the weather models disagree on, shows as possible until it firms.
 // Shared with the alerts function, so no screen code here.
-import { clamp, angleDiff } from './util.js?v=8.24';
-import { fogScore, stormAt, buildsNear, coreAltAz, kpAt, kpNeeded, kpLoaded } from './hunts.js?v=8.24';
-import { baseScore, tideInfo, aodAt, nearestIndex } from './scoring.js?v=8.24';
+import { clamp, angleDiff } from './util.js?v=8.25';
+import { fogScore, stormAt, buildsNear, coreAltAz, kpAt, kpNeeded, kpLoaded } from './hunts.js?v=8.25';
+import { baseScore, tideInfo, aodAt, nearestIndex } from './scoring.js?v=8.25';
 
 const RAD = Math.PI / 180;
 const SC = () => globalThis.window?.SunCalc || globalThis.SunCalc;

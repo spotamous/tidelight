@@ -5,9 +5,9 @@
 //    those habits corrected, next to the normal one, so you can see if it earns its keep.
 // 2. Open-Meteo keeps earlier model runs. Scoring the same hour from the runs 1, 2 and 3 days ago shows
 //    whether the forecast is warming to a session or backing off, and whether it keeps changing its mind.
-import { colourCore, spotFloor } from './scoring.js?v=8.24';
-import { S } from './core.js?v=8.24';
-import { esc } from './util.js?v=8.24';
+import { colourCore, spotFloor } from './scoring.js?v=8.25';
+import { S } from './core.js?v=8.25';
+import { esc } from './util.js?v=8.25';
 
 const LAYERS = ['low', 'mid', 'high'];
 const MIN_SHOTS = 8;        // shoots needed before the habits are shown
